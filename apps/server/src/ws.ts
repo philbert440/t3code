@@ -6,6 +6,7 @@ import { OrchestrationDispatchCommandError } from "@t3tools/contracts";
 import * as NodeCrypto from "node:crypto";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { isBuiltinDisabledCause } from "@t3tools/shared/pluginKernel";
+import type { PluginInvocationContext } from "@t3tools/plugin-sdk/server";
 import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Orchestrator from "./orchestration-v2/Orchestrator.ts";
@@ -1805,6 +1806,15 @@ const layerWsCanvasRpc = WsCanvasRpcGroup.toLayer(
   }),
 );
 
+export const webSocketPluginCaller = (
+  currentSession: Pick<EnvironmentAuth.AuthenticatedSession, "sessionId" | "subject" | "scopes">,
+): PluginInvocationContext => ({
+  source: "ws-client",
+  role: currentSession.scopes.includes(AuthAccessWriteScope) ? "owner" : "guest",
+  principalId: currentSession.subject,
+  connectionId: currentSession.sessionId,
+});
+
 export const layerWsRpc = (
   currentSession: EnvironmentAuth.AuthenticatedSession,
   clientAnalyticsProps: Readonly<Record<string, unknown>>,
@@ -2431,19 +2441,8 @@ export const layerWsRpc = (
         [WS_METHODS.pluginsSubscribe]: (input) => plugins.subscribe(input),
         [WS_METHODS.pluginsSetEnabled]: (input) => plugins.setEnabled(input),
         [WS_METHODS.pluginsReload]: (input) => plugins.reload(input),
-        [WS_METHODS.pluginsInvoke]: (input) => {
-          const role =
-            currentSession.subject === "desktop-bootstrap" ||
-            currentSession.scopes.includes(AuthAccessWriteScope)
-              ? "owner"
-              : "guest";
-          return plugins.invoke(input, undefined, {
-            source: "ws-client",
-            role,
-            principalId: currentSession.subject,
-            connectionId: currentSessionId,
-          });
-        },
+        [WS_METHODS.pluginsInvoke]: (input) =>
+          plugins.invoke(input, undefined, webSocketPluginCaller(currentSession)),
       });
 
       const orchestrationHandlers = ServerWsOrchestrationRpcGroup.of({

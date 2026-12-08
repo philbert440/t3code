@@ -298,9 +298,13 @@ command access before decoding the input.
 
 | `access`                    | Allowed callers                                                                  |
 | --------------------------- | -------------------------------------------------------------------------------- |
-| `"owner-ui"`                | WebSocket sessions that used desktop bootstrap or have the `access:write` scope. |
+| `"owner-ui"`                | WebSocket sessions with the `access:write` scope.                                |
 | `"authenticated"` (default) | WebSocket owners and guests, MCP agents, and internal server calls.              |
 | `"any"`                     | Any caller admitted by the transport, including callers with the `unknown` role. |
+
+`"owner-ui"` blocks MCP callers, guest endpoints, and reduced-scope sessions without
+`access:write`, including desktop bootstrap sessions. This policy controls interactive RPC
+access. Callers with OS shell access retain the privileges of that shell.
 
 Handlers can declare a second parameter in `run(input, context)` to receive a
 `PluginInvocationContext` from `@t3tools/plugin-sdk/server`. It has a `source` of `"ws-client"`,

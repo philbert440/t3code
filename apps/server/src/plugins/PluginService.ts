@@ -77,6 +77,8 @@ import {
   type PluginServiceContribution,
 } from "./PluginKernel.ts";
 
+const VALID_COMMAND_ACCESS = new Set<string>(["owner-ui", "authenticated", "any"]);
+
 const compileCommand = <Input, Output>(command: PluginCommand<Input, Output>) => {
   const access: PluginCommandAccess = command.access ?? "authenticated";
   return {
@@ -733,6 +735,11 @@ const make = Effect.gen(function* () {
               typeof command.run !== "function"
             ) {
               throw new Error(`Invalid or duplicate plugin command '${name}'.`);
+            }
+            if (command.access !== undefined && !VALID_COMMAND_ACCESS.has(command.access)) {
+              throw new Error(
+                "Plugin command access must be 'owner-ui', 'authenticated', or 'any'.",
+              );
             }
             commands.set(name, compileCommand(command));
           },
@@ -1407,23 +1414,26 @@ const make = Effect.gen(function* () {
                 id: input.id,
                 message: `Plugin command '${input.method}' was not found.`,
               });
-            if (
-              command.access === "owner-ui" &&
-              (caller.source !== "ws-client" || caller.role !== "owner")
-            )
+            if (command.access === "owner-ui") {
+              if (caller.source !== "ws-client" || caller.role !== "owner") {
+                return yield* new PluginError({
+                  id: input.id,
+                  message: "Plugin command requires owner UI access.",
+                });
+              }
+            } else if (command.access === "authenticated") {
+              if (caller.source !== "internal" && caller.role === "unknown") {
+                return yield* new PluginError({
+                  id: input.id,
+                  message: "Plugin command requires an authenticated caller.",
+                });
+              }
+            } else if (command.access !== "any") {
               return yield* new PluginError({
                 id: input.id,
-                message: "Plugin command requires owner UI access.",
+                message: "Plugin command has invalid access policy.",
               });
-            if (
-              command.access === "authenticated" &&
-              caller.source !== "internal" &&
-              caller.role === "unknown"
-            )
-              return yield* new PluginError({
-                id: input.id,
-                message: "Plugin command requires an authenticated caller.",
-              });
+            }
             const decoded = command.decodeInput
               ? yield* command
                   .decodeInput(input.input)
