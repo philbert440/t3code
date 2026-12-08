@@ -197,7 +197,7 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   SettingsNavigation: msg("Navigation tabs"),
   SettingsThreadRows: msg("Thread rows"),
   SettingsAppearance: msg("Appearance"),
-  SettingsPlugins: msg("Plugins"),
+  SettingsPlugins: msg`Plugins`,
   SettingsProjectGrouping: msg("General"),
   SettingsOrganization: msg("General"),
   SettingsLanguage: msg("Language"),
@@ -347,7 +347,7 @@ const SETTINGS_SCREENS = {
     options: settingsPage(),
   }),
   SettingsPlugins: createNativeStackScreen({
-    screen: SettingsPluginsRouteScreen,
+    screen: () => <SettingsPluginsRouteScreen />,
     linking: "settings/plugins",
     options: settingsPage(),
   }),

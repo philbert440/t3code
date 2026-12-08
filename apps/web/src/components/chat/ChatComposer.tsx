@@ -148,7 +148,7 @@ import {
 } from "./composerContextUndo";
 import { ComposerBanner } from "./ComposerBanner";
 import { ReadAloudBar } from "./ReadAloudBar";
-import { composerMainSurfaceClassName } from "./ComposerSurface";
+import { ComposerSurface, composerMainSurfaceClassName } from "./ComposerSurface";
 import { CollapsedComposerPromptPreview } from "./CollapsedComposerPromptPreview";
 import { ComposerBannerStack, type ComposerBannerStackItem } from "./ComposerBannerStack";
 import {
@@ -626,7 +626,7 @@ function createPromptCursorClamper() {
   };
 }
 
-const BuiltinChatComposer = memo(function ChatComposer(props: ChatComposerProps) {
+export const BuiltinChatComposer = memo(function ChatComposer(props: ChatComposerProps) {
   const gt = useGT();
   const m = useMessages();
   const {
@@ -2302,7 +2302,7 @@ const BuiltinChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       .catch((error: unknown) => {
         toastManager.add({
           type: "error",
-          title: gt("Extension command failed"),
+          title: gt`Extension command failed`,
           description: error instanceof Error ? error.message : String(error),
         });
       });
@@ -2312,7 +2312,7 @@ const BuiltinChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     if (action.requiresThread && routeKind !== "server") {
       toastManager.add({
         type: "info",
-        title: gt("Open an existing thread to use this command"),
+        title: gt`Open an existing thread to use this command`,
       });
       return;
     }
@@ -3668,7 +3668,7 @@ const BuiltinChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       event.stopPropagation();
       setThreadError(
         activeThreadId,
-        resolveMessage(msg("The pasted image has not finished copying. Paste again in a moment.")),
+        resolveMessage(msg`The pasted image has not finished copying. Paste again in a moment.`),
       );
       return;
     }
@@ -4140,9 +4140,9 @@ const BuiltinChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         if (activePendingProgress) {
           toastManager.add({
             type: "info",
-            title: resolveMessage(msg("Terminal output can't be added to a question answer.")),
+            title: resolveMessage(msg`Terminal output can't be added to a question answer.`),
             description: resolveMessage(
-              msg("Answer or dismiss the question first, then add it to chat."),
+              msg`Answer or dismiss the question first, then add it to chat.`,
             ),
           });
           return;

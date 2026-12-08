@@ -25,7 +25,7 @@ export const Route = createFileRoute("/welcome")({
   validateSearch: (raw: Record<string, unknown>): { setup?: ProviderInstanceId | undefined } => ({
     setup: Option.getOrUndefined(decodeProviderInstanceId(raw.setup)),
   }),
-  component: definePluginRouteRenderer("/welcome", "component", WelcomeRouteView),
+  component: definePluginRouteRenderer("/welcome", "component", () => <WelcomeRouteView />),
 });
 
 function PluginOriginalWelcomeRouteView(): ReactElement | null {

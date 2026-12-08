@@ -42,6 +42,7 @@ import type {
   OrchestrationV2PendingBackgroundTask,
   OrchestrationV2PendingRuntimeRequestSummary,
   PlanId,
+  ProviderDriverKind,
   OrchestrationV2ConversationMessage,
   OrchestrationV2ContextTransfer,
   OrchestrationV2DomainEvent,
@@ -794,6 +795,10 @@ export interface ProjectionStoreV2Shape {
   readonly findGuestShareThreadId: (
     shareId: GuestShareId,
   ) => Effect.Effect<ThreadId | null, ProjectionStoreV2Error>;
+  readonly findThreadIdsByNativeSession: (input: {
+    readonly driver: ProviderDriverKind;
+    readonly nativeSessionId: string;
+  }) => Effect.Effect<ReadonlyArray<ThreadId>, ProjectionStoreV2Error>;
   readonly getThread: (
     threadId: ThreadId,
   ) => Effect.Effect<OrchestrationV2AppThread, ProjectionStoreV2Error>;
@@ -12063,6 +12068,46 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
       return rows[0] === undefined ? null : ThreadId.make(rows[0].thread_id);
     }, Effect.mapError(shellSnapshotReadError));
 
+    const findThreadIdsByNativeSession: ProjectionStoreV2Shape["findThreadIdsByNativeSession"] =
+      Effect.fn("ProjectionStore.findThreadIdsByNativeSession")(function* (input) {
+        // Pi resumes by session file path. A UUID still names that file, as
+        // `<stamp>_<id>.jsonl` or `<dir>/<id>.jsonl`. A path lookup stays exact.
+        const piSessionFileLookup = input.driver === "pi" && !input.nativeSessionId.includes("/");
+        const escapeLike = (value: string) =>
+          value.replace(/[\\%_]/g, (character) => `\\${character}`);
+        const piLikePattern = (separator: "_" | "/") =>
+          `%${separator === "_" ? "\\_" : "/"}${escapeLike(input.nativeSessionId)}.jsonl`;
+        const rows = yield* sql<{ readonly thread_id: string }>`
+          SELECT p.thread_id AS thread_id
+          FROM orchestration_v2_projection_provider_threads AS p
+          INNER JOIN orchestration_v2_projection_threads AS t ON t.thread_id = p.thread_id
+          WHERE p.driver = ${input.driver}
+            AND p.thread_id IS NOT NULL
+            AND t.deleted_at IS NULL
+            AND (
+              json_extract(p.payload_json, '$.nativeThreadRef.nativeId') = ${input.nativeSessionId}
+              OR p.provider_session_id = ${input.nativeSessionId}${
+                piSessionFileLookup
+                  ? sql`
+              OR json_extract(p.payload_json, '$.nativeThreadRef.nativeId') LIKE ${piLikePattern("_")} ESCAPE ${"\\"}
+              OR json_extract(p.payload_json, '$.nativeThreadRef.nativeId') LIKE ${piLikePattern("/")} ESCAPE ${"\\"}`
+                  : sql``
+              }
+            )
+          ORDER BY t.updated_at DESC, p.thread_id ASC
+        `;
+        const seen = new Set<string>();
+        const threadIds: Array<ThreadId> = [];
+        for (const row of rows) {
+          if (seen.has(row.thread_id)) {
+            continue;
+          }
+          seen.add(row.thread_id);
+          threadIds.push(ThreadId.make(row.thread_id));
+        }
+        return threadIds;
+      }, Effect.mapError(shellSnapshotReadError));
+
     const listOlderSettledThreads: ProjectionStoreV2Shape["listOlderSettledThreads"] = Effect.fn(
       "ProjectionStore.listOlderSettledThreads",
     )(function* ({ before, projectIds, limit }) {
@@ -12219,6 +12264,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
       getThreadShell: readOnReader(getThreadShell),
       hasProviderThread: readOnReader(hasProviderThread),
       findGuestShareThreadId: readOnReader(findGuestShareThreadId),
+      findThreadIdsByNativeSession: readOnReader(findThreadIdsByNativeSession),
       getThread: readOnReader(getThread),
       findThread: readOnReader(findThread),
       getSettlementCandidates: readOnReader(getSettlementCandidates),

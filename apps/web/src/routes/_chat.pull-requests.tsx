@@ -13,7 +13,6 @@ import { SORT_OPTIONS } from "../components/pullRequest/pullRequestListOptions";
 import { type PullRequestsSearch } from "../components/pullRequest/usePullRequestListView";
 import { PullRequestsRouteView } from "../components/pullRequest/PullRequestsPage";
 
-const isPullRequestListSort = Schema.is(PullRequestListSort);
 const MAX_SEARCH_LABEL_CANDIDATES = 100;
 const decodeEnvironmentId = Schema.decodeUnknownOption(EnvironmentId);
 const decodeProjectId = Schema.decodeUnknownOption(ProjectId);

@@ -70,20 +70,18 @@ function PluginOriginalCanvasInspector(props: {
 
   return (
     <aside
-      aria-label={gt("Inspector")}
+      aria-label={gt`Inspector`}
       className="flex w-56 shrink-0 flex-col gap-4 overflow-y-auto border-l border-border/60 bg-background px-3 py-3 text-xs"
     >
       <fieldset disabled={!canEdit} className="contents">
         {docName === null ? null : selection.length > 1 ? (
           <p className="text-muted-foreground">
-            {gt("{count, plural, one {{count} layers selected} other {{count} layers selected}}", {
-              count: selection.length,
-            })}
+            {gt`{count, plural, one {${{ count: selection.length }} layers selected} other {${{ count: selection.length }} layers selected}}`}
           </p>
         ) : !node ? (
-          <Section title={gt("Canvas")}>
+          <Section title={gt`Canvas`}>
             <TextField
-              label={gt("Name")}
+              label={gt`Name`}
               value={docName}
               onCommit={(name) => {
                 if (name.trim() && name !== docName) {
@@ -91,7 +89,7 @@ function PluginOriginalCanvasInspector(props: {
                 }
               }}
             />
-            <p className="text-muted-foreground">{gt("Select a layer to edit it.")}</p>
+            <p className="text-muted-foreground">{gt`Select a layer to edit it.`}</p>
           </Section>
         ) : (
           <>
@@ -173,18 +171,18 @@ function FillSection(props: {
   const index = fills.findIndex((paint) => paint.type === "solid");
   return (
     <Section
-      title={gt("Fill", { $context: "inspector section for the layer's paint" })}
+      title={gt`Fill`}
       action={
         color === null ? (
           <IconAction
-            label={gt("Add fill")}
+            label={gt`Add fill`}
             onClick={() => props.update({ fills: [...fills, { type: "solid", color: "#d9d9d9" }] })}
           >
             <Plus />
           </IconAction>
         ) : (
           <IconAction
-            label={gt("Remove fill")}
+            label={gt`Remove fill`}
             onClick={() => {
               const next = fills.filter((_, i) => i !== index);
               props.update({ fills: next.length > 0 ? next : null });
@@ -232,10 +230,10 @@ function TextSection(props: {
     );
   };
   return (
-    <Section title={gt("Text", { $context: "inspector section for text properties" })}>
+    <Section title={gt`Text`}>
       <Row>
         <NumberField
-          label={gt("Size", { $context: "font size" })}
+          label={gt`Size`}
           value={text.fontSize}
           min={1}
           onCommit={(fontSize) => commitText({ fontSize })}
@@ -245,7 +243,7 @@ function TextSection(props: {
             value={String(text.fontWeight ?? 400)}
             onValueChange={(value) => commitText({ fontWeight: Number(value) })}
           >
-            <SelectTrigger size="xs" className="min-w-0" aria-label={gt("Font weight")}>
+            <SelectTrigger size="xs" className="min-w-0" aria-label={gt`Font weight`}>
               <SelectValue />
             </SelectTrigger>
             <SelectPopup>
@@ -274,18 +272,18 @@ function ShadowSection(props: {
     props.update({ shadows: [{ ...shadow!, ...patch }, ...shadows.slice(1)] });
   return (
     <Section
-      title={gt("Shadow", { $context: "inspector section for drop shadows" })}
+      title={gt`Shadow`}
       action={
         shadow ? (
           <IconAction
-            label={gt("Remove shadow")}
+            label={gt`Remove shadow`}
             onClick={() => props.update({ shadows: shadows.length > 1 ? shadows.slice(1) : null })}
           >
             <Minus />
           </IconAction>
         ) : (
           <IconAction
-            label={gt("Add shadow")}
+            label={gt`Add shadow`}
             onClick={() => props.update({ shadows: [DEFAULT_SHADOW] })}
           >
             <Plus />
@@ -301,13 +299,13 @@ function ShadowSection(props: {
           </Row>
           <Row>
             <NumberField
-              label={gt("Blur", { $context: "shadow blur radius" })}
+              label={gt`Blur`}
               value={shadow.blur}
               min={0}
               onCommit={(blur) => set({ blur })}
             />
             <NumberField
-              label={gt("Spread", { $context: "shadow spread distance" })}
+              label={gt`Spread`}
               value={shadow.spread}
               onCommit={(spread) => set({ spread })}
             />
@@ -345,11 +343,11 @@ function AnimationSection(props: {
   };
   return (
     <Section
-      title={gt("Animation")}
+      title={gt`Animation`}
       action={
         animation ? (
           <IconAction
-            label={gt("Remove animation")}
+            label={gt`Remove animation`}
             onClick={() =>
               props.update({ animations: animations.length > 1 ? animations.slice(1) : null })
             }
@@ -358,7 +356,7 @@ function AnimationSection(props: {
           </IconAction>
         ) : (
           <IconAction
-            label={gt("Add animation")}
+            label={gt`Add animation`}
             onClick={() =>
               props.update({
                 animations: [
@@ -384,14 +382,7 @@ function AnimationSection(props: {
     >
       {animation && !simple ? (
         <p className="text-muted-foreground">
-          {gt(
-            "{count, plural, one {{property} · {count} keyframes · {duration}ms} other {{property} · {count} keyframes · {duration}ms}}",
-            {
-              property: animation.property,
-              count: animation.keyframes.length,
-              duration: animation.durationMs,
-            },
-          )}
+          {gt`{count, plural, one {${{ property: animation.property }} · ${{ count: animation.keyframes.length }} keyframes · ${{ duration: animation.durationMs }}ms} other {${{ property: animation.property }} · ${{ count: animation.keyframes.length }} keyframes · ${{ duration: animation.durationMs }}ms}}`}
         </p>
       ) : animation ? (
         <>
@@ -401,7 +392,7 @@ function AnimationSection(props: {
               set({ ...animation, property: property as CanvasAnimatableProperty })
             }
           >
-            <SelectTrigger size="xs" className="min-w-0" aria-label={gt("Animated property")}>
+            <SelectTrigger size="xs" className="min-w-0" aria-label={gt`Animated property`}>
               <SelectValue />
             </SelectTrigger>
             <SelectPopup>
@@ -414,12 +405,12 @@ function AnimationSection(props: {
           </Select>
           <Row>
             <NumberField
-              label={gt("From", { $context: "animation start value" })}
+              label={gt`From`}
               value={animation.keyframes[0]!.value as number}
               onCommit={(value) => setKeyframe(0, value)}
             />
             <NumberField
-              label={gt("To", { $context: "animation end value" })}
+              label={gt`To`}
               value={animation.keyframes[1]!.value as number}
               onCommit={(value) => setKeyframe(1, value)}
             />
@@ -432,7 +423,7 @@ function AnimationSection(props: {
               onCommit={(durationMs) => set({ ...animation, durationMs })}
             />
             <label className="flex min-w-0 flex-1 items-center justify-end gap-2 text-muted-foreground">
-              {gt("Loop", { $context: "repeat the animation" })}
+              {gt`Loop`}
               <Switch
                 size="sm"
                 checked={animation.loop === true}
@@ -554,7 +545,7 @@ function ColorField(props: { value: string; onCommit: (value: string) => void })
         <input
           ref={attachSwatch}
           type="color"
-          aria-label={gt("Pick color")}
+          aria-label={gt`Pick color`}
           defaultValue={props.value.slice(0, 7)}
           key={props.value}
           className="absolute inset-0 size-full cursor-pointer opacity-0"

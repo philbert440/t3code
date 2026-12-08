@@ -104,7 +104,7 @@ export function createNewThreadHandler(router: AnyRouter) {
     return resolveThreadRouteTarget(currentRouteParams);
   };
 
-  return (
+  const handleNewThread = (
     projectRef: ScopedProjectRef,
     options?: {
       branch?: string | null;
@@ -119,6 +119,18 @@ export function createNewThreadHandler(router: AnyRouter) {
        * never the project's ordinary draft, and an ordinary call never opens or changes it.
        */
       group?: ThreadGroup;
+      /** Never reuse a draft that belongs to another machine in the same project group. */
+      sameEnvironmentOnly?: boolean;
+      /** "manual" keeps automatic load balancing from moving the draft to another machine. */
+      environmentSelection?: "auto" | "manual";
+      /** Checked after each wait; false abandons the request before it changes anything. */
+      isActive?: () => boolean;
+    },
+    prepared?: {
+      readonly projectFile: T3ProjectFile | null;
+      readonly workspaceRoot: string;
+      readonly draftId: DraftId | undefined;
+      readonly draftHadContent: boolean;
     },
   ): Promise<{ draftId: DraftId; threadId: ThreadId } | null> => {
     const projects = readProjects();
@@ -144,6 +156,14 @@ export function createNewThreadHandler(router: AnyRouter) {
       if (composerDraftHasUserContent(getComposerDraft(draftId))) return;
       setPrompt(draftId, options.prompt);
     };
+    const canReuseDraft = (draft: Pick<DraftThreadState, "environmentId">) =>
+      !options?.sameEnvironmentOnly || draft.environmentId === projectRef.environmentId;
+    const environmentSelectionContext = options?.environmentSelection
+      ? {
+          environmentSelection: options.environmentSelection,
+          ...(options.environmentSelection === "manual" ? { loadBalancedEnvironmentId: null } : {}),
+        }
+      : {};
     const currentRouteTarget = getCurrentRouteTarget();
     const carrySourceShell =
       currentRouteTarget?.kind === "server" ? readThreadShell(currentRouteTarget.threadRef) : null;
@@ -231,6 +251,45 @@ export function createNewThreadHandler(router: AnyRouter) {
             [],
           ) > 0,
       });
+    const consultProjectFile =
+      project !== undefined &&
+      projectSettings.settings.defaultThreadEnvMode === null &&
+      appAtomRegistry
+        .get(environmentSummaries.connectedEnvironmentIdsAtom)
+        .includes(project.environmentId);
+    const logicalProjectKey = project
+      ? deriveLogicalProjectKeyFromSettings(project, projectGroupingSettings)
+      : scopedProjectKey(projectRef);
+    if (options?.isActive?.() === false) return Promise.resolve(null);
+    const guardedOpen = options?.isActive !== undefined || options?.sameEnvironmentOnly === true;
+    if (guardedOpen && project?.archivedAt != null) return Promise.resolve(null);
+    if (guardedOpen && !prepared) {
+      if (project === undefined) return Promise.resolve(null);
+      const requestingRoute = router.state.location.href;
+      const draftId = getDraftSessionByLogicalProjectKey(
+        logicalProjectKey,
+        options?.group?.id,
+      )?.draftId;
+      const draftHadContent =
+        draftId !== undefined && composerDraftHasUserContent(getComposerDraft(draftId));
+      const projectFile =
+        consultProjectFile && options?.envMode === undefined
+          ? readT3ProjectFile(project.environmentId, project.workspaceRoot)
+          : Promise.resolve(null);
+      return projectFile.then((file) =>
+        router.state.location.href === requestingRoute
+          ? handleNewThread(projectRef, options, {
+              projectFile: file,
+              workspaceRoot: project.workspaceRoot,
+              draftId,
+              draftHadContent,
+            })
+          : null,
+      );
+    }
+    if (prepared && project?.workspaceRoot !== prepared.workspaceRoot) {
+      return Promise.resolve(null);
+    }
     const startFromOriginFor = (envMode: DraftThreadEnvMode) =>
       resolveNewDraftStartFromOrigin({
         envMode,
@@ -239,13 +298,8 @@ export function createNewThreadHandler(router: AnyRouter) {
     // The draft opens without waiting on t3.json: a cold read takes seconds on a loaded host.
     // Its workspace default lands afterwards unless the user picked a workspace or sent first.
     const resolveDefaultEnvMode = () => {
-      // Environment queries wait for a connection, so an offline machine's file is never read.
-      const consultProjectFile =
-        project !== undefined &&
-        projectSettings.settings.defaultThreadEnvMode === null &&
-        appAtomRegistry
-          .get(environmentSummaries.connectedEnvironmentIdsAtom)
-          .includes(project.environmentId);
+      if (prepared)
+        return { envMode: envModeFor(prepared.projectFile), applyProjectFile: () => {} };
       if (!consultProjectFile) return { envMode: envModeFor(null), applyProjectFile: () => {} };
       const projectFileRead = readT3ProjectFile(project.environmentId, project.workspaceRoot);
       const cachedProjectFile = peekT3ProjectFile(project.environmentId, project.workspaceRoot);
@@ -266,9 +320,6 @@ export function createNewThreadHandler(router: AnyRouter) {
       };
       return { envMode, applyProjectFile };
     };
-    const logicalProjectKey = project
-      ? deriveLogicalProjectKeyFromSettings(project, projectGroupingSettings)
-      : scopedProjectKey(projectRef);
     const hasBranchOption = options?.branch !== undefined;
     const hasWorktreePathOption = options?.worktreePath !== undefined;
     const hasEnvModeOption = options?.envMode !== undefined;
@@ -290,9 +341,29 @@ export function createNewThreadHandler(router: AnyRouter) {
     }
     const emptyStoredDraftThread =
       reusableStoredDraftThread &&
+      canReuseDraft(reusableStoredDraftThread) &&
       !composerDraftHasUserContent(getComposerDraft(reusableStoredDraftThread.draftId))
         ? reusableStoredDraftThread
         : null;
+    if (
+      prepared &&
+      reusableStoredDraftThread &&
+      canReuseDraft(reusableStoredDraftThread) &&
+      composerDraftHasUserContent(getComposerDraft(reusableStoredDraftThread.draftId)) &&
+      (prepared.draftId !== reusableStoredDraftThread.draftId || !prepared.draftHadContent)
+    ) {
+      if (prepared.draftId === reusableStoredDraftThread.draftId) return Promise.resolve(null);
+      return router
+        .navigate({
+          to: "/draft/$draftId",
+          params: { draftId: reusableStoredDraftThread.draftId },
+          replace: options?.replace ?? false,
+        })
+        .then(() => ({
+          draftId: reusableStoredDraftThread.draftId,
+          threadId: reusableStoredDraftThread.threadId,
+        }));
+    }
     const latestActiveDraftThread: DraftThreadState | null = currentRouteTarget
       ? currentRouteTarget.kind === "server"
         ? getDraftThread(currentRouteTarget.threadRef)
@@ -323,6 +394,7 @@ export function createNewThreadHandler(router: AnyRouter) {
         if (workspaceContext) {
           setDraftThreadContext(emptyStoredDraftThread.draftId, {
             ...workspaceContext,
+            ...environmentSelectionContext,
             ...(!isDraftAlreadyOpen ? { runtimeMode: defaultRuntimeMode } : {}),
             ...(carryInteractionMode ? { interactionMode: carryInteractionMode } : {}),
           });
@@ -349,6 +421,7 @@ export function createNewThreadHandler(router: AnyRouter) {
           {
             threadId: emptyStoredDraftThread.threadId,
             ...workspaceContext,
+            ...environmentSelectionContext,
             ...(!isDraftAlreadyOpen ? { runtimeMode: defaultRuntimeMode } : {}),
             ...(carryInteractionMode ? { interactionMode: carryInteractionMode } : {}),
             // Also takes the group's current name.
@@ -384,6 +457,7 @@ export function createNewThreadHandler(router: AnyRouter) {
       // An open group draft stays that group's draft; an ordinary draft does not become one.
       latestActiveDraftThread.group?.id === group?.id &&
       latestActiveDraftThread.promotedTo == null &&
+      canReuseDraft(latestActiveDraftThread) &&
       !composerDraftHasUserContent(getComposerDraft(currentRouteTarget.draftId))
     ) {
       if (
@@ -392,7 +466,10 @@ export function createNewThreadHandler(router: AnyRouter) {
         hasEnvModeOption ||
         hasStartFromOriginOption
       ) {
-        setDraftThreadContext(currentRouteTarget.draftId, pickExplicitWorkspaceOptions(options));
+        setDraftThreadContext(currentRouteTarget.draftId, {
+          ...pickExplicitWorkspaceOptions(options),
+          ...environmentSelectionContext,
+        });
       }
       setLogicalProjectDraftThreadId(logicalProjectKey, projectRef, currentRouteTarget.draftId, {
         threadId: latestActiveDraftThread.threadId,
@@ -400,6 +477,7 @@ export function createNewThreadHandler(router: AnyRouter) {
         runtimeMode: latestActiveDraftThread.runtimeMode,
         interactionMode: latestActiveDraftThread.interactionMode,
         ...pickExplicitWorkspaceOptions(options),
+        ...environmentSelectionContext,
       });
       seedPrompt(currentRouteTarget.draftId);
       return Promise.resolve({
@@ -425,6 +503,7 @@ export function createNewThreadHandler(router: AnyRouter) {
           ? { workspaceExplicit: true }
           : {}),
         runtimeMode: defaultRuntimeMode,
+        ...environmentSelectionContext,
         ...(carryInteractionMode ? { interactionMode: carryInteractionMode } : {}),
         ...(group ? { group } : {}),
       });
@@ -443,6 +522,8 @@ export function createNewThreadHandler(router: AnyRouter) {
       return { draftId, threadId };
     })();
   };
+  return (projectRef: ScopedProjectRef, options?: Parameters<typeof handleNewThread>[1]) =>
+    handleNewThread(projectRef, options);
 }
 
 export function resolveDefaultProjectRef(

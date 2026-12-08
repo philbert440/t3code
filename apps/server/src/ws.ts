@@ -12,7 +12,7 @@ import {
   KEYBINDINGS_DEFAULTS_DIGEST,
   extractKeybindingOverrides,
 } from "@t3tools/shared/keybindings";
-import * as Context from "effect/Context";
+import type { PluginInvocationContext } from "@t3tools/plugin-sdk/server";
 import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as AgentMcpServers from "./mcp/AgentMcpServers.ts";
@@ -46,6 +46,7 @@ import {
   authScopeResponse,
   AuthAccessStreamError,
   type AuthAccessStreamEvent,
+  AuthAccessWriteScope,
   AuthOrchestrationOperateScope,
   AuthTerminalOperateScope,
   AuthProvidersManageScope,
@@ -1379,6 +1380,11 @@ const ServerWsProvidersRpcGroup = selectServerWsRpcGroup(
   WS_METHODS.providerInstallSubscribe,
   WS_METHODS.providerInstallRemove,
   WS_METHODS.serverGetProviderRuntimeModeLimits,
+  WS_METHODS.mcpGatewayServers,
+  WS_METHODS.mcpGatewaySignInComplete,
+  WS_METHODS.mcpGatewaySignInStart,
+  WS_METHODS.mcpGatewaySignOut,
+  WS_METHODS.mcpServerIcons,
 );
 
 const ServerWsServerRpcGroup = selectServerWsRpcGroup(
@@ -1422,6 +1428,11 @@ const ServerWsServerRpcGroup = selectServerWsRpcGroup(
   WS_METHODS.cloudGetRelayClientStatus,
   WS_METHODS.cloudInstallRelayClient,
   WS_METHODS.toolsList,
+  WS_METHODS.threadHandoffAdopt,
+  WS_METHODS.threadHandoffCancel,
+  WS_METHODS.threadHandoffOptions,
+  WS_METHODS.threadHandoffStart,
+  WS_METHODS.toolsAgentMcpServers,
 );
 
 const ServerWsPullRequestsRpcGroup = selectServerWsRpcGroup(
@@ -1501,6 +1512,7 @@ const ServerWsWorkspaceRpcGroup = selectServerWsRpcGroup(
   WS_METHODS.assetsPersistChatAttachments,
   WS_METHODS.workspaceLayoutCommands,
   WS_METHODS.workspaceApproveLayoutCommands,
+  WS_METHODS.threadsMoveWorkspace,
 );
 
 const ServerWsGitRpcGroup = selectServerWsRpcGroup(
@@ -1556,6 +1568,7 @@ const ServerWsInteractiveRpcGroup = selectServerWsRpcGroup(
   WS_METHODS.subscribeDeviceState,
   WS_METHODS.previewStopLocalServer,
   WS_METHODS.subscribeDiscoveredLocalServers,
+  WS_METHODS.subscribeHtmlPreviewTheme,
 );
 
 const ServerWsSubscriptionsRpcGroup = selectServerWsRpcGroup(
@@ -2388,6 +2401,15 @@ const layerWsCanvasRpc = WsCanvasRpcGroup.toLayer(
   }),
 );
 
+export const webSocketPluginCaller = (
+  currentSession: Pick<EnvironmentAuth.AuthenticatedSession, "sessionId" | "subject" | "scopes">,
+): PluginInvocationContext => ({
+  source: "ws-client",
+  role: currentSession.scopes.includes(AuthAccessWriteScope) ? "owner" : "guest",
+  principalId: currentSession.subject,
+  connectionId: currentSession.sessionId,
+});
+
 export const layerWsRpc = (
   currentSession: EnvironmentAuth.AuthenticatedSession,
   clientAnalyticsProps: Readonly<Record<string, unknown>>,
@@ -2877,9 +2899,7 @@ export const layerWsRpc = (
             currentSettings: serverSettings.getSettings,
             environment: serverEnvironment.getDescriptor,
             auth: serverAuth.getDescriptor(),
-            scratchWorkspaceRoot: projectsEnabled
-              ? managedFolders.scratchRoot
-              : Effect.succeed(Option.none()),
+            scratchWorkspaceRoot: projectsEnabled ? managedFolders.scratchRoot : Effect.succeedNone,
             lastEventLoopStall: eventLoopMonitor.latestNoticeableStall,
           },
           { concurrency: "unbounded" },
@@ -3117,7 +3137,8 @@ export const layerWsRpc = (
         [WS_METHODS.pluginsSubscribe]: (input) => plugins.subscribe(input),
         [WS_METHODS.pluginsSetEnabled]: (input) => plugins.setEnabled(input),
         [WS_METHODS.pluginsReload]: (input) => plugins.reload(input),
-        [WS_METHODS.pluginsInvoke]: (input) => plugins.invoke(input),
+        [WS_METHODS.pluginsInvoke]: (input) =>
+          plugins.invoke(input, undefined, webSocketPluginCaller(currentSession)),
       });
 
       const orchestrationHandlers = ServerWsOrchestrationRpcGroup.of({
@@ -5053,10 +5074,27 @@ export const layerWsRpc = (
                 ? Stream.empty
                 : yield* keybindings.subscribeChanges;
               const settingsChanges = yield* serverSettings.subscribeChanges;
-              const remoteTargets = yield* Effect.forkScoped(remoteOpenTargets.resolveTargets(), {
-                startImmediately: true,
+              const discoverConnections = <Value>(
+                resolve: () => Effect.Effect<ReadonlyArray<Value>>,
+              ) =>
+                pluginEnabled("t3.connections").pipe(
+                  Effect.flatMap((enabled) =>
+                    enabled ? Effect.suspend(resolve) : Effect.succeed([]),
+                  ),
+                  Effect.catchCauseIf(
+                    (cause) => disabledBuiltinCause(cause, "t3.connections"),
+                    () => Effect.succeed([]),
+                  ),
+                );
+              const remoteTargets = yield* Effect.forkScoped(
+                discoverConnections(() => remoteOpenTargets.resolveTargets()),
+                { startImmediately: true },
+              );
+              const directDiscovery = yield* DirectEndpoints.startDiscovery({
+                resolve: () => discoverConnections(() => directEndpoints.resolve()),
+                resolveAvailable: () =>
+                  discoverConnections(() => directEndpoints.resolveAvailable()),
               });
-              const directDiscovery = yield* DirectEndpoints.startDiscovery(directEndpoints);
               const editorResult = yield* externalLauncher.resolveAvailableEditors().pipe(
                 Effect.flatMap((editors) =>
                   resolveEditorConfig(editors, externalLauncher.resolveFileManagerRevealKind()),
@@ -5195,10 +5233,13 @@ export const layerWsRpc = (
                   resolveFileManagerRevealKind: () =>
                     externalLauncher.resolveSettledFileManagerRevealKind(),
                 },
-                { resolveTargets: () => remoteOpenTargets.resolveSettledTargets() },
+                {
+                  resolveTargets: () =>
+                    discoverConnections(() => remoteOpenTargets.resolveSettledTargets()),
+                },
                 { resolve: () => directDiscovery.settled },
                 serverEnvironment.getDescriptor.pipe(Effect.map((descriptor) => descriptor.label)),
-                managedFolders.settledScratchRoot,
+                Effect.suspend(() => managedFolders.settledScratchRoot),
                 { discoveryDeltas: input.discoveryDeltas === true },
               );
               const events = Stream.concat(

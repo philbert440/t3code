@@ -5,6 +5,7 @@ import * as Layer from "effect/Layer";
 import { layerNativeTelemetry } from "./resources.ts";
 import * as Stream from "effect/Stream";
 import * as ServerConfig from "../../config.ts";
+import * as VendorCliInstallation from "../../provider/VendorCliInstallation.ts";
 import * as ModelManifest from "../../provider/ModelManifest.ts";
 import * as ResetCreditCoordinator from "../../provider/resetCreditCoordinator.ts";
 import * as EventNdjsonLogger from "../../provider/EventNdjsonLogger.ts";
@@ -81,6 +82,7 @@ export const layerProviderInstanceRegistryHydration = ProviderInstanceRegistryHy
 export const layerProviderInstallations = Layer.mergeAll(
   AntigravityPlugin.layerInstallation.pipe(Layer.provide(layerServerSettings)),
   CodexPlugin.layerInstallation,
+  VendorCliInstallation.layer,
 );
 
 export const layerAcpRegistrySupport = AcpRegistryPlugin.layerSupport;

@@ -1,3 +1,4 @@
+import { definePluginComponent } from "~/plugins/features";
 import { use } from "react";
 import { useMessages } from "gt-react";
 import { FileDiff } from "@pierre/diffs/react";
@@ -19,11 +20,7 @@ import { TimelineRowCtx } from "./timelineRowContext";
 
 const USER_MESSAGE_MARKDOWN: MarkdownExtensions = { userMessage: true, leadingWhitespace: true };
 
-export default function UserMessageReviewCommentCard({
-  comment,
-}: {
-  comment: ReviewCommentContext;
-}) {
+function BuiltinUserMessageReviewCommentCard({ comment }: { comment: ReviewCommentContext }) {
   const m = useMessages();
   const renderedAppearance = useRenderedAppearance();
   const diffThemeName = useDiffThemeName(renderedAppearance);
@@ -88,3 +85,8 @@ export default function UserMessageReviewCommentCard({
     </div>
   );
 }
+
+export default definePluginComponent(
+  "component:components/chat/UserMessageContextChips/UserMessageReviewCommentCard",
+  BuiltinUserMessageReviewCommentCard,
+);

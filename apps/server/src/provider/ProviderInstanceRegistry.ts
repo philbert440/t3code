@@ -602,7 +602,7 @@ const buildEntry = Effect.fn("ProviderInstanceRegistry.buildEntry")(function* <R
       ),
       applyUsageLimits: retainMethod(original.snapshot.applyUsageLimits.bind(original.snapshot)),
       ...(original.snapshot.refreshUsage
-        ? { refreshUsage: retainOperation(original.snapshot.refreshUsage) }
+        ? { refreshUsage: retainMethod(original.snapshot.refreshUsage.bind(original.snapshot)) }
         : {}),
     },
     textGeneration: retainMethods(original.textGeneration, [

@@ -94,7 +94,7 @@ const EFFORT_DISPLAY_LABELS: Record<EffortDisplay, string | Msg> = {
   bars: msg({ context: "show effort as bars" })`Bars`,
 };
 
-function PluginOriginalAppearanceSettingsPanel() {
+export function PluginOriginalAppearanceSettingsPanel() {
   const searchableSetting = useSearchableSetting();
   const {
     appearanceMode,

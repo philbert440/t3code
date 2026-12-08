@@ -7,7 +7,7 @@ import { cn } from "~/lib/utils";
 import { useMessages } from "gt-react";
 import { definePluginComponent } from "~/plugins/features";
 
-const ThreadSyncLine = definePluginComponent(
+export const ThreadSyncStatus = definePluginComponent(
   "component:components/chat/ThreadNow/ThreadSyncLine",
   PluginOriginalThreadSyncLine,
 );
@@ -75,7 +75,7 @@ function ThreadNowLine({
   );
 }
 
-export function ThreadSyncStatus({ phase }: { readonly phase: ThreadSyncPhase }) {
+function PluginOriginalThreadSyncLine({ phase }: { readonly phase: ThreadSyncPhase }) {
   const m = useMessages();
   return (
     <div

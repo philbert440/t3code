@@ -341,7 +341,7 @@ interface ProviderSettingsTarget {
   readonly projectIds?: readonly ProjectId[];
 }
 
-function PluginOriginalProviderSettingsPanel(target: ProviderSettingsTarget) {
+export function PluginOriginalProviderSettingsPanel(target: ProviderSettingsTarget) {
   return (
     <SettingsPageContainer className="@container/providers gap-8">
       <ProviderSettingsPanelContent
@@ -590,7 +590,7 @@ const AccessGatedProviderSettings = definePluginComponent(
 const NO_PROJECT_IDS: readonly ProjectId[] = [];
 const NO_FAVORITES: UnifiedSettings["favorites"] = [];
 
-function PluginOriginalEnvironmentProviderSettings({
+export function PluginOriginalEnvironmentProviderSettings({
   environmentId,
   environmentLabel,
   readOnly = false,

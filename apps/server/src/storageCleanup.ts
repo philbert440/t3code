@@ -1,6 +1,6 @@
 // @effect-diagnostics nodeBuiltinImport:off
 import * as NodeFSP from "node:fs/promises";
-import { builtinServiceLayer, isBuiltinDisabledCause } from "./plugins/PluginKernel.ts";
+import { builtinServiceLayer } from "./plugins/PluginKernel.ts";
 import {
   CheckpointScopeId,
   GitCommandError,

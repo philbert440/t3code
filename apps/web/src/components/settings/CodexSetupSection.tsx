@@ -48,11 +48,6 @@ import {
 } from "./CodexSetupSection.logic";
 import { definePluginComponent } from "~/plugins/features";
 
-const CodexWelcomeCard = definePluginComponent(
-  "component:components/settings/CodexSetupSection/CodexWelcomeCard",
-  PluginOriginalCodexWelcomeCard,
-);
-
 const noop = () => undefined;
 
 interface CodexSetupSectionProps {

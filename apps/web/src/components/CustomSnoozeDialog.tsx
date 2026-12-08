@@ -37,11 +37,6 @@ import {
 } from "./ui/dialog";
 import { definePluginComponent } from "~/plugins/features";
 
-export const CustomSnoozeDialogHost = definePluginComponent(
-  "component:components/CustomSnoozeDialog/CustomSnoozeDialogHost",
-  PluginOriginalCustomSnoozeDialogHost,
-);
-
 function startOfLocalDay(ms: number) {
   const day = new Date(ms);
   day.setHours(0, 0, 0, 0);
@@ -264,5 +259,8 @@ function PluginOriginalCustomSnoozeDialog() {
 }
 export const CustomSnoozeDialog = definePluginComponent(
   "component:components/CustomSnoozeDialog/CustomSnoozeDialog",
-  PluginOriginalCustomSnoozeDialog,
+  definePluginComponent(
+    "component:components/CustomSnoozeDialog/CustomSnoozeDialogHost",
+    PluginOriginalCustomSnoozeDialog,
+  ),
 );

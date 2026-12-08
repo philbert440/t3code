@@ -75,8 +75,8 @@ function BuiltinConversationComposer({
                 contextRecords={contextRecords}
                 skills={skills}
                 disabled={disabled}
-                placeholder={placeholder ?? gt("Ask anything...")}
-                ariaLabel={ariaLabel ?? gt("Message", { $context: "composer input label" })}
+                placeholder={placeholder ?? gt`Ask anything...`}
+                ariaLabel={ariaLabel ?? gt`Message`}
                 onChange={(nextValue, nextCursor) => {
                   setCursor(nextCursor);
                   onChange(nextValue);
@@ -111,9 +111,9 @@ function BuiltinConversationComposer({
                 isSendBusy={busy}
                 sendDisabledReason={
                   disabled
-                    ? gt("Conversation unavailable")
+                    ? gt`Conversation unavailable`
                     : pending
-                      ? gt("Wait for the answer or stop it")
+                      ? gt`Wait for the answer or stop it`
                       : null
                 }
                 isEnvironmentUnavailable={false}

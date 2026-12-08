@@ -25,6 +25,7 @@ import * as Stream from "effect/Stream";
 import * as ServerConfig from "../config.ts";
 import { resolveAttachmentPathById, threadHtmlRenderAttachmentIds } from "../attachmentStore.ts";
 import * as HtmlRender from "../htmlRender/HtmlRender.ts";
+import * as ThreadViewers from "../orchestration-v2/ThreadViewers.ts";
 import * as PreviewBrowser from "../preview/PreviewBrowser.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as PluginKernel from "../plugins/PluginKernel.ts";
@@ -436,6 +437,7 @@ it.effect("stores a project-scoped canvas snapshot that survives later canvas ed
         canvasLayer(process.cwd(), hosts),
         HtmlRender.layer.pipe(
           Layer.provide(McpProviderSessions.layer),
+          Layer.provide(ThreadViewers.layer),
           Layer.provide(
             Layer.mock(PreviewBrowser.PreviewBrowser)({
               installed: Effect.succeedNone,

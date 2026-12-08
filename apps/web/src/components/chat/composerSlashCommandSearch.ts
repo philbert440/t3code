@@ -44,9 +44,9 @@ function scoreSlashCommandItem(item: SlashSearchItem, query: string): number | n
   }
 
   const primaryValue =
-    item.type === "slash-command"
-      ? item.command.toLowerCase()
-      : item.command.name.normalize("NFC").toLowerCase();
+    item.type === "provider-slash-command"
+      ? item.command.name.normalize("NFC").toLowerCase()
+      : item.command.normalize("NFC").toLowerCase();
   const description = item.description.normalize("NFC").toLowerCase();
   const commandQuery = query.normalize("NFC");
 

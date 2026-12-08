@@ -273,6 +273,9 @@ export function panelSurfaceMiniPlayerSource(
     return browserMiniPlayerSource(surface.resourceId);
   }
   if (surface?.kind === "device" && surface.target) return { kind: "device", ...surface.target };
+  if (surface?.kind === "canvas" && surface.documentId !== null) {
+    return { kind: "canvas", documentId: surface.documentId, name: surface.title ?? "" };
+  }
   return null;
 }
 

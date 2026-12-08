@@ -1,5 +1,8 @@
 // @effect-diagnostics nodeBuiltinImport:off - Measures real local HTTP, SSE, and WebSocket sockets.
 import * as NodeHttp from "node:http";
+import * as CanvasHostBroker from "../src/canvas/CanvasHostBroker.ts";
+import * as CanvasService from "../src/canvas/CanvasService.ts";
+import * as Plugins from "../src/plugins/PluginService.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeHttpPlatform from "@effect/platform-node/NodeHttpPlatform";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
@@ -1428,6 +1431,13 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
       );
 
       const layerAllServices = Layer.mergeAll(
+        Layer.mock(CanvasHostBroker.CanvasHostBroker)({}),
+        Layer.mock(CanvasService.CanvasService)({}),
+        Layer.mock(Plugins.PluginService)({
+          list: () => Effect.succeed({ revision: 0, plugins: [] }),
+          subscribe: () => Stream.make({ revision: 0, plugins: [] }),
+          interceptBuiltin: (_pluginId, _method, _input, next) => next,
+        }),
         layerUnusedServices,
         layerThreadManagement,
         layerGitWorkflow,

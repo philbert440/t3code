@@ -146,13 +146,8 @@ function PluginOriginalCanvasEmptyState(props: {
                 title={document.name}
                 description={
                   formatUpdated(document.updatedAt)
-                    ? gt(
-                        "{count, plural, one {{count} layer · {updated}} other {{count} layers · {updated}}}",
-                        { count: document.nodeCount, updated: formatUpdated(document.updatedAt) },
-                      )
-                    : gt("{count, plural, one {{count} layer} other {{count} layers}}", {
-                        count: document.nodeCount,
-                      })
+                    ? gt`{count, plural, one {${{ count: document.nodeCount }} layer · ${{ updated: formatUpdated(document.updatedAt) }}} other {${{ count: document.nodeCount }} layers · ${{ updated: formatUpdated(document.updatedAt) }}}}`
+                    : gt`{count, plural, one {${{ count: document.nodeCount }} layer} other {${{ count: document.nodeCount }} layers}}`
                 }
                 onClick={() =>
                   useRightPanelStore.getState().openCanvas(threadRef, document.id, document.name)

@@ -131,11 +131,6 @@ import { formatRelativeTime } from "../../timestampFormat";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { definePluginComponent } from "~/plugins/features";
 
-const OnboardingCodexSetup = definePluginComponent(
-  "component:components/onboarding/WelcomePage/OnboardingCodexSetup",
-  PluginOriginalOnboardingCodexSetup,
-);
-
 const AGENT_ONBOARDING_THREAD_ID = ThreadId.make("onboarding-agent-setup");
 const SCAN_LIMIT_MESSAGE = msg(
   "Scan limit reached. Some projects or conversations may be missing.",

@@ -62,7 +62,7 @@ export function PluginRecoveryManager() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={gt("Plugin recovery")}
+          aria-label={gt`Plugin recovery`}
           className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 p-4"
         >
           <div className="max-h-[80dvh] w-full max-w-xl overflow-auto rounded-xl border border-border bg-background p-5 text-foreground shadow-xl">
@@ -72,7 +72,7 @@ export function PluginRecoveryManager() {
               </h1>
               <button
                 type="button"
-                aria-label={gt("Close plugin recovery")}
+                aria-label={gt`Close plugin recovery`}
                 onClick={() => setOpen(false)}
               >
                 <T>Close</T>
@@ -81,7 +81,7 @@ export function PluginRecoveryManager() {
             <label className="mb-4 block">
               <T>Environment</T>{" "}
               <select
-                aria-label={gt("Recovery environment")}
+                aria-label={gt`Recovery environment`}
                 value={environmentId ?? ""}
                 onChange={(event) => setSelected(EnvironmentId.make(event.target.value))}
                 className="ms-2 rounded border border-border bg-background p-1"
@@ -106,15 +106,15 @@ export function PluginRecoveryManager() {
                 <div>
                   <p>{plugin.manifest.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    {gt(
-                      "{id} · {count, plural, one {{count} loaded interface contribution} other {{count} loaded interface contributions}}",
-                      {
-                        id: plugin.manifest.id,
-                        count:
-                          definitions.find((definition) => definition.id === plugin.manifest.id)
-                            ?.slots.length ?? 0,
-                      },
-                    )}
+                    {gt`${{ id: plugin.manifest.id }} · {count, plural, one {${{
+                      count:
+                        definitions.find((definition) => definition.id === plugin.manifest.id)
+                          ?.slots.length ?? 0,
+                    }} loaded interface contribution} other {${{
+                      count:
+                        definitions.find((definition) => definition.id === plugin.manifest.id)
+                          ?.slots.length ?? 0,
+                    }} loaded interface contributions}}`}
                   </p>
                 </div>
                 <button

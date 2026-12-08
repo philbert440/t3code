@@ -278,7 +278,7 @@ export interface PersistentThreadTerminalPanelProps {
   closeShortcutLabel?: string | undefined;
 }
 
-const BuiltinPersistentThreadTerminalPanel = memo(function PersistentThreadTerminalPanel({
+export const BuiltinPersistentThreadTerminalPanel = memo(function PersistentThreadTerminalPanel({
   visible,
   threadRef,
   surface,

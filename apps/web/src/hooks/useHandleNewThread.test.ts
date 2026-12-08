@@ -26,7 +26,13 @@ const testState = vi.hoisted(() => {
     readonly promotedTo: null;
     readonly threadId: string;
   } | null = null;
-  let openDraftRoute: { readonly kind: "draft"; readonly draftId: string } | null = null;
+  let openDraftRoute: {
+    readonly kind: "draft";
+    readonly draftId: string;
+    readonly environmentId: string;
+  } | null = null;
+  const draftsWithUserText = new Set<string>();
+  let projectRemoved = false;
   let openDraftGroup: { readonly id: string; readonly name: string } | undefined;
   let draftHasExplicitModelPick = false;
   const router = {
@@ -48,6 +54,7 @@ const testState = vi.hoisted(() => {
       openDraftRoute === null
         ? { ...draftSession, promotedTo: null, startFromOrigin: false }
         : {
+            environmentId: openDraftRoute.environmentId,
             logicalProjectKey: "remote-project",
             promotedTo: null,
             threadId: "thread-open",
@@ -95,12 +102,29 @@ const testState = vi.hoisted(() => {
     pickModelInDraft() {
       draftHasExplicitModelPick = true;
     },
+    get projectRemoved() {
+      return projectRemoved;
+    },
+    removeProject() {
+      projectRemoved = true;
+    },
+    hasUserText(draftId: string) {
+      return draftsWithUserText.has(draftId);
+    },
+    giveUserText(draftId: string) {
+      draftsWithUserText.add(draftId);
+    },
     get openDraftRoute() {
       return openDraftRoute;
     },
-    openEmptyDraft(draftId: string, group?: typeof openDraftGroup) {
-      openDraftRoute = { kind: "draft", draftId };
-      openDraftGroup = group;
+    registerDraft(draft: NonNullable<typeof storedDraft>) {
+      storedDraft = draft;
+    },
+    openEmptyDraft(draftId: string, groupOrEnvironment?: typeof openDraftGroup | string) {
+      const environmentId =
+        typeof groupOrEnvironment === "string" ? groupOrEnvironment : "environment-ssh";
+      openDraftRoute = { kind: "draft", draftId, environmentId };
+      openDraftGroup = typeof groupOrEnvironment === "object" ? groupOrEnvironment : undefined;
     },
     get targetSettings() {
       return targetSettings;
@@ -113,6 +137,8 @@ const testState = vi.hoisted(() => {
       },
     ) {
       storedDraft = nextStoredDraft;
+      projectRemoved = false;
+      draftsWithUserText.clear();
       openDraftRoute = null;
       openDraftGroup = undefined;
       draftHasExplicitModelPick = false;
@@ -224,7 +250,8 @@ vi.mock("../composerDraftStore", () => {
     getState: () => testState.draftStore,
   });
   return {
-    composerDraftHasUserContent: () => false,
+    composerDraftHasUserContent: (draft: { draftId: string } | null) =>
+      draft !== null && testState.hasUserText(draft.draftId),
     markPromotedDraftThreadByRef: vi.fn(),
     useComposerDraftStore,
   };
@@ -257,7 +284,7 @@ vi.mock("../state/entities", () => {
     defaultModelSelection: null,
   };
   return {
-    readProjects: () => [project],
+    readProjects: () => (testState.projectRemoved ? [] : [project]),
     readThreadShell: () => null,
     readThreadShells: () => [],
     useProjects: () => [],
@@ -326,6 +353,39 @@ describe.each([
       startFromOrigin: false,
     });
   });
+
+  it("abandons a delayed draft open when its requester goes away", async () => {
+    testState.reset(draft, { envMode: null, startFromOrigin: false });
+    let active = true;
+    const pendingOpen = useNewThreadHandler()(
+      { environmentId: "environment-ssh", projectId: "project-remote" } as never,
+      { prompt: "Plan", isActive: () => active },
+    );
+
+    active = false;
+    testState.completeProjectFileRead(null);
+
+    await expect(pendingOpen).resolves.toBeNull();
+    expect(testState.router.navigate).not.toHaveBeenCalled();
+    expect(testState.draftStore.setDraftThreadContext).not.toHaveBeenCalled();
+    expect(testState.draftStore.setLogicalProjectDraftThreadId).not.toHaveBeenCalled();
+    expect(testState.draftStore.setPrompt).not.toHaveBeenCalled();
+  });
+
+  it("abandons a delayed draft open when the project is removed meanwhile", async () => {
+    testState.reset(draft, { envMode: null, startFromOrigin: false });
+    const pendingOpen = useNewThreadHandler()(
+      { environmentId: "environment-ssh", projectId: "project-remote" } as never,
+      { replace: true, isActive: () => true },
+    );
+
+    testState.removeProject();
+    testState.completeProjectFileRead(null);
+
+    await expect(pendingOpen).resolves.toBeNull();
+    expect(testState.router.navigate).not.toHaveBeenCalled();
+    expect(testState.draftStore.setLogicalProjectDraftThreadId).not.toHaveBeenCalled();
+  });
 });
 
 describe("useNewThreadHandler", () => {
@@ -344,6 +404,63 @@ describe("useNewThreadHandler", () => {
       "Read the playbook. ",
     );
   });
+});
+
+describe("environment-pinned drafts", () => {
+  it("keeps the text of a draft that gained some while it waited", async () => {
+    testState.reset(null);
+    const pending = useNewThreadHandler()(
+      { environmentId: "environment-ssh", projectId: "project-remote" } as never,
+      { prompt: "Read the playbook. ", sameEnvironmentOnly: true },
+    );
+    testState.registerDraft({
+      draftId: "draft-raced",
+      environmentId: "environment-ssh",
+      promotedTo: null,
+      threadId: "thread-raced",
+    });
+    testState.giveUserText("draft-raced");
+    expect((await pending)?.draftId).toBe("draft-raced");
+    expect(testState.draftStore.setPrompt).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["stored", "environment-ssh", "draft-other"],
+    ["stored", "environment-primary", "draft-delayed"],
+    ["open", "environment-ssh", "draft-other"],
+    ["open", "environment-primary", "draft-delayed"],
+    ["raced", "environment-ssh", "draft-other"],
+    ["raced", "environment-primary", "draft-delayed"],
+  ])(
+    "pins the draft to its machine given a %s draft on %s",
+    async (source, environmentId, expectedDraftId) => {
+      const other = {
+        draftId: "draft-other",
+        environmentId,
+        promotedTo: null,
+        threadId: "thread-other",
+      };
+      testState.reset(source === "stored" ? other : null);
+      if (source === "open") testState.openEmptyDraft(other.draftId, environmentId);
+      const projectRef = { environmentId: "environment-ssh", projectId: "project-remote" };
+      const pendingOpen = useNewThreadHandler()(projectRef as never, {
+        sameEnvironmentOnly: true,
+        environmentSelection: "manual",
+      });
+      if (source === "raced") testState.registerDraft(other);
+
+      expect((await pendingOpen)?.draftId).toBe(expectedDraftId);
+      expect(testState.draftStore.setLogicalProjectDraftThreadId).toHaveBeenCalledExactlyOnceWith(
+        "remote-project",
+        projectRef,
+        expectedDraftId,
+        expect.objectContaining({
+          environmentSelection: "manual",
+          loadBalancedEnvironmentId: null,
+        }),
+      );
+    },
+  );
 });
 
 describe("useNewThreadHandler with a thread group", () => {

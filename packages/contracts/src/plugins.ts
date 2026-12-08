@@ -164,7 +164,6 @@ export const BUILTIN_PLUGIN_MANIFESTS: readonly PluginManifest[] = (
     ["t3.provider.codex", "Codex"],
     ["t3.provider.claudeagent", "Claude"],
     ["t3.provider.cursor", "Cursor"],
-    ["t3.provider.grok", "Grok"],
     ["t3.provider.opencode", "OpenCode"],
     ["t3.provider.antigravity", "Antigravity"],
     ["t3.provider.pi", "Pi"],

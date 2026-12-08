@@ -1,4 +1,4 @@
-import * as CodexErrors from "effect-codex-app-server/errors";
+import { ServerSettingsError } from "@t3tools/contracts";
 import { ProviderDriverCatalogLive } from "./ProviderDriverCatalog.ts";
 import { vi } from "vite-plus/test";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";

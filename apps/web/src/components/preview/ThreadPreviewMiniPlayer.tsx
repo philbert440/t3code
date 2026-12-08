@@ -99,7 +99,7 @@ const RESIZE_HANDLES: ReadonlyArray<{
 ];
 
 const CANVAS_MINI_PLAYER_SOURCE_SIZE: PreviewMiniPlayerSize = { width: 1280, height: 800 };
-function PluginOriginalThreadPreviewMiniPlayer({ threadRef, miniPlayer }: Props) {
+export function PluginOriginalThreadPreviewMiniPlayer({ threadRef, miniPlayer }: Props) {
   const { source } = miniPlayer;
   switch (source.kind) {
     case "browser":
@@ -150,7 +150,7 @@ function PluginOriginalCanvasMiniPlayer({
       threadRef={threadRef}
       miniPlayer={miniPlayer}
       sourceSize={CANVAS_MINI_PLAYER_SOURCE_SIZE}
-      label={gt("Floating canvas")}
+      label={gt`Floating canvas`}
       onOpenInPanel={openInPanel}
     >
       {() => (

@@ -11,7 +11,7 @@ import * as PullRequestReviewGuideService from "../../pullRequest/PullRequestRev
 import * as CheckpointStore from "../../checkpointing/CheckpointStore.ts";
 import * as SourceControlBuiltInDrivers from "../../sourceControl/builtInDrivers.ts";
 import * as SourceControlSignIn from "../../sourceControl/SourceControlSignIn.ts";
-import { BUILT_IN_SOURCE_CONTROL_DRIVER_LIST } from "../../sourceControl/sourceControlDefinitions.ts";
+import { sourceControlDefinitions } from "../../sourceControl/sourceControlDefinitions.ts";
 import * as TextGeneration from "../../textGeneration/TextGeneration.ts";
 import * as ProcessRunner from "../../processRunner.ts";
 import * as GitManager from "../../git/GitManager.ts";
@@ -49,7 +49,9 @@ export const layerRepositoryIdentityResolver = builtinServiceLayer("t3.server")(
     return yield* RepositoryIdentityResolver.make({
       // Each host that can refine an identity gets a turn; the first one that changes it wins.
       refine: Effect.fn(function* (identity: RepositoryIdentity) {
-        for (const { kind } of BUILT_IN_SOURCE_CONTROL_DRIVER_LIST) {
+        const claimed = identity.provider !== undefined && identity.provider !== "unknown";
+        for (const { kind } of sourceControlDefinitions.definitions) {
+          if (claimed && kind !== identity.provider) continue;
           const provider = yield* registry.get(kind);
           if (provider.refineRepositoryIdentity === undefined) continue;
           const refined = yield* provider.refineRepositoryIdentity({

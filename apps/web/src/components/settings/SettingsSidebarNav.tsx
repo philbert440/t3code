@@ -73,6 +73,7 @@ import { handleSettingsSectionKeyDown } from "./settingsSectionNavigation";
 import { workspaceAreaProps } from "../../lib/workspaceFocus";
 import { registerBuiltinNavigation, usePluginContributions } from "~/plugins/contributions";
 import { PluginEnvironmentContext } from "~/plugins/features";
+import { m as resolveMessage } from "../../i18n/messages";
 import { definePluginComponent, definePluginFeature } from "~/plugins/features";
 
 const PluginOriginalSnapShotIcon = createLucideIcon("snap-shot", [
@@ -154,14 +155,14 @@ function scrollResultIntoView(row: HTMLElement | null) {
 // Builtin titles are gt message ids; the nav resolves them with `m`.
 registerBuiltinNavigation(
   "t3.settings",
-  settingsNavGroups(true)
+  settingsNavGroups(true, true)
     .flatMap((group) => group.paths)
     .map((to) => ({
       id: to,
-      title: SETTINGS_NAV_LABELS[to],
+      title: resolveMessage(SETTINGS_NAV_LABELS[to]),
       path: to,
       icon: SETTINGS_SECTION_ICONS[to],
-      location: "settings",
+      location: "settings" as const,
     })),
 );
 
@@ -178,7 +179,7 @@ const SettingsSectionIcon = definePluginComponent(
   PluginOriginalSettingsSectionIcon,
 );
 
-function BuiltinSettingsSidebarNav({ pathname }: { pathname: string }) {
+export function BuiltinSettingsSidebarNav({ pathname }: { pathname: string }) {
   const gt = useGT();
   const m = useMessages();
   const navArea = workspaceAreaProps("settings-nav", 0, gt`Settings sections`);
@@ -191,7 +192,10 @@ function BuiltinSettingsSidebarNav({ pathname }: { pathname: string }) {
     (item) => item.location === "settings",
   );
   const contributedPaths = new Set(settingsNavigation.map((item) => item.path));
-  const navGroups = settingsNavGroups(useHasSecretProvidersEnvironment())
+  const navGroups = settingsNavGroups(
+    useHasSecretProvidersEnvironment(),
+    useHasMcpGatewayEnvironment(),
+  )
     .map((group) => ({
       ...group,
       paths: group.paths.filter((to) => contributedPaths.has(to)),
@@ -205,10 +209,6 @@ function BuiltinSettingsSidebarNav({ pathname }: { pathname: string }) {
   const [activeResultIndex, setActiveResultIndex] = useState(0);
   const [scrollActiveResult, setScrollActiveResult] = useState(true);
   const searchableItems = useAvailableSettingsSearchItems();
-  const navGroups = settingsNavGroups(
-    useHasSecretProvidersEnvironment(),
-    useHasMcpGatewayEnvironment(),
-  );
   const results = searchSettings(query, searchableItems, m);
   const isSearching = query.trim().length > 0;
   const hasResults = results.length > 0;
@@ -523,7 +523,7 @@ function BuiltinSettingsSidebarNav({ pathname }: { pathname: string }) {
                           !compactSearchOpen && "max-md:sr-only",
                         )}
                       >
-                        {gt("Extensions")}
+                        {gt`Extensions`}
                       </h3>
                       <div role="group" aria-labelledby="settings-nav-group-extensions">
                         <SidebarMenu>

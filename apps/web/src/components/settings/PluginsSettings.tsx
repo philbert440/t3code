@@ -69,7 +69,7 @@ const PluginSourceLink = definePluginComponent(
     const gt = useGT();
     return manifest.sourceUrl ? (
       <Button
-        aria-label={gt("View source for {name}", { name: manifest.name })}
+        aria-label={gt`View source for ${{ name: manifest.name }}`}
         render={<a href={manifest.sourceUrl} rel="noreferrer" target="_blank" />}
         size="icon-micro"
         variant="ghost-muted"
@@ -101,8 +101,8 @@ const PluginDetails = definePluginComponent(
               variant="ghost-muted"
               aria-label={
                 needsApproval
-                  ? gt("Review access for {name}", { name: manifest.name })
-                  : gt("Details for {name}", { name: manifest.name })
+                  ? gt`Review access for ${{ name: manifest.name }}`
+                  : gt`Details for ${{ name: manifest.name }}`
               }
             />
           }
@@ -144,7 +144,7 @@ function PluginOriginalDesktopPlugins() {
   const desktop = useDesktopPlugins();
   if (!desktop.available) return null;
   return (
-    <section className="space-y-3" aria-label={gt("Desktop plugins")}>
+    <section className="space-y-3" aria-label={gt`Desktop plugins`}>
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-sm font-medium">
           <T>On this desktop</T>
@@ -179,12 +179,8 @@ function PluginOriginalDesktopPlugins() {
             key={plugin.manifest.id}
             name={plugin.manifest.name}
             description={plugin.manifest.description}
-            byline={`${gt("Desktop", { $context: "plugin location" })} · ${
-              plugin.error
-                ? gt("Error", { $context: "plugin status" })
-                : plugin.enabled
-                  ? gt("Enabled", { $context: "plugin status" })
-                  : gt("Disabled", { $context: "plugin status" })
+            byline={`${gt`Desktop`} · ${
+              plugin.error ? gt`Error` : plugin.enabled ? gt`Enabled` : gt`Disabled`
             }`}
             icon={
               <ExtensionIcon
@@ -208,7 +204,7 @@ function PluginOriginalDesktopPlugins() {
                   size="icon-micro"
                   variant="ghost-muted"
                   disabled={desktop.pending !== null || !plugin.enabled}
-                  aria-label={gt("Reload desktop {name}", { name: plugin.manifest.name })}
+                  aria-label={gt`Reload desktop ${{ name: plugin.manifest.name }}`}
                   onClick={() => void reloadDesktopPlugins(plugin.manifest.id)}
                 >
                   <RefreshCwIcon className="size-3.5" />
@@ -216,7 +212,7 @@ function PluginOriginalDesktopPlugins() {
                 <Switch
                   checked={plugin.enabled}
                   disabled={desktop.pending !== null}
-                  aria-label={gt("Enable desktop {name}", { name: plugin.manifest.name })}
+                  aria-label={gt`Enable desktop ${{ name: plugin.manifest.name }}`}
                   onCheckedChange={(enabled) =>
                     void setDesktopPluginEnabled(plugin.manifest.id, enabled)
                   }
@@ -263,27 +259,27 @@ function PluginOriginalPluginRow({
       .then(action)
       .then((result) => {
         if (result._tag === "Failure") {
-          setError(gt("The environment could not update this plugin."));
+          setError(gt`The environment could not update this plugin.`);
         }
       })
       .finally(() => setPending(false));
   };
   const failure = error ?? clientStatus?.error ?? plugin.error;
   const status = failure
-    ? gt("Error", { $context: "plugin status" })
+    ? gt`Error`
     : !plugin.enabled
-      ? gt("Disabled", { $context: "plugin status" })
+      ? gt`Disabled`
       : hasWebCode && !trust.trusted
-        ? gt("Needs approval", { $context: "plugin status" })
+        ? gt`Needs approval`
         : clientStatus?.state === "loading"
-          ? gt("Loading", { $context: "plugin status" })
-          : gt("Enabled", { $context: "plugin status" });
+          ? gt`Loading`
+          : gt`Enabled`;
   const sourceLabel =
     plugin.source === "builtin"
-      ? gt("Built-in", { $context: "plugin source" })
+      ? gt`Built-in`
       : plugin.source === "registry"
-        ? gt("Reviewed", { $context: "plugin source" })
-        : gt("Local", { $context: "plugin source" });
+        ? gt`Reviewed`
+        : gt`Local`;
   return (
     <ExtensionCard
       name={plugin.manifest.name}
@@ -375,11 +371,9 @@ function PluginOriginalPluginRow({
                       title={
                         plugin.clientModuleUrl
                           ? undefined
-                          : gt("Enable this plugin before approving its compiled version.")
+                          : gt`Enable this plugin before approving its compiled version.`
                       }
-                      aria-label={gt("Trust this version of {name} on this device", {
-                        name: plugin.manifest.name,
-                      })}
+                      aria-label={gt`Trust this version of ${{ name: plugin.manifest.name }} on this device`}
                       onClick={() =>
                         updateTrust(() =>
                           approvePlugin(environmentId, httpBaseUrl, plugin, "version"),
@@ -396,9 +390,7 @@ function PluginOriginalPluginRow({
                       size="xs"
                       variant="outline"
                       disabled={pending || !origin || !plugin.contentSha256}
-                      aria-label={gt("Trust local development of {name} on this device", {
-                        name: plugin.manifest.name,
-                      })}
+                      aria-label={gt`Trust local development of ${{ name: plugin.manifest.name }} on this device`}
                       onClick={() =>
                         updateTrust(() =>
                           approvePlugin(environmentId, httpBaseUrl, plugin, "local-development"),
@@ -412,9 +404,7 @@ function PluginOriginalPluginRow({
                     <Button
                       size="xs"
                       variant="ghost"
-                      aria-label={gt("Revoke trust for {name} on this device", {
-                        name: plugin.manifest.name,
-                      })}
+                      aria-label={gt`Revoke trust for ${{ name: plugin.manifest.name }} on this device`}
                       onClick={() =>
                         updateTrust(() => revokePlugin(environmentId, httpBaseUrl, plugin))
                       }
@@ -432,7 +422,7 @@ function PluginOriginalPluginRow({
             size="icon-micro"
             variant="ghost-muted"
             disabled={pending || !plugin.enabled}
-            aria-label={gt("Reload {name}", { name: plugin.manifest.name })}
+            aria-label={gt`Reload ${{ name: plugin.manifest.name }}`}
             onClick={() =>
               void perform(() => reload({ environmentId, input: { id: plugin.manifest.id } }))
             }
@@ -442,7 +432,7 @@ function PluginOriginalPluginRow({
           <Switch
             checked={plugin.enabled}
             disabled={pending}
-            aria-label={gt("Enable {name}", { name: plugin.manifest.name })}
+            aria-label={gt`Enable ${{ name: plugin.manifest.name }}`}
             onCheckedChange={(enabled) =>
               void perform(() =>
                 setEnabled({ environmentId, input: { id: plugin.manifest.id, enabled } }),
@@ -474,7 +464,7 @@ function PluginOriginalReviewedPluginRow({
     <ExtensionCard
       name={entry.manifest.name}
       description={entry.manifest.description}
-      byline={`${entry.publisher.name} · ${gt("Reviewed", { $context: "plugin source" })}`}
+      byline={`${entry.publisher.name} · ${gt`Reviewed`}`}
       icon={
         <ExtensionIcon
           iconUrl={entry.manifest.iconUrl}
@@ -519,7 +509,7 @@ function PluginOriginalReviewedPluginRow({
           size="xs"
           variant="outline"
           disabled={pending || present}
-          aria-label={gt("Install {name}", { name: entry.manifest.name })}
+          aria-label={gt`Install ${{ name: entry.manifest.name }}`}
           onClick={() => {
             setPending(true);
             setError(null);
@@ -561,7 +551,7 @@ function PluginOriginalEnvironmentPlugins({ environmentId }: { environmentId: En
   const builtin = plugins.filter((plugin) => plugin.source === "builtin");
   const visible = view === "builtin" ? builtin : local;
   return (
-    <section className="space-y-4" aria-label={gt("Plugins")}>
+    <section className="space-y-4" aria-label={gt`Plugins`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">
           <T>Plugins</T>
@@ -612,10 +602,10 @@ function PluginOriginalEnvironmentPlugins({ environmentId }: { environmentId: En
           <SearchIcon className="size-4" />
         </InputGroupAddon>
         <InputGroupInput
-          aria-label={gt("Search plugins")}
+          aria-label={gt`Search plugins`}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder={gt("Search plugins...")}
+          placeholder={gt`Search plugins...`}
         />
       </InputGroup>
       <ToggleGroup
@@ -623,7 +613,7 @@ function PluginOriginalEnvironmentPlugins({ environmentId }: { environmentId: En
         onValueChange={(values) => {
           if (values[0]) setView(values[0]);
         }}
-        aria-label={gt("Plugin library")}
+        aria-label={gt`Plugin library`}
       >
         <Toggle value="installed">
           <T>Installed</T>

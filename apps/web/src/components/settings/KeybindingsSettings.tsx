@@ -1612,7 +1612,7 @@ function useKeybindingCatalog() {
   };
 }
 
-function PluginOriginalKeybindingsSettingsPanel() {
+export function PluginOriginalKeybindingsSettingsPanel() {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
   const m = useMessages();

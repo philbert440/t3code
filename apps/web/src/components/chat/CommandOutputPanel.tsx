@@ -1,9 +1,12 @@
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { CommandOutputView } from "@t3tools/client-runtime/state/command-output";
 import type { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts";
 import { TERMINAL_PALETTES, terminalOutputSpans } from "@t3tools/shared/terminalOutput";
 import { T, Var } from "gt-react";
-import { useLayoutEffect, useRef } from "react";
+import { Fragment, useLayoutEffect, useRef } from "react";
 
+import { definePluginComponent } from "~/plugins/features";
+import { dispatchPluginLinkInterceptors, tokenizeStyledCommandOutputSpans } from "~/plugins/links";
 import { useTheme } from "../../hooks/useTheme";
 import { useServerConfigs } from "../../state/entities";
 import { orchestrationEnvironment } from "../../state/orchestration";
@@ -24,7 +27,8 @@ export function useCommandOutputStreaming(environmentId: EnvironmentId): boolean
  * or a `source` serves the output.
  * It subscribes only while mounted, so collapsed rows and other threads receive nothing.
  */
-export function CommandOutputPanel(props: {
+function CommandOutputPanelImpl(props: {
+  readonly onInitialOutputReady?: (() => void) | undefined;
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
   readonly itemId: TurnItemId;
@@ -72,6 +76,8 @@ export function CommandOutputPanel(props: {
   }
   // Parse after all hooks to preserve the text/theme compiler cache.
   const spans = terminalOutputSpans(text, TERMINAL_PALETTES[resolvedTheme]);
+  const tokens = tokenizeStyledCommandOutputSpans(spans);
+  const threadRef = scopeThreadRef(props.environmentId, props.threadId);
   return (
     <div
       ref={scrollRef}
@@ -87,17 +93,72 @@ export function CommandOutputPanel(props: {
           <T>Earlier output not shown</T>
         </div>
       ) : null}
-      {spans.map((span, index) =>
-        span.style === null ? (
-          span.text
-        ) : (
-          // Spans never reorder and are rebuilt on each update.
-          // oxlint-disable-next-line react/no-array-index-key
-          <span key={index} style={span.style}>
-            {span.text}
-          </span>
-        ),
-      )}
+      {tokens.map((token, index) => {
+        if (token.kind === "text") {
+          return token.style === null ? (
+            // Tokens never reorder and are rebuilt on each update.
+            // oxlint-disable-next-line react/no-array-index-key
+            <Fragment key={index}>{token.text}</Fragment>
+          ) : (
+            // Tokens never reorder and are rebuilt on each update.
+            // oxlint-disable-next-line react/no-array-index-key
+            <span key={index} style={token.style}>
+              {token.text}
+            </span>
+          );
+        }
+        return (
+          <a
+            // Tokens never reorder and are rebuilt on each update.
+            // oxlint-disable-next-line react/no-array-index-key
+            key={index}
+            href={token.href}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="underline decoration-current/40 hover:decoration-current"
+            onClick={(event) => {
+              if (
+                event.defaultPrevented ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+              ) {
+                return;
+              }
+              if (
+                dispatchPluginLinkInterceptors({
+                  href: token.href,
+                  source: "command-output",
+                  environmentId: props.environmentId,
+                  threadRef,
+                })
+              ) {
+                event.preventDefault();
+              }
+            }}
+          >
+            {token.segments.map((segment, segmentIndex) =>
+              segment.style === null ? (
+                // Segments never reorder and are rebuilt on each update.
+                // oxlint-disable-next-line react/no-array-index-key
+                <Fragment key={segmentIndex}>{segment.text}</Fragment>
+              ) : (
+                // Segments never reorder and are rebuilt on each update.
+                // oxlint-disable-next-line react/no-array-index-key
+                <span key={segmentIndex} style={segment.style}>
+                  {segment.text}
+                </span>
+              ),
+            )}
+          </a>
+        );
+      })}
     </div>
   );
 }
+
+export const CommandOutputPanel = definePluginComponent(
+  "chat.commandOutputPanel",
+  CommandOutputPanelImpl,
+);

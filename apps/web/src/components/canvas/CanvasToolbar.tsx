@@ -1,4 +1,4 @@
-import { T, msg, useGT, useMessages } from "gt-react";
+import { T, msg, useGT, useMessages, type Msg } from "gt-react";
 import {
   Camera,
   Circle,
@@ -33,33 +33,33 @@ export interface CanvasZoomSource {
 
 const TOOLS: ReadonlyArray<{
   tool: CanvasTool;
-  label: string;
+  label: string | Msg;
   shortcut: string;
   icon: LucideIcon;
 }> = [
   {
     tool: "select",
-    label: msg("Select", { $context: "canvas tool that selects layers" }),
+    label: msg`Select`,
     shortcut: "V",
     icon: MousePointer2,
   },
   {
     tool: "hand",
-    label: msg("Hand", { $context: "canvas tool that pans the view" }),
+    label: msg`Hand`,
     shortcut: "H",
     icon: Hand,
   },
   {
     tool: "frame",
-    label: msg("Frame", { $context: "canvas tool that draws a frame" }),
+    label: msg`Frame`,
     shortcut: "F",
     icon: Frame,
   },
-  { tool: "rect", label: msg("Rectangle"), shortcut: "R", icon: Square },
-  { tool: "ellipse", label: msg("Ellipse"), shortcut: "O", icon: Circle },
+  { tool: "rect", label: msg`Rectangle`, shortcut: "R", icon: Square },
+  { tool: "ellipse", label: msg`Ellipse`, shortcut: "O", icon: Circle },
   {
     tool: "text",
-    label: msg("Text", { $context: "canvas tool that adds a text layer" }),
+    label: msg`Text`,
     shortcut: "T",
     icon: Type,
   },
@@ -125,11 +125,11 @@ function PluginOriginalCanvasToolbar(props: {
       className="flex h-10 min-h-10 shrink-0 items-center gap-1 border-b border-border/60 bg-background px-2 in-data-[preview-panel-mode=inline]:mb-3 in-data-[preview-panel-mode=inline]:h-7 in-data-[preview-panel-mode=inline]:min-h-7 in-data-[preview-panel-mode=inline]:border-b-transparent"
       data-surface-subheader
     >
-      <div className="flex items-center gap-0.5" role="group" aria-label={gt("Tools")}>
+      <div className="flex items-center gap-0.5" role="group" aria-label={gt`Tools`}>
         {TOOLS.map(({ tool, label, shortcut, icon: Icon }) => (
           <ToolbarButton
             key={tool}
-            label={gt("{label} ({shortcut})", { label: m(label), shortcut })}
+            label={gt`${{ label: m(label) }} (${{ shortcut }})`}
             pressed={props.tool === tool}
             disabled={props.editable === false && tool !== "hand"}
             onClick={() => props.onToolChange(tool)}
@@ -140,7 +140,7 @@ function PluginOriginalCanvasToolbar(props: {
       </div>
       <div className="min-w-0 flex-1" />
       <ToolbarButton
-        label={props.playing ? gt("Pause animations") : gt("Play animations")}
+        label={props.playing ? gt`Pause animations` : gt`Play animations`}
         pressed={props.playing}
         onClick={props.onTogglePlaying}
       >
@@ -158,7 +158,7 @@ function PluginOriginalCanvasToolbar(props: {
         <Camera />
       </ToolbarButton>
       <ToolbarButton
-        label={props.inspectorOpen ? gt("Hide inspector") : gt("Show inspector")}
+        label={props.inspectorOpen ? gt`Hide inspector` : gt`Show inspector`}
         pressed={props.inspectorOpen}
         onClick={props.onToggleInspector}
       >
@@ -166,7 +166,7 @@ function PluginOriginalCanvasToolbar(props: {
       </ToolbarButton>
       {props.onPopOut ? (
         <ToolbarButton
-          label={gt("Float canvas over chat")}
+          label={gt`Float canvas over chat`}
           disabled={props.editable === false}
           onClick={props.onPopOut}
         >
@@ -180,7 +180,7 @@ function PluginOriginalCanvasToolbar(props: {
               <Button
                 variant="ghost"
                 size="icon-xs"
-                aria-label={gt("More canvas actions")}
+                aria-label={gt`More canvas actions`}
                 type="button"
               />
             }
@@ -215,7 +215,7 @@ function ZoomButton(props: { zoomSource: CanvasZoomSource; onZoomToFit: () => vo
           <Button
             variant="ghost"
             size="xs"
-            aria-label={gt("Zoom to fit")}
+            aria-label={gt`Zoom to fit`}
             onClick={props.onZoomToFit}
             type="button"
           />
@@ -223,7 +223,7 @@ function ZoomButton(props: { zoomSource: CanvasZoomSource; onZoomToFit: () => vo
       >
         <span className="tabular-nums">{percent < 1 ? "<1" : percent}%</span>
       </TooltipTrigger>
-      <TooltipPopup>{gt("Zoom to fit ({shortcut})", { shortcut: "Shift+1" })}</TooltipPopup>
+      <TooltipPopup>{gt`Zoom to fit (${{ shortcut: "Shift+1" }})`}</TooltipPopup>
     </Tooltip>
   );
 }

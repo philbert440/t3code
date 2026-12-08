@@ -118,14 +118,14 @@ function PluginOriginalCanvasEditor(props: {
   const onEngineError = useEffectEvent((message: string) =>
     toastManager.add({
       type: "error",
-      title: gt("Canvas shader failed"),
+      title: gt`Canvas shader failed`,
       description: message,
     }),
   );
   const onAttachFailed = useEffectEvent((error: unknown) =>
     toastManager.add({
       type: "error",
-      title: gt("Unable to open canvas"),
+      title: gt`Unable to open canvas`,
       description: error instanceof Error ? error.message : String(error),
     }),
   );
@@ -336,15 +336,12 @@ function PluginOriginalCanvasEditor(props: {
       () =>
         toastManager.add({
           type: "success",
-          title:
-            selection.length > 0 ? gt("Copied selection as HTML") : gt("Copied canvas as HTML"),
+          title: selection.length > 0 ? gt`Copied selection as HTML` : gt`Copied canvas as HTML`,
           description: html.includes('<script type="application/json" data-t3-canvas-shaders>')
-            ? gt(
-                "Shader fills require the canvas WebGL runtime. Their source is included in the export.",
-              )
+            ? gt`Shader fills require the canvas WebGL runtime. Their source is included in the export.`
             : undefined,
         }),
-      () => toastManager.add({ type: "error", title: gt("Unable to copy HTML") }),
+      () => toastManager.add({ type: "error", title: gt`Unable to copy HTML` }),
     );
   };
 
@@ -356,7 +353,7 @@ function PluginOriginalCanvasEditor(props: {
     setCapturing(true);
     await downloadCanvasScreenshot(engine, nodeId, name)
       .catch(() => {
-        toastManager.add({ type: "error", title: gt("Unable to download PNG") });
+        toastManager.add({ type: "error", title: gt`Unable to download PNG` });
       })
       .finally(() => setCapturing(false));
   };
@@ -376,14 +373,10 @@ function PluginOriginalCanvasEditor(props: {
           zoomSource={zoomSource}
           onZoomToFit={() => interaction?.zoomToFit()}
           onExport={copyExport}
-          exportLabel={
-            selection.length > 0 ? gt("Copy selection as HTML") : gt("Copy canvas as HTML")
-          }
+          exportLabel={selection.length > 0 ? gt`Copy selection as HTML` : gt`Copy canvas as HTML`}
           onScreenshot={() => void downloadScreenshot()}
           screenshotLabel={
-            selection.length === 1
-              ? gt("Download selected layer as PNG")
-              : gt("Download canvas as PNG")
+            selection.length === 1 ? gt`Download selected layer as PNG` : gt`Download canvas as PNG`
           }
           screenshotDisabled={engine === null || capturing}
           inspectorOpen={inspectorOpen}
@@ -396,7 +389,7 @@ function PluginOriginalCanvasEditor(props: {
         <div
           ref={stageRef}
           tabIndex={0}
-          aria-label={gt("Design canvas")}
+          aria-label={gt`Design canvas`}
           data-canvas-stage
           className="relative min-w-0 flex-1 touch-none overflow-hidden outline-none select-none"
         >
@@ -430,7 +423,7 @@ function PluginOriginalCanvasEditor(props: {
           {editable && editingId ? (
             <textarea
               ref={textEditorRef}
-              aria-label={gt("Edit text")}
+              aria-label={gt`Edit text`}
               spellCheck={false}
               rows={1}
               wrap="off"

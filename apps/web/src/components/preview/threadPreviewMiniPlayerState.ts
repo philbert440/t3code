@@ -128,6 +128,8 @@ export function useThreadPreviewCanvasSource(
       heldSource ??
       (source.kind === "browser"
         ? browser.sourceSize
-        : resolveDeviceMiniPlayerSourceSize(source.platform, screen)),
+        : source.kind === "canvas"
+          ? { width: 1280, height: 800 }
+          : resolveDeviceMiniPlayerSourceSize(source.platform, screen)),
   };
 }

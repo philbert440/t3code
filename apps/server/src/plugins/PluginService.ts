@@ -64,6 +64,8 @@ import {
 } from "../provider/builtInDrivers.ts";
 import type {
   PluginCommand,
+  PluginCommandAccess,
+  PluginInvocationContext,
   ServerPluginHost as SdkServerPluginHost,
   ServerPluginDefinition as SdkServerPluginDefinition,
 } from "@t3tools/plugin-sdk/server";
@@ -75,12 +77,19 @@ import {
   type PluginServiceContribution,
 } from "./PluginKernel.ts";
 
-const compileCommand = <Input, Output>(command: PluginCommand<Input, Output>) => ({
-  // Invocation decodes the input before crossing this erased generation boundary.
-  run: (input: unknown): unknown => command.run(input as Input),
-  decodeInput: command.input ? Schema.decodeUnknownEffect(command.input) : undefined,
-  encodeOutput: command.output ? Schema.encodeUnknownEffect(command.output) : undefined,
-});
+const VALID_COMMAND_ACCESS = new Set<string>(["owner-ui", "authenticated", "any"]);
+
+const compileCommand = <Input, Output>(command: PluginCommand<Input, Output>) => {
+  const access: PluginCommandAccess = command.access ?? "authenticated";
+  return {
+    access,
+    // Invocation decodes the input before crossing this erased generation boundary.
+    run: (input: unknown, context: PluginInvocationContext): unknown =>
+      command.run(input as Input, context),
+    decodeInput: command.input ? Schema.decodeUnknownEffect(command.input) : undefined,
+    encodeOutput: command.output ? Schema.encodeUnknownEffect(command.output) : undefined,
+  };
+};
 const isPluginId = Schema.is(PluginId);
 const isThreadId = Schema.is(ThreadId);
 const eventTypes = new Set(
@@ -130,6 +139,7 @@ export interface PluginServiceShape {
   readonly invoke: <E = never>(
     input: PluginInvokeInput,
     authorize?: Effect.Effect<void, E>,
+    callerContext?: PluginInvocationContext,
   ) => Effect.Effect<{ readonly output: unknown }, PluginError | E>;
   readonly subscribe: (input?: PluginListInput) => Stream.Stream<PluginSnapshot>;
   readonly interceptBuiltin: <A, E, R>(
@@ -725,6 +735,11 @@ const make = Effect.gen(function* () {
               typeof command.run !== "function"
             ) {
               throw new Error(`Invalid or duplicate plugin command '${name}'.`);
+            }
+            if (command.access !== undefined && !VALID_COMMAND_ACCESS.has(command.access)) {
+              throw new Error(
+                "Plugin command access must be 'owner-ui', 'authenticated', or 'any'.",
+              );
             }
             commands.set(name, compileCommand(command));
           },
@@ -1375,8 +1390,13 @@ const make = Effect.gen(function* () {
     invoke: Effect.fn("PluginService.invoke")(function* <E = never>(
       input: PluginInvokeInput,
       authorize: Effect.Effect<void, E> = Effect.void,
+      callerContext?: PluginInvocationContext,
     ) {
       yield* authorize;
+      const caller: PluginInvocationContext = callerContext ?? {
+        source: "internal",
+        role: "unknown",
+      };
       return yield* Effect.acquireUseRelease(
         // Lease the committed generation in one synchronous step instead of waiting for a reload.
         Effect.suspend(() => {
@@ -1394,6 +1414,26 @@ const make = Effect.gen(function* () {
                 id: input.id,
                 message: `Plugin command '${input.method}' was not found.`,
               });
+            if (command.access === "owner-ui") {
+              if (caller.source !== "ws-client" || caller.role !== "owner") {
+                return yield* new PluginError({
+                  id: input.id,
+                  message: "Plugin command requires owner UI access.",
+                });
+              }
+            } else if (command.access === "authenticated") {
+              if (caller.source !== "internal" && caller.role === "unknown") {
+                return yield* new PluginError({
+                  id: input.id,
+                  message: "Plugin command requires an authenticated caller.",
+                });
+              }
+            } else if (command.access !== "any") {
+              return yield* new PluginError({
+                id: input.id,
+                message: "Plugin command has invalid access policy.",
+              });
+            }
             const decoded = command.decodeInput
               ? yield* command
                   .decodeInput(input.input)
@@ -1403,7 +1443,7 @@ const make = Effect.gen(function* () {
                     ),
                   )
               : input.input;
-            const output = yield* execute(() => command.run(decoded));
+            const output = yield* execute(() => command.run(decoded, caller));
             const encoded = command.encodeOutput
               ? yield* command
                   .encodeOutput(output)

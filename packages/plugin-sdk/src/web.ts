@@ -89,6 +89,32 @@ export interface PluginAction<PaletteItem = never> {
   readonly run: (context: PluginActionContext) => void | Promise<void>;
   readonly getPaletteItem?: () => PaletteItem | undefined;
 }
+export interface PluginLinkInterceptContext {
+  readonly href: string;
+  readonly source: "chat-markdown" | "command-output";
+  readonly environmentId: EnvironmentId;
+  readonly threadRef?: ScopedThreadRef | null;
+}
+export type PluginLinkInterceptor = (context: PluginLinkInterceptContext) => boolean | void;
+
+export interface PluginComposerInsertOptions {
+  /** Defaults to "append". Appended and prepended text is separated by a blank line. */
+  readonly mode?: "append" | "replace" | "prepend";
+}
+export interface PluginOpenDraftOptions {
+  /** Takes precedence over `cwd`. Without a matching project, the draft opens in scratch. */
+  readonly projectId?: ProjectId;
+  /** Selects the project with the closest workspace root containing this directory. */
+  readonly cwd?: string;
+  /** Initial composer text. A draft that already has user content keeps it. */
+  readonly prompt?: string;
+  readonly branch?: string | null;
+  readonly worktreePath?: string | null;
+}
+export interface PluginOpenDraftResult {
+  readonly threadRef: ScopedThreadRef;
+  readonly draftId: string;
+}
 
 /** The web host also powers Electron's web client; main-process APIs live in /desktop. */
 export interface WebPluginHost<
@@ -121,6 +147,20 @@ export interface WebPluginHost<
     readonly open: (path: string) => void;
   };
   readonly actions: { readonly register: (actions: readonly PluginAction<PaletteItem>[]) => void };
+  readonly composer: {
+    readonly insertText: (
+      threadRef: ScopedThreadRef,
+      text: string,
+      options?: PluginComposerInsertOptions,
+    ) => void;
+  };
+  readonly threads: {
+    /** Resolves to null when the draft could not be opened. */
+    readonly openDraft: (options?: PluginOpenDraftOptions) => Promise<PluginOpenDraftResult | null>;
+  };
+  readonly links: {
+    readonly registerInterceptor: (interceptor: PluginLinkInterceptor) => PluginDisposer;
+  };
   readonly services: ClientPluginServices & { readonly host: ClientPluginServices };
   readonly invoke: (method: string, input?: unknown) => Promise<unknown>;
   readonly desktop: {

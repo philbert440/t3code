@@ -243,7 +243,6 @@ import {
   layerWsRpc,
   sameProvidersIgnoringCheckedAt,
   optionalBuiltinStream,
-  resolveOpenDiscoveryForConfig,
   subscribeOrchestrationV2Shell,
   subscribeOrchestrationV2Thread,
   WS_RPC_SERVER_OPTIONS,

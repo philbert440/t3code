@@ -462,18 +462,18 @@ function NativePluginRecovery({ environmentId }: { readonly environmentId: Envir
       }}
     >
       <ReactNative.Button
-        title={open ? gt("Close plugin recovery") : gt("Plugin recovery")}
+        title={open ? gt`Close plugin recovery` : gt`Plugin recovery`}
         onPress={() => setOpen(!open)}
       />
       {open ? (
         <>
           <ReactNative.Text style={{ color: "black" }}>
-            {gt("Re-enable a built-in plugin")}
+            {gt`Re-enable a built-in plugin`}
           </ReactNative.Text>
           {disabled.map((plugin) => (
             <ReactNative.Button
               key={plugin.manifest.id}
-              title={gt("Enable {name}", { name: plugin.manifest.name })}
+              title={gt`Enable ${{ name: plugin.manifest.name }}`}
               disabled={pending !== null}
               onPress={() => {
                 void enable(plugin.manifest.id);

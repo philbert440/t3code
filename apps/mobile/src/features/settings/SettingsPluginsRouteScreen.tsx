@@ -29,7 +29,7 @@ function BuiltinSettingsPluginsRouteScreen() {
   const environmentMenu = useSettingsEnvironmentMenu();
   const { selectedTargets } = useSettingsEnvironmentFilter();
   return (
-    <SettingsScreen title={gt("Plugins")} menus={[environmentMenu]}>
+    <SettingsScreen title={gt`Plugins`} menus={[environmentMenu]}>
       <ScreenScrollView
         contentInsetAdjustmentBehavior="automatic"
         className="flex-1"
@@ -105,7 +105,7 @@ function BuiltinEnvironmentPlugins({
     <SettingsSection title={label}>
       <SettingsActionRow
         icon="arrow.clockwise"
-        label={gt("Reload local plugins")}
+        label={gt`Reload local plugins`}
         disabled={pending !== null}
         loading={pending === "reload"}
         onPress={() =>
@@ -123,7 +123,7 @@ function BuiltinEnvironmentPlugins({
               label={plugin.manifest.name}
               subtitle={
                 plugin.source === "builtin"
-                  ? gt("Bundled feature")
+                  ? gt`Bundled feature`
                   : `${plugin.manifest.version} · ${plugin.status}`
               }
               value={plugin.enabled}
@@ -157,8 +157,8 @@ function BuiltinEnvironmentPlugins({
       )}
       {error ? <Text className="p-4 text-sm text-danger-foreground">{error}</Text> : null}
       <TextInput
-        accessibilityLabel={gt("Search plugins in {label}", { label })}
-        placeholder={gt("Search available plugins")}
+        accessibilityLabel={gt`Search plugins in ${{ label }}`}
+        placeholder={gt`Search available plugins`}
         placeholderTextColorClassName="accent-foreground-muted"
         className="px-4 py-3 text-base text-foreground"
         value={query}
@@ -183,8 +183,8 @@ function BuiltinEnvironmentPlugins({
                   icon="square.grid.2x2"
                   label={
                     installed
-                      ? gt("{name} is installed", { name: entry.manifest.name })
-                      : gt("Install {name}", { name: entry.manifest.name })
+                      ? gt`${{ name: entry.manifest.name }} is installed`
+                      : gt`Install ${{ name: entry.manifest.name }}`
                   }
                   disabled={installed || pending !== null}
                   loading={pending === `install:${entry.manifest.id}`}

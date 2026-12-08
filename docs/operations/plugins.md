@@ -140,7 +140,8 @@ available for broader replacements. Builtins and external components register th
 same registry; the host bootstrap and recovery controls remain available independently.
 
 Markdown element renderers expose `markdown.element.<tag>` slots with their original
-React Markdown props. Diff callbacks expose `diff.header.metadata`,
+React Markdown props. Command output panels expose the `chat.commandOutputPanel` slot and
+linkify HTTP(S) URLs in streamed output. Diff callbacks expose `diff.header.metadata`,
 `diff.header.filename-suffix`, `diff.header.prefix`, `diff.footer`, and `diff.annotation`.
 These receive live file metadata and the current rendering callbacks or annotation children,
 so replacements can preserve the existing controls and actions.
@@ -181,9 +182,36 @@ Selecting or submitting the standalone command runs the action without sending a
 existing built-in and provider command names take precedence. Set `requiresThread: true`
 when the action needs an existing thread.
 
+After activation, `host.composer.insertText(threadRef, text, { mode })` edits the unsent
+text of a thread or draft in the extension's own environment. It needs `ui` or `actions`
+permission. `mode` is `append` (the default), `prepend`, or `replace`; the first two
+separate the new text from existing text with a blank line. Nothing is sent.
+
+`host.threads.openDraft(options)` opens a new-thread draft and navigates to it. It needs
+`routing` or `actions` permission. Choose the project with `projectId`, or pass `cwd` to
+use the unarchived project whose workspace root most closely contains that directory.
+With neither, when `projectId` is missing or archived, or when no project contains `cwd`,
+the draft opens in the environment's scratch project and ignores `branch` and
+`worktreePath`. The draft stays on the extension's environment; automatic load balancing
+does not move it. `prompt` fills an empty composer and never replaces text the user wrote.
+The promise resolves to `{ threadRef, draftId }`, or to `null` when the draft could not
+open, for example because the app is showing another environment or the extension was
+disabled while the draft was opening. Pass the returned `threadRef` to `insertText` to add more text:
+
+```js
+const draft = await host.threads.openDraft({ cwd: "/work/app", prompt: "Review this plan." });
+if (draft) host.composer.insertText(draft.threadRef, "Start with the tests.");
+```
+
 Register features, panels, and `host.style(css)` during activation. Panel controls appear
 in the thread's add-panel menu; `host.panels.open(threadRef, id)` is available after activation
-and accepts threads from the extension's own environment. `host.invoke(method, input)` calls
+and accepts threads from the extension's own environment. With `ui` permission,
+`host.links.registerInterceptor(interceptor)` intercepts clicks on links in chat markdown
+(`source: "chat-markdown"`) and command output (`source: "command-output"`) within the
+plugin's environment. Interceptors receive `{ href, source, environmentId, threadRef }` and
+return `true` to prevent default navigation; the call returns a disposer to remove that
+interceptor individually, and remaining interceptors are removed automatically when the
+generation is disposed. `host.invoke(method, input)` calls
 that extension's server commands. Return a cleanup function or use `host.onDispose` for
 listeners and other resources. Cleanup runs on replacement, disable, or host disposal.
 
@@ -290,6 +318,27 @@ values still require rebuilding their runtime. The kernel, admission and recover
 and startup configuration remain the
 host bootstrap. Essential host owners reject disabling before changing saved preferences;
 their service implementations can still be replaced.
+
+### Command access and caller context
+
+Set `access` in `commands.register` to control who can call a command. The server checks
+command access before decoding the input.
+
+| `access`                    | Allowed callers                                                                  |
+| --------------------------- | -------------------------------------------------------------------------------- |
+| `"owner-ui"`                | WebSocket sessions with the `access:write` scope.                                |
+| `"authenticated"` (default) | WebSocket owners and guests, MCP agents, and internal server calls.              |
+| `"any"`                     | Any caller admitted by the transport, including callers with the `unknown` role. |
+
+`"owner-ui"` blocks MCP callers, guest endpoints, and reduced-scope sessions without
+`access:write`, including desktop bootstrap sessions. This policy controls interactive RPC
+access. Callers with OS shell access retain the privileges of that shell.
+
+Handlers can declare a second parameter in `run(input, context)` to receive a
+`PluginInvocationContext` from `@t3tools/plugin-sdk/server`. It has a `source` of `"ws-client"`,
+`"mcp"`, or `"internal"` and a `role` of `"owner"`, `"guest"`, `"agent"`, or `"unknown"`.
+WebSocket calls supply `principalId` and `connectionId`. MCP calls supply `threadId` when the
+caller has a thread. Internal calls default to `source: "internal"` and `role: "unknown"`.
 
 ## Reviewed catalog
 

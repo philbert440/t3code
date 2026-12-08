@@ -4775,7 +4775,7 @@ function preventMiddleClickPasteOutsideEditable(event: ReactMouseEvent) {
   event.preventDefault();
 }
 
-function BuiltinPreviewSessionSync(props: { readonly threadRef: ScopedThreadRef }) {
+export function BuiltinPreviewSessionSync(props: { readonly threadRef: ScopedThreadRef }) {
   usePreviewSession(props.threadRef);
   return null;
 }

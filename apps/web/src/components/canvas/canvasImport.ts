@@ -59,10 +59,7 @@ export function useCanvasImport(threadRef: ScopedThreadRef, projectId: ProjectId
       if (file && warnings.length > 0) {
         toastManager.add({
           type: "warning",
-          title: gt(
-            "{count, plural, one {Imported {name} with {count} warning} other {Imported {name} with {count} warnings}}",
-            { count: warnings.length, name: file.name },
-          ),
+          title: gt`{count, plural, one {Imported ${{ name: file.name }} with ${{ count: warnings.length }} warning} other {Imported ${{ name: file.name }} with ${{ count: warnings.length }} warnings}}`,
           description: warnings.slice(0, 3).join("\n"),
         });
       }
@@ -70,9 +67,7 @@ export function useCanvasImport(threadRef: ScopedThreadRef, projectId: ProjectId
     }
     toastManager.add({
       type: "error",
-      title: file
-        ? gt("Unable to import {name}", { name: file.name })
-        : gt("Unable to create canvas"),
+      title: file ? gt`Unable to import ${{ name: file.name }}` : gt`Unable to create canvas`,
       description: formatEnvironmentQueryError(result.cause),
     });
   };
@@ -83,7 +78,7 @@ export function useCanvasImport(threadRef: ScopedThreadRef, projectId: ProjectId
     if (unsupported) {
       toastManager.add({
         type: "error",
-        title: gt("Unable to import {name}", { name: file.name }),
+        title: gt`Unable to import ${{ name: file.name }}`,
         description: unsupported,
       });
       return;
@@ -91,11 +86,8 @@ export function useCanvasImport(threadRef: ScopedThreadRef, projectId: ProjectId
     if (file.size > CANVAS_UPLOAD_MAX_BYTES) {
       toastManager.add({
         type: "error",
-        title: gt("Unable to import {name}", { name: file.name }),
-        description: gt(
-          "Browser imports are limited to {size} MiB. Ask an agent to import larger files from the workspace.",
-          { size: CANVAS_UPLOAD_MAX_BYTES / (1024 * 1024) },
-        ),
+        title: gt`Unable to import ${{ name: file.name }}`,
+        description: gt`Browser imports are limited to ${{ size: CANVAS_UPLOAD_MAX_BYTES / (1024 * 1024) }} MiB. Ask an agent to import larger files from the workspace.`,
       });
       return;
     }
@@ -105,8 +97,8 @@ export function useCanvasImport(threadRef: ScopedThreadRef, projectId: ProjectId
       .catch((error: unknown) => {
         toastManager.add({
           type: "error",
-          title: gt("Unable to import {name}", { name: file.name }),
-          description: error instanceof Error ? error.message : gt("The file could not be read."),
+          title: gt`Unable to import ${{ name: file.name }}`,
+          description: error instanceof Error ? error.message : gt`The file could not be read.`,
         });
       })
       .finally(() => {

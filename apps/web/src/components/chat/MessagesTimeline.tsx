@@ -376,7 +376,7 @@ interface MessagesTimelineProps {
   findNavigationId?: number;
 }
 
-function BuiltinMessagesTimeline(props: MessagesTimelineProps) {
+export function BuiltinMessagesTimeline(props: MessagesTimelineProps) {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Speech follows the displayed thread rather than the lifetime of virtualized message rows.
   useEffect(
     () => () => {

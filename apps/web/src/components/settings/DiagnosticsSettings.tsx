@@ -788,7 +788,7 @@ const DiagnosticsRefreshButton = definePluginComponent(
   PluginOriginalDiagnosticsRefreshButton,
 );
 
-function PluginOriginalDiagnosticsSettingsPanel() {
+export function PluginOriginalDiagnosticsSettingsPanel() {
   const { environment } = useSettingsScope();
   // Signals and pending UI state belong to one environment, so a scope switch starts fresh.
   return <DiagnosticsSettingsBody key={environment?.environmentId ?? ""} />;

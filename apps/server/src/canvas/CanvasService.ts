@@ -957,6 +957,7 @@ const make = Effect.gen(function* () {
           threadId: input.threadId,
           title: input.title?.trim() || nodeName?.trim() || document.name,
           height: Math.ceil((HTML_RENDER_COLUMN_WIDTH * shot.height) / shot.width),
+          localImages: false,
           html: `<!doctype html><html><head><style>html,body{background:transparent}img{display:block;width:100%;height:auto}</style></head><body><img alt="Canvas snapshot" width="${shot.width}" height="${shot.height}" src="data:image/png;base64,${png}"></body></html>`,
         })
         .pipe(

@@ -220,7 +220,7 @@ function CanvasDocumentContent(props: {
         <AlertDialogPopup>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {name === undefined ? gt("Delete this canvas?") : gt("Delete {name}?", { name })}
+              {name === undefined ? gt`Delete this canvas?` : gt`Delete ${{ name }}?`}
             </AlertDialogTitle>
             <AlertDialogDescription>
               <T>The canvas is removed for every thread in this project. This cannot be undone.</T>
@@ -243,7 +243,7 @@ function CanvasDocumentContent(props: {
                     if (props.projectId)
                       refreshCanvasList(threadRef.environmentId, props.projectId);
                     closeTab();
-                  } else toastManager.add({ type: "error", title: gt("Unable to delete canvas") });
+                  } else toastManager.add({ type: "error", title: gt`Unable to delete canvas` });
                 });
               }}
             >

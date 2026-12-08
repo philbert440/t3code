@@ -33,7 +33,7 @@ import { Button } from "../ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Spinner } from "../ui/spinner";
-import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
+import { msg, T, useGT, useMessages, Var, plural, part, type Msg } from "gt-react";
 import { useFormattingLocale } from "../../i18n/I18nProvider";
 import { m } from "../../i18n/messages";
 import { definePluginComponent } from "~/plugins/features";
@@ -44,11 +44,11 @@ const SourceLinkIcon = definePluginComponent(
 );
 
 const SUGGESTED_SEARCHES = ["Dracula", "Catppuccin", "Nord", "Tokyo Night"];
-const SORT_OPTIONS: ReadonlyArray<{ value: OpenVsxThemeSort; label: string }> = [
-  { value: "downloadCount", label: msg("Most downloaded") },
-  { value: "rating", label: msg("Best rated") },
-  { value: "timestamp", label: msg("Newest") },
-  { value: "relevance", label: msg("Most relevant") },
+const SORT_OPTIONS: ReadonlyArray<{ value: OpenVsxThemeSort; label: string | Msg }> = [
+  { value: "downloadCount", label: msg`Most downloaded` },
+  { value: "rating", label: msg`Best rated` },
+  { value: "timestamp", label: msg`Newest` },
+  { value: "relevance", label: msg`Most relevant` },
 ];
 const SEARCH_DEBOUNCE_MS = 350;
 
@@ -127,7 +127,7 @@ export function createThemeSearch(
           view.setError(
             cause instanceof Error
               ? (thrownErrorMessage(cause, m) ?? cause.message)
-              : m(msg("Open VSX search failed.")),
+              : m(msg`Open VSX search failed.`),
           );
         },
       )
@@ -438,17 +438,11 @@ function PluginOriginalThemeSearchSection({
                   byline={
                     <>
                       {extension.publisher} ·{" "}
-                      {gt(
-                        "{count, plural, one {{formatted} download} other {{formatted} downloads}}",
-                        {
-                          count: extension.downloadCount,
-                          formatted: downloadFormat.format(extension.downloadCount),
-                        },
-                      )}
+                      {gt`{count, plural, one {${{ formatted: downloadFormat.format(extension.downloadCount) }} download} other {${{ formatted: downloadFormat.format(extension.downloadCount) }} downloads}}`}
                     </>
                   }
                   description={
-                    extension.description || gt("A community color theme for your editor.")
+                    extension.description || gt`A community color theme for your editor.`
                   }
                   icon={<ThemeExtensionIcon key={extension.iconUrl} extension={extension} />}
                 >
