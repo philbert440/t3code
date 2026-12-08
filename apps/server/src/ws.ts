@@ -36,6 +36,7 @@ import {
   authScopeResponse,
   AuthAccessStreamError,
   type AuthAccessStreamEvent,
+  AuthAccessWriteScope,
   AuthOrchestrationOperateScope,
   AuthProvidersManageScope,
   type AuthEnvironmentScope,
@@ -2430,7 +2431,19 @@ export const layerWsRpc = (
         [WS_METHODS.pluginsSubscribe]: (input) => plugins.subscribe(input),
         [WS_METHODS.pluginsSetEnabled]: (input) => plugins.setEnabled(input),
         [WS_METHODS.pluginsReload]: (input) => plugins.reload(input),
-        [WS_METHODS.pluginsInvoke]: (input) => plugins.invoke(input),
+        [WS_METHODS.pluginsInvoke]: (input) => {
+          const role =
+            currentSession.subject === "desktop-bootstrap" ||
+            currentSession.scopes.includes(AuthAccessWriteScope)
+              ? "owner"
+              : "guest";
+          return plugins.invoke(input, undefined, {
+            source: "ws-client",
+            role,
+            principalId: currentSession.subject,
+            connectionId: currentSessionId,
+          });
+        },
       });
 
       const orchestrationHandlers = ServerWsOrchestrationRpcGroup.of({

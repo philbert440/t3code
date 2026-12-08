@@ -1,8 +1,10 @@
 import { OrchestratorMcpFailure } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { PluginService } from "../../../plugins/PluginService.ts";
 import { readCaller } from "../../threadAccess.ts";
+import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import { PluginsToolkit } from "./tools.ts";
 
@@ -60,7 +62,15 @@ export const PluginsHandlersLive = McpToolAccess.toLayer(PluginsToolkit, {
     Effect.gen(function* () {
       const context = yield* Effect.context<Effect.Services<typeof check>>();
       const authorize = check.pipe(Effect.asVoid, Effect.provideContext(context));
-      return yield* (yield* PluginService).invoke(input, authorize).pipe(Effect.mapError(failure));
+      const scope = yield* Effect.serviceOption(McpInvocationContext.McpInvocationContext);
+      const threadId = Option.getOrUndefined(scope)?.thread?.threadId;
+      return yield* (yield* PluginService)
+        .invoke(input, authorize, {
+          source: "mcp",
+          role: "agent",
+          ...(threadId ? { threadId } : {}),
+        })
+        .pipe(Effect.mapError(failure));
     }),
   ),
 });

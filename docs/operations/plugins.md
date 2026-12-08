@@ -291,6 +291,23 @@ and startup configuration remain the
 host bootstrap. Essential host owners reject disabling before changing saved preferences;
 their service implementations can still be replaced.
 
+### Command access and caller context
+
+Set `access` in `commands.register` to control who can call a command. The server checks
+command access before decoding the input.
+
+| `access`                    | Allowed callers                                                                  |
+| --------------------------- | -------------------------------------------------------------------------------- |
+| `"owner-ui"`                | WebSocket sessions that used desktop bootstrap or have the `access:write` scope. |
+| `"authenticated"` (default) | WebSocket owners and guests, MCP agents, and internal server calls.              |
+| `"any"`                     | Any caller admitted by the transport, including callers with the `unknown` role. |
+
+Handlers can declare a second parameter in `run(input, context)` to receive a
+`PluginInvocationContext` from `@t3tools/plugin-sdk/server`. It has a `source` of `"ws-client"`,
+`"mcp"`, or `"internal"` and a `role` of `"owner"`, `"guest"`, `"agent"`, or `"unknown"`.
+WebSocket calls supply `principalId` and `connectionId`. MCP calls supply `threadId` when the
+caller has a thread. Internal calls default to `source: "internal"` and `role: "unknown"`.
+
 ## Reviewed catalog
 
 The environment operator owns `<stateDir>/plugin-registry.json`. Entries contain the reviewed

@@ -23,10 +23,27 @@ export type {
 
 /** Plugin command and event Effects cannot leave uncaptured service requirements. */
 export type ExternalPluginEffect = Effect.Effect<unknown, unknown>;
+
+export type PluginInvocationSource = "ws-client" | "mcp" | "internal";
+export type PluginCallerRole = "owner" | "guest" | "agent" | "unknown";
+export type PluginCommandAccess = "owner-ui" | "authenticated" | "any";
+
+export interface PluginInvocationContext {
+  readonly source: PluginInvocationSource;
+  readonly role: PluginCallerRole;
+  readonly principalId?: string;
+  readonly connectionId?: string;
+  readonly threadId?: ThreadId;
+}
+
 export interface PluginCommand<Input = unknown, Output = unknown> {
+  readonly access?: PluginCommandAccess;
   readonly input?: Schema.Codec<Input, unknown>;
   readonly output?: Schema.Codec<Output, unknown>;
-  readonly run: (input: Input) => Output | Promise<Output> | Effect.Effect<Output, unknown>;
+  readonly run: (
+    input: Input,
+    context: PluginInvocationContext,
+  ) => Output | Promise<Output> | Effect.Effect<Output, unknown>;
 }
 export interface PluginEventFilter {
   readonly eventType?: OrchestrationV2StoredEvent["event"]["type"];
