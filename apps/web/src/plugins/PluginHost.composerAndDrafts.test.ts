@@ -6,11 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { builtinClientPlugins } from "./builtin";
 import { pluginContributions } from "./contributions";
-import {
-  handlePluginOpenDraft,
-  PLUGIN_OPEN_DRAFT_EVENT,
-  type PluginOpenDraftContext,
-} from "./openDraft";
+import { type PluginOpenDraftContext, registerPluginDraftHandler } from "./openDraft";
 import { type ClientPluginSdk, createClientPluginRuntime } from "./PluginHost";
 
 // The compiled plugins load every application surface; these tests supply their own.
@@ -24,9 +20,31 @@ const openedResult = {
   draftId: "draft-1",
   threadRef: { environmentId, threadId: opened.threadId },
 };
+/** Every plugin draft stays in the plugin's environment and stops with the plugin. */
+const pinned = {
+  sameEnvironmentOnly: true,
+  environmentSelection: "manual",
+  isActive: expect.any(Function),
+};
 const decodePluginStatus = Schema.decodeUnknownSync(PluginStatus);
 
-async function activatePlugin(permissions: readonly string[]) {
+function pluginStatus(permissions: readonly string[]) {
+  return decodePluginStatus({
+    manifest: {
+      id: "test.plugin",
+      apiVersion: 1,
+      name: "Test",
+      version: "1.0.0",
+      permissions,
+    },
+    source: "builtin",
+    enabled: true,
+    status: "active",
+    revision: 1,
+  });
+}
+
+async function activatePlugin(permissions: readonly string[], status = pluginStatus(permissions)) {
   const committed = Promise.withResolvers<void>();
   let host: ClientPluginSdk | undefined;
   builtinClientPlugins.set("test.plugin", {
@@ -36,24 +54,7 @@ async function activatePlugin(permissions: readonly string[]) {
   });
   const unsubscribe = pluginContributions.subscribe(() => committed.resolve());
   const runtime = createClientPluginRuntime(environmentId, "http://localhost");
-  runtime.reconcile({
-    revision: 1,
-    plugins: [
-      decodePluginStatus({
-        manifest: {
-          id: "test.plugin",
-          apiVersion: 1,
-          name: "Test",
-          version: "1.0.0",
-          permissions,
-        },
-        source: "builtin",
-        enabled: true,
-        status: "active",
-        revision: 1,
-      }),
-    ],
-  });
+  runtime.reconcile({ revision: 1, plugins: [status] });
   await committed.promise;
   unsubscribe();
   if (!host) throw new Error("The test plugin did not activate.");
@@ -69,10 +70,14 @@ function project(id: string, workspaceRoot: string, overrides: Partial<Environme
   } as EnvironmentProject;
 }
 
-function listenForDrafts(overrides: Partial<PluginOpenDraftContext> = {}) {
+let unregisterDraftHandler = () => {};
+
+function listenForDrafts(
+  overrides: Partial<PluginOpenDraftContext> = {},
+  shownEnvironmentId = environmentId,
+) {
   const handleNewThread = vi.fn<PluginOpenDraftContext["handleNewThread"]>(async () => opened);
   const context: PluginOpenDraftContext = {
-    environmentId,
     readProjects: () => [],
     handleNewThread,
     scratch: {
@@ -81,9 +86,7 @@ function listenForDrafts(overrides: Partial<PluginOpenDraftContext> = {}) {
     },
     ...overrides,
   };
-  window.addEventListener(PLUGIN_OPEN_DRAFT_EVENT, (event) =>
-    handlePluginOpenDraft(event, context),
-  );
+  unregisterDraftHandler = registerPluginDraftHandler(shownEnvironmentId, () => context);
   return handleNewThread;
 }
 
@@ -95,7 +98,27 @@ beforeEach(() => {
   useComposerDraftStore.setState({ draftsByThreadKey: {}, draftThreadsByThreadKey: {} });
 });
 afterEach(() => {
+  unregisterDraftHandler();
   vi.unstubAllGlobals();
+});
+
+it("ignores permissions a plugin adds to its manifest", async () => {
+  const handleNewThread = listenForDrafts();
+  const status = pluginStatus(["client:services"]);
+  const expectDenied = async (host: ClientPluginSdk) => {
+    expect(() => host.composer.insertText(threadRef, "new")).toThrow("permission");
+    await expect(host.threads.openDraft()).rejects.toThrow("permission");
+  };
+  using plugin = await activatePlugin([], status);
+  (plugin.host.manifest.permissions as string[]).push("ui", "actions", "routing");
+  await expectDenied(plugin.host);
+  using reactivated = await activatePlugin([], status);
+  await expectDenied(reactivated.host);
+  // The check reads its own snapshot, not the status the app holds.
+  (status.manifest.permissions as string[]).push("ui", "actions", "routing");
+  await expectDenied(reactivated.host);
+  expect(readPrompt()).toBeNull();
+  expect(handleNewThread).not.toHaveBeenCalled();
 });
 
 describe("host.composer.insertText", () => {
@@ -140,15 +163,69 @@ describe("host.composer.insertText", () => {
 describe("host.threads.openDraft", () => {
   it("opens the requested project with its prompt and workspace", async () => {
     using plugin = await activatePlugin(["routing"]);
-    const handleNewThread = listenForDrafts();
+    const handleNewThread = listenForDrafts({ readProjects: () => [project("app", "/app")] });
     const workspace = { prompt: "Plan", branch: "main", worktreePath: null };
     await expect(
       plugin.host.threads.openDraft({ projectId: ProjectId.make("app"), ...workspace }),
     ).resolves.toEqual(openedResult);
     expect(handleNewThread).toHaveBeenCalledExactlyOnceWith(
       { environmentId, projectId: "app" },
-      workspace,
+      { ...workspace, ...pinned },
     );
+  });
+
+  it.each(["missing", "archived", "remote"])(
+    "opens scratch when the requested project is %s",
+    async (projectId) => {
+      using plugin = await activatePlugin(["routing"]);
+      const handleNewThread = listenForDrafts({
+        readProjects: () => [
+          project("archived", "/archived", { archivedAt: "2026-01-01T00:00:00.000Z" }),
+          project("remote", "/remote", { environmentId: otherEnvironmentId }),
+        ],
+      });
+      await expect(
+        plugin.host.threads.openDraft({
+          projectId: ProjectId.make(projectId),
+          prompt: "Plan",
+          branch: "main",
+        }),
+      ).resolves.toEqual(openedResult);
+      expect(handleNewThread).toHaveBeenCalledExactlyOnceWith(
+        { environmentId, projectId: "scratch" },
+        { prompt: "Plan", ...pinned },
+      );
+    },
+  );
+
+  it.each(["the plugin is disposed", "the app leaves the environment"])(
+    "opens nothing when %s while scratch is pending",
+    async (reason) => {
+      using plugin = await activatePlugin(["routing"]);
+      const scratchProject = Promise.withResolvers<EnvironmentProject>();
+      const handleNewThread = listenForDrafts({
+        scratch: {
+          scratchWorkspaceRootFor: () => "/scratch",
+          openScratchProject: () => scratchProject.promise,
+        },
+      });
+      const opening = plugin.host.threads.openDraft({ prompt: "Plan" });
+      if (reason === "the plugin is disposed") plugin[Symbol.dispose]();
+      else unregisterDraftHandler();
+      scratchProject.resolve(project("scratch", "/scratch"));
+      await expect(opening).resolves.toBeNull();
+      expect(handleNewThread).not.toHaveBeenCalled();
+    },
+  );
+
+  it("tells the new thread handler when the plugin is disposed", async () => {
+    using plugin = await activatePlugin(["routing"]);
+    const handleNewThread = listenForDrafts();
+    await plugin.host.threads.openDraft();
+    const isActive = handleNewThread.mock.calls[0]?.[1]?.isActive;
+    expect(isActive?.()).toBe(true);
+    plugin[Symbol.dispose]();
+    expect(isActive?.()).toBe(false);
   });
 
   it.each([
@@ -179,13 +256,13 @@ describe("host.threads.openDraft", () => {
     ).resolves.toEqual(openedResult);
     expect(handleNewThread).toHaveBeenCalledExactlyOnceWith(
       { environmentId, projectId },
-      { prompt: "Plan" },
+      { prompt: "Plan", ...pinned },
     );
   });
 
-  it.each<[string, Partial<PluginOpenDraftContext> | null]>([
+  it.each<[string, Partial<PluginOpenDraftContext> | null, EnvironmentId?]>([
     ["nothing is listening", null],
-    ["the app shows another environment", { environmentId: otherEnvironmentId }],
+    ["the app shows another environment", {}, otherEnvironmentId],
     ["the new thread was abandoned", { handleNewThread: async () => null }],
     [
       "the environment offers no scratch project",
@@ -205,9 +282,9 @@ describe("host.threads.openDraft", () => {
         },
       },
     ],
-  ])("resolves to null when %s", async (_reason, context) => {
+  ])("resolves to null when %s", async (_reason, context, shownEnvironmentId) => {
     using plugin = await activatePlugin(["routing"]);
-    if (context) listenForDrafts(context);
+    if (context) listenForDrafts(context, shownEnvironmentId);
     await expect(plugin.host.threads.openDraft()).resolves.toBeNull();
   });
 

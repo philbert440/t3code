@@ -169,6 +169,7 @@ export function createClientPluginRuntime(environmentId: EnvironmentId, httpBase
     const key = `${environmentId}:${id}`;
     const registrationKey = `${key}#${++clientStatuses.nextGeneration}`;
     const revision = plugin.revision;
+    const grantedPermissions = new Set(plugin.manifest.permissions ?? []);
     const startedLifecycle = lifecycle;
     const staged: {
       slot: string;
@@ -229,7 +230,7 @@ export function createClientPluginRuntime(environmentId: EnvironmentId, httpBase
       permission: "client:services" | typeof CLIENT_HOST_SERVICES_PERMISSION,
     ) => {
       if (!generationAlive) throw new Error("This plugin generation has been disposed.");
-      if (!plugin.manifest.permissions?.includes(permission))
+      if (!grantedPermissions.has(permission))
         throw new Error(`Client services require ${permission} permission.`);
     };
     const serviceApi = (
@@ -318,7 +319,8 @@ export function createClientPluginRuntime(environmentId: EnvironmentId, httpBase
         React,
         Effect,
         environmentId,
-        manifest: plugin.manifest,
+        // A copy, so a plugin cannot edit the permissions its next activation reads.
+        manifest: structuredClone(plugin.manifest),
         builtin: builtinRenderer,
         ui: pluginUi,
         features: () =>
@@ -398,7 +400,7 @@ export function createClientPluginRuntime(environmentId: EnvironmentId, httpBase
           path: (routeId) => pluginRoutePath(environmentId, id, routeId),
           register: (routes) => {
             if (!registrationOpen) throw new Error("Routes register during activation.");
-            if (!plugin.manifest.permissions?.includes("routing"))
+            if (!grantedPermissions.has("routing"))
               throw new Error("Route registration requires routing permission.");
             for (const route of routes) {
               if (
@@ -423,7 +425,7 @@ export function createClientPluginRuntime(environmentId: EnvironmentId, httpBase
         navigation: {
           register: (items) => {
             if (!registrationOpen) throw new Error("Navigation registers during activation.");
-            if (!plugin.manifest.permissions?.includes("ui"))
+            if (!grantedPermissions.has("ui"))
               throw new Error("Navigation registration requires ui permission.");
             for (const item of items) {
               if (
@@ -454,7 +456,7 @@ export function createClientPluginRuntime(environmentId: EnvironmentId, httpBase
         actions: {
           register: (actions) => {
             if (!registrationOpen) throw new Error("Actions register during activation.");
-            if (!plugin.manifest.permissions?.includes("actions"))
+            if (!grantedPermissions.has("actions"))
               throw new Error("Action registration requires actions permission.");
             for (const action of actions) {
               if (!action.id?.trim() || !action.title?.trim() || typeof action.run !== "function")
@@ -481,10 +483,7 @@ export function createClientPluginRuntime(environmentId: EnvironmentId, httpBase
               throw new Error(
                 "Composer text can be inserted after activation in the plugin's environment.",
               );
-            if (
-              !plugin.manifest.permissions?.includes("ui") &&
-              !plugin.manifest.permissions?.includes("actions")
-            )
+            if (!grantedPermissions.has("ui") && !grantedPermissions.has("actions"))
               throw new Error("Composer insertion requires ui or actions permission.");
             if (typeof text !== "string") throw new Error("Composer text must be a string.");
             const store = useComposerDraftStore.getState();
@@ -496,14 +495,11 @@ export function createClientPluginRuntime(environmentId: EnvironmentId, httpBase
           openDraft: async (options) => {
             if (!generationAlive || !committed)
               throw new Error("Drafts can open after plugin activation.");
-            if (
-              !plugin.manifest.permissions?.includes("routing") &&
-              !plugin.manifest.permissions?.includes("actions")
-            )
+            if (!grantedPermissions.has("routing") && !grantedPermissions.has("actions"))
               throw new Error("Opening a draft requires routing or actions permission.");
             if (options?.prompt !== undefined && typeof options.prompt !== "string")
               throw new Error("A draft prompt must be a string.");
-            return requestPluginDraft(environmentId, options);
+            return requestPluginDraft(environmentId, options, () => generationAlive && committed);
           },
         },
         services: {

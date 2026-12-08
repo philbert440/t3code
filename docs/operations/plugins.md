@@ -189,11 +189,13 @@ separate the new text from existing text with a blank line. Nothing is sent.
 `host.threads.openDraft(options)` opens a new-thread draft and navigates to it. It needs
 `routing` or `actions` permission. Choose the project with `projectId`, or pass `cwd` to
 use the unarchived project whose workspace root most closely contains that directory.
-With neither, or when no project contains `cwd`, the draft opens in the environment's
-scratch project and ignores `branch` and `worktreePath`. `prompt` fills an empty composer
-and never replaces text the user wrote. The promise resolves to `{ threadRef, draftId }`,
-or to `null` when the draft could not open, for example because the app is showing
-another environment. Pass the returned `threadRef` to `insertText` to add more text:
+With neither, when `projectId` is missing or archived, or when no project contains `cwd`,
+the draft opens in the environment's scratch project and ignores `branch` and
+`worktreePath`. The draft stays on the extension's environment; automatic load balancing
+does not move it. `prompt` fills an empty composer and never replaces text the user wrote.
+The promise resolves to `{ threadRef, draftId }`, or to `null` when the draft could not
+open, for example because the app is showing another environment or the extension was
+disabled while the draft was opening. Pass the returned `threadRef` to `insertText` to add more text:
 
 ```js
 const draft = await host.threads.openDraft({ cwd: "/work/app", prompt: "Review this plan." });

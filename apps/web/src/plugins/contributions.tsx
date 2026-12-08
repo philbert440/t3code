@@ -26,7 +26,7 @@ import {
   pluginSharedState,
   useBuiltinPluginRevision,
 } from "./features";
-import { handlePluginOpenDraft, PLUGIN_OPEN_DRAFT_EVENT } from "./openDraft";
+import { registerPluginDraftHandler } from "./openDraft";
 
 export interface PluginActionContext {
   readonly environmentId: EnvironmentId;
@@ -238,7 +238,7 @@ export function PluginActionShortcuts() {
     scratch,
     threadRef,
   });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes the committed actions, route and thread openers to a ref read by the window listeners
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes the committed actions, route and thread openers to a ref read by the window listeners and draft handler
   useLayoutEffect(() => {
     current.current = {
       actions,
@@ -250,7 +250,13 @@ export function PluginActionShortcuts() {
       threadRef,
     };
   }, [actions, environmentId, handleNewThread, navigate, scratch, threadRef]);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window keydown, plugin navigation and plugin draft listeners that act on the committed route
+  // A layout effect, so the registered environment always matches the committed ref above.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- answers plugin draft requests for the shown environment until it changes or the shell unmounts
+  useLayoutEffect(() => {
+    if (!environmentId) return;
+    return registerPluginDraftHandler(environmentId, () => current.current);
+  }, [environmentId]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window keydown and plugin navigation listeners that act on the committed route
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const { actions, environmentId, navigate, threadRef } = current.current;
@@ -295,12 +301,9 @@ export function PluginActionShortcuts() {
         .catch((error) => console.error("Plugin navigation failed", error));
     };
     window.addEventListener("t3:plugin:navigate", onNavigate);
-    const onOpenDraft = (event: Event) => handlePluginOpenDraft(event, current.current);
-    window.addEventListener(PLUGIN_OPEN_DRAFT_EVENT, onOpenDraft);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("t3:plugin:navigate", onNavigate);
-      window.removeEventListener(PLUGIN_OPEN_DRAFT_EVENT, onOpenDraft);
     };
   }, []);
   return null;
