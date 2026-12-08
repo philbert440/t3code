@@ -46,7 +46,7 @@ function PluginOriginalOpenMediaLink(props: {
       }
     >
       {isBlob ? <DownloadIcon /> : <ExternalLinkIcon />}
-      {originalUrl ? gt("Open original") : isBlob ? gt("Download video") : gt("Open in browser")}
+      {originalUrl ? gt`Open original` : isBlob ? gt`Download video` : gt`Open in browser`}
     </Button>
   );
 }

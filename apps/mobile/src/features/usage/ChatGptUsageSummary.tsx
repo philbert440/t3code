@@ -1,25 +1,26 @@
-import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { CHATGPT_USAGE_URL } from "@t3tools/shared/usageLimits";
 import { collectExternalUsageLinks } from "@t3tools/shared/usageLimitsCopy";
 import { T, useMessages, Var } from "gt-react-native";
+import { use } from "react";
 import { Pressable, View } from "react-native";
 import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
 import { AppText as Text } from "../../components/ui/AppText";
 import { ProviderIcon } from "../../components/ProviderIcon";
 import { environmentPresentations } from "../../state/presentation";
+import { NativeWorkspaceTabActivityContext } from "../../native/v5-workspace-context";
+import { useAtomValueWhileVisible } from "../home/home-route-visibility";
 import { defineNativePluginFeature } from "../../plugins/features";
-export const ChatGptUsageSummary = defineNativePluginFeature(
-  "native.features.usage.chat-gpt-usage-summary",
-  BuiltinChatGptUsageSummary,
-);
 
 function BuiltinChatGptUsageSummary({
   selectedEnvironmentIds,
 }: {
   selectedEnvironmentIds: ReadonlySet<EnvironmentId> | null;
 }) {
-  const presentations = useAtomValue(environmentPresentations.presentationsWithProvidersAtom);
+  const presentations = useAtomValueWhileVisible(
+    environmentPresentations.presentationsWithProvidersAtom,
+    use(NativeWorkspaceTabActivityContext)?.active ?? true,
+  );
   const m = useMessages();
   const selected =
     selectedEnvironmentIds === null
@@ -56,3 +57,7 @@ function BuiltinChatGptUsageSummary({
     </View>
   );
 }
+export const ChatGptUsageSummary = defineNativePluginFeature(
+  "native.features.usage.chat-gpt-usage-summary",
+  BuiltinChatGptUsageSummary,
+);

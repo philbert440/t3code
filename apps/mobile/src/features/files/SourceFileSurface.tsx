@@ -139,7 +139,7 @@ const BuiltinHighlightedSourceLine = function HighlightedSourceLine(props: {
   return onLongPress ? (
     <Pressable
       onLongPress={onLongPress}
-      accessibilityActions={[{ name: "longpress", label: gt("Select text") }]}
+      accessibilityActions={[{ name: "longpress", label: gt`Select text` }]}
       onAccessibilityAction={(event) => {
         if (event.nativeEvent.actionName === "longpress") onLongPress();
       }}

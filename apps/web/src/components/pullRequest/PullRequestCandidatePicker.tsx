@@ -80,6 +80,7 @@ function PluginOriginalPullRequestCandidatePicker<T>({
 
   return (
     <Combobox
+      modal
       items={keys}
       filteredItems={keys}
       filter={null}

@@ -6,10 +6,13 @@ import { resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
 import { maskMarkdownFrontmatter } from "@t3tools/shared/markdownFrontmatter";
 import { definePluginComponent } from "~/plugins/features";
 
-export const FileMarkdownPreview = definePluginComponent(
-  "component:components/files/FileMarkdownPreview/FileMarkdownPreview",
-  PluginOriginalFileMarkdownPreview,
-);
+/** The folder a Markdown file's relative links and images resolve from. */
+export function fileMarkdownBaseDir(cwd: string, relativePath: string): string {
+  const lastSeparator = Math.max(relativePath.lastIndexOf("/"), relativePath.lastIndexOf("\\"));
+  return lastSeparator >= 0
+    ? resolvePathLinkTarget(relativePath.slice(0, lastSeparator + 1), cwd)
+    : cwd;
+}
 
 function PluginOriginalFileMarkdownPreview(props: {
   readonly cwd: string;
@@ -23,14 +26,7 @@ function PluginOriginalFileMarkdownPreview(props: {
     | ((input: { readonly markerOffset: number; readonly checked: boolean }) => void)
     | undefined;
 }) {
-  const lastSeparator = Math.max(
-    props.relativePath.lastIndexOf("/"),
-    props.relativePath.lastIndexOf("\\"),
-  );
-  const imageBaseDir =
-    lastSeparator >= 0
-      ? resolvePathLinkTarget(props.relativePath.slice(0, lastSeparator + 1), props.cwd)
-      : props.cwd;
+  const imageBaseDir = fileMarkdownBaseDir(props.cwd, props.relativePath);
 
   return (
     <ChatMarkdown
@@ -45,3 +41,7 @@ function PluginOriginalFileMarkdownPreview(props: {
     />
   );
 }
+export const FileMarkdownPreview = definePluginComponent(
+  "component:components/files/FileMarkdownPreview/FileMarkdownPreview",
+  PluginOriginalFileMarkdownPreview,
+);

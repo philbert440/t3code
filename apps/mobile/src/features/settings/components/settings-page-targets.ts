@@ -9,6 +9,7 @@ export const SETTINGS_PAGE_TARGETS = [
   "SettingsLanguage",
   "SettingsPlugins",
   "SettingsNavigation",
+  "SettingsThreadRows",
   "SettingsOrganization",
   "SettingsProjectOverview",
   "SettingsEnvironmentSourceControl",

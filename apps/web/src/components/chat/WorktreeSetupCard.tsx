@@ -214,7 +214,7 @@ function PluginOriginalStageRow({
     stage.status === "pending"
       ? null
       : stage.status === "skipped"
-        ? (stage.detail ?? gt("skipped", { $context: "worktree setup stage status" }))
+        ? (stage.detail ?? gt({ context: "worktree setup stage status" })`skipped`)
         : stage.id === "checkout" && running && stage.percent !== null
           ? `${stage.percent}%`
           : stage.detail;
@@ -386,7 +386,7 @@ function PluginOriginalWorktreeSetupCard({
       (setupStage.status === "running" && setupStage.tail.length > 0));
 
   return (
-    <section aria-label={gt("Worktree setup")} data-worktree-setup-phase={snapshot.phase}>
+    <section aria-label={gt`Worktree setup`} data-worktree-setup-phase={snapshot.phase}>
       {showHeader ? <SetupHeaderRow snapshot={snapshot} /> : null}
       {collapsed ? (
         <CollapsedSummaryRow snapshot={snapshot} />

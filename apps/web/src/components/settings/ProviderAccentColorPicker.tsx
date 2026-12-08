@@ -73,7 +73,7 @@ function PluginOriginalProviderCustomColorPanel(props: {
     <div className="w-56 bg-popover">
       <div onPointerDownCapture={startDrag}>
         <ColorSaturationValuePlane
-          label={gt("Accent color")}
+          label={gt`Accent color`}
           value={hsv}
           onChange={changeHsv}
           onInteractionEnd={endDrag}
@@ -83,7 +83,7 @@ function PluginOriginalProviderCustomColorPanel(props: {
       <div className="grid gap-3 p-3">
         <div onPointerDownCapture={startDrag}>
           <ColorHueSlider
-            label={gt("Accent color hue")}
+            label={gt`Accent color hue`}
             value={hsv.h}
             onChange={(h) => changeHsv({ ...hsv, h })}
             onInteractionEnd={endDrag}
@@ -102,7 +102,7 @@ function PluginOriginalProviderCustomColorPanel(props: {
           }}
           onBlur={() => setHexDraft(null)}
           font="mono"
-          aria-label={gt("Custom hex accent color")}
+          aria-label={gt`Custom hex accent color`}
           spellCheck={false}
         />
         {props.showAddButton ? (
@@ -144,8 +144,8 @@ function PluginOriginalProviderCustomColorPicker(props: {
             style={normalized ? { backgroundColor: normalized } : undefined}
             aria-label={
               normalized
-                ? gt("Change accent color for {provider}", { provider: props.displayName })
-                : gt("Add accent color for {provider}", { provider: props.displayName })
+                ? gt`Change accent color for ${{ provider: props.displayName }}`
+                : gt`Add accent color for ${{ provider: props.displayName }}`
             }
           >
             {normalized ? (

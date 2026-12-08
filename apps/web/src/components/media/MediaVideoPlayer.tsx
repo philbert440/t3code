@@ -148,7 +148,7 @@ function PluginOriginalMediaVideoPlayer({
         >
           <span data-thread-find-ignore className="inline-flex items-center gap-1.5">
             <TriangleAlertIcon aria-hidden className="size-3.5 shrink-0" />
-            {[gt("Video unavailable"), label, unavailableDetail].filter(Boolean).join(" · ")}
+            {[gt`Video unavailable`, label, unavailableDetail].filter(Boolean).join(" · ")}
           </span>
           <span className="flex flex-wrap items-center justify-center gap-2">
             {latestSrc !== null || onRetry ? (
@@ -159,7 +159,7 @@ function PluginOriginalMediaVideoPlayer({
                 onClick={() => void retry()}
               >
                 <RotateCwIcon />
-                {retrying ? gt("Retrying…") : gt("Retry video")}
+                {retrying ? gt`Retrying…` : gt`Retry video`}
               </Button>
             ) : null}
             <OpenMediaLink originalUrl={originalUrl} src={latestSrc ?? src} fileName={label} />
@@ -170,7 +170,7 @@ function PluginOriginalMediaVideoPlayer({
           key={loadAttempt}
           ref={attachVideo}
           src={src}
-          aria-label={label || gt("Video preview")}
+          aria-label={label || gt`Video preview`}
           aria-hidden={onOpen ? true : undefined}
           autoPlay={onOpen ? false : autoPlay}
           controls={!onOpen}
@@ -202,7 +202,7 @@ function PluginOriginalMediaVideoPlayer({
       ) : (
         <span
           role="status"
-          aria-label={failed ? gt("Video preview unavailable") : gt("Loading video")}
+          aria-label={failed ? gt`Video preview unavailable` : gt`Loading video`}
           className={cn("block aspect-video w-full rounded-lg bg-muted/60", stateClassName)}
           style={style}
         />
@@ -210,7 +210,7 @@ function PluginOriginalMediaVideoPlayer({
       {onOpen ? (
         <button
           type="button"
-          aria-label={label ? gt("Play {name}", { name: label }) : gt("Play video")}
+          aria-label={label ? gt`Play ${{ name: label }}` : gt`Play video`}
           onClick={onOpen}
           className="absolute inset-0 flex cursor-pointer items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >

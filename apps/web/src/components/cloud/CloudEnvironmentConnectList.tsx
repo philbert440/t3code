@@ -107,7 +107,6 @@ function PluginOriginalCloudEnvironmentConnectRows({
   readonly empty?: ReactNode;
   readonly onDiscoveryReady?: () => void;
   readonly selection?: {
-    readonly autoSelectedComputers?: Set<EnvironmentId>;
     readonly selectedIds: ReadonlySet<EnvironmentId>;
     readonly onChange: (environmentId: EnvironmentId, selected: boolean) => void;
   };
@@ -189,15 +188,11 @@ function PluginOriginalCloudEnvironmentConnectRows({
       toastManager.add({
         type: "success",
         title: savedWithoutRelay.has(environment.environmentId)
-          ? gt("T3 Connect route added")
-          : gt("Environment added"),
+          ? gt`T3 Connect route added`
+          : gt`Environment added`,
         description: savedWithoutRelay.has(environment.environmentId)
-          ? gt("{environment} falls back to T3 Connect when its other routes are unreachable.", {
-              environment: environment.label,
-            })
-          : gt("Connecting to {environment} through T3 Connect.", {
-              environment: environment.label,
-            }),
+          ? gt`${{ environment: environment.label }} falls back to T3 Connect when its other routes are unreachable.`
+          : gt`Connecting to ${{ environment: environment.label }} through T3 Connect.`,
       });
       return true;
     }
@@ -206,17 +201,17 @@ function PluginOriginalCloudEnvironmentConnectRows({
     }
     const cause = squashAtomCommandFailure(result);
     const message =
-      thrownErrorMessage(cause, m) ?? gt("Could not connect the T3 Connect environment.");
+      thrownErrorMessage(cause, m) ?? gt`Could not connect the T3 Connect environment.`;
     const traceId = findErrorTraceId(cause);
     console.error("[t3-connect] Could not connect environment", { message, traceId, cause });
     toastManager.add({
       type: "error",
-      title: gt("Could not connect environment"),
+      title: gt`Could not connect environment`,
       description: message,
       data: traceId
         ? {
             secondaryActionProps: {
-              children: gt("Copy trace ID"),
+              children: gt`Copy trace ID`,
               onClick: () => void navigator.clipboard?.writeText(traceId),
             },
           }
@@ -235,39 +230,6 @@ function PluginOriginalCloudEnvironmentConnectRows({
   const visibleEnvironments = [...discovered.values()].filter(({ environment }) =>
     isVisibleEnvironment(environment.environmentId),
   );
-  const selectNewComputers = useEffectEvent(
-    (environments: typeof environmentsState.environments) => {
-      const seen = selection?.autoSelectedComputers;
-      if (!selection || !seen) return;
-      for (const { environment, status, availability } of environments.values()) {
-        if (!isVisibleEnvironment(environment.environmentId)) continue;
-        const id = environment.environmentId;
-        if (availability === "checking") continue;
-        if (
-          discoveredCompatibilityError(status) !== null ||
-          savedById.get(id)?.connection.phase === "unsupported"
-        ) {
-          seen.add(id);
-          if (selection.selectedIds.has(id)) selection.onChange(id, false);
-          continue;
-        }
-        if (seen.has(id)) continue;
-        seen.add(id);
-        selection.onChange(id, true);
-        if (!savedById.has(id)) {
-          void connectEnvironment(environment).then((connected) => {
-            if (!connected) selection.onChange(id, false);
-          });
-        }
-      }
-    },
-  );
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- auto-selects newly discovered machines from the discovery store and starts their relay connections
-  useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- Discovery results arrive from an external store and auto-selection starts relay connections, which mark themselves connecting.
-    selectNewComputers(environmentsState.environments);
-  }, [environmentsState.environments]);
-
   // Discovery clears its list on refresh, so poll only until a machine appears.
   const shouldRefreshWhileEmpty =
     refreshWhileEmpty && visibleEnvironments.length === 0 && !environmentsState.offline;
@@ -324,7 +286,7 @@ function PluginOriginalCloudEnvironmentConnectRows({
 
   if (standalone && visibleEnvironments.length === 0) {
     const discoveryProblem = environmentsState.offline
-      ? gt("You appear to be offline.")
+      ? gt`You appear to be offline.`
       : thrownErrorMessage(Option.getOrNull(environmentsState.error), m);
     if (discoveryProblem !== null && !environmentsState.refreshing) {
       return (
@@ -393,23 +355,23 @@ function PluginOriginalCloudEnvironmentConnectRows({
             ? "bg-warning"
             : "bg-muted-foreground/35";
     const notAdded = savedWithoutRelay.has(environment.environmentId)
-      ? gt("Saved without T3 Connect")
-      : gt("Not added");
+      ? gt`Saved without T3 Connect`
+      : gt`Not added`;
     const statusText =
       unsupported && !savedEnvironment
-        ? `T3 Connect · ${notAdded} · ${gt("Client not supported")}`
+        ? `T3 Connect · ${notAdded} · ${gt`Client not supported`}`
         : offlineReason !== null
           ? offlineReason
           : savedConnection
             ? savedConnection.statusText
             : availability === "online"
-              ? `T3 Connect · ${notAdded} · ${gt("Relay online")}`
+              ? `T3 Connect · ${notAdded} · ${gt`Relay online`}`
               : availability === "offline"
-                ? `T3 Connect · ${notAdded} · ${gt("Relay offline")}`
+                ? `T3 Connect · ${notAdded} · ${gt`Relay offline`}`
                 : availability === "checking"
-                  ? `T3 Connect · ${notAdded} · ${gt("Checking relay status…")}`
+                  ? `T3 Connect · ${notAdded} · ${gt`Checking relay status…`}`
                   : (errorDisplayMessage(Option.getOrNull(error), m) ??
-                    `T3 Connect · ${notAdded} · ${gt("Relay status unavailable")}`);
+                    `T3 Connect · ${notAdded} · ${gt`Relay status unavailable`}`);
     if (selection) {
       return (
         <label
@@ -450,15 +412,15 @@ function PluginOriginalCloudEnvironmentConnectRows({
               )}
             >
               {connectingEnvironmentIds.has(environment.environmentId)
-                ? gt("Connecting…")
+                ? gt`Connecting…`
                 : (savedConnection?.buttonLabel ??
                   (availability === "online"
-                    ? gt("Available")
+                    ? gt`Available`
                     : availability === "offline"
-                      ? gt("Offline")
+                      ? gt`Offline`
                       : availability === "error"
-                        ? gt("Unavailable")
-                        : gt("Checking…")))}
+                        ? gt`Unavailable`
+                        : gt`Checking…`))}
             </TooltipTrigger>
             <TooltipPopup>{unsupportedDetail ?? statusText}</TooltipPopup>
           </Tooltip>
@@ -486,13 +448,13 @@ function PluginOriginalCloudEnvironmentConnectRows({
                       : savedConnection
                         ? savedConnection.statusText
                         : availability === "online"
-                          ? gt("Relay online")
+                          ? gt`Relay online`
                           : availability === "offline"
-                            ? gt("Relay offline")
+                            ? gt`Relay offline`
                             : availability === "checking"
-                              ? gt("Checking relay status")
+                              ? gt`Checking relay status`
                               : (errorDisplayMessage(Option.getOrNull(error), m) ??
-                                gt("Relay status unavailable"))
+                                gt`Relay status unavailable`)
                 }
               />
               <EnvironmentMachineIcon
@@ -520,7 +482,7 @@ function PluginOriginalCloudEnvironmentConnectRows({
           {unsupported && !savedEnvironment ? (
             <SharedTooltipTrigger
               render={<span className="inline-flex" tabIndex={0} />}
-              label={unsupportedDetail ?? gt("Client not supported")}
+              label={unsupportedDetail ?? gt`Client not supported`}
             >
               <Button size="sm" disabled>
                 <T context="verb, adds an environment">Add</T>
@@ -537,10 +499,10 @@ function PluginOriginalCloudEnvironmentConnectRows({
               onClick={() => void connectEnvironment(environment)}
             >
               {connectingEnvironmentIds.has(environment.environmentId)
-                ? gt("Adding…")
+                ? gt`Adding…`
                 : savedWithoutRelay.has(environment.environmentId)
-                  ? gt("Add route")
-                  : gt("Add", { $context: "verb, adds an environment" })}
+                  ? gt`Add route`
+                  : gt({ context: "verb, adds an environment" })`Add`}
             </Button>
           )}
         </div>

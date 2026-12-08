@@ -22,7 +22,7 @@ import {
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import { useClientSettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
-import { ScheduledRelativeLabel } from "../settings/ScheduledTasksSettings";
+import { ScheduledRelativeLabel } from "../settings/ScheduledRelativeLabel";
 import { scheduleLabel } from "../settings/scheduledTasksSettings.logic";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
@@ -131,7 +131,7 @@ function PluginOriginalThreadAutomationsPanel(props: {
     });
     setBusyTaskId(null);
     if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-      reportFailure(gt("Could not update automation"), squashAtomCommandFailure(result));
+      reportFailure(gt`Could not update automation`, squashAtomCommandFailure(result));
     }
   };
 
@@ -148,14 +148,14 @@ function PluginOriginalThreadAutomationsPanel(props: {
     });
     setBusyTaskId(null);
     if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-      reportFailure(gt("Could not run automation"), squashAtomCommandFailure(result));
+      reportFailure(gt`Could not run automation`, squashAtomCommandFailure(result));
     }
   };
 
   return (
     <ThreadDetailsSection
       headingId="thread-details-automations-heading"
-      title={gt("Automations")}
+      title={gt`Automations`}
       data-thread-automations-panel
       actions={
         <SharedTooltipTrigger
@@ -164,7 +164,7 @@ function PluginOriginalThreadAutomationsPanel(props: {
               size="icon-xs"
               variant="ghost"
               part="icon"
-              aria-label={gt("Manage scheduled tasks")}
+              aria-label={gt`Manage scheduled tasks`}
               onClick={() =>
                 void navigate({
                   to: "/settings/scheduled-tasks",
@@ -227,7 +227,7 @@ function PluginOriginalThreadAutomationsPanel(props: {
                   size="icon-xs"
                   variant="ghost"
                   part="icon"
-                  aria-label={gt("Edit {title}", { title: task.title })}
+                  aria-label={gt`Edit ${{ title: task.title }}`}
                   onClick={() =>
                     void navigate({
                       to: "/settings/scheduled-tasks",
@@ -252,7 +252,7 @@ function PluginOriginalThreadAutomationsPanel(props: {
                     size="icon-xs"
                     variant="ghost"
                     part="icon"
-                    aria-label={gt("Run {title} now", { title: task.title })}
+                    aria-label={gt`Run ${{ title: task.title }} now`}
                     disabled={
                       !canOperate || busyTaskId !== null || task.lastRunStatus === "running"
                     }
@@ -273,8 +273,8 @@ function PluginOriginalThreadAutomationsPanel(props: {
               disabled={!canOperate || busyTaskId !== null}
               aria-label={
                 task.enabled
-                  ? gt("Pause {title}", { title: task.title })
-                  : gt("Resume {title}", { title: task.title })
+                  ? gt`Pause ${{ title: task.title }}`
+                  : gt`Resume ${{ title: task.title }}`
               }
               onCheckedChange={(enabled) => void toggleEnabled(task, enabled)}
             />

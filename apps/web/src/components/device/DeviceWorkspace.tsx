@@ -75,7 +75,7 @@ function PluginOriginalDeviceWorkspace(props: {
         if (isDeviceScreenshotError(cause) && cause.status === 401)
           refreshDeviceHubAccess(props.environmentId);
         setScreenshotError(
-          thrownErrorMessage(cause, m) ?? gt("Screenshot capture failed. Try again."),
+          thrownErrorMessage(cause, m) ?? gt`Screenshot capture failed. Try again.`,
         );
       })
       .finally(() => {

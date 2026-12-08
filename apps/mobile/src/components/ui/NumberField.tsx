@@ -84,7 +84,7 @@ function BuiltinNumberField(props: NumberFieldProps) {
             </Picker>
             <HStack>
               <Button
-                label={gt("Cancel")}
+                label={gt`Cancel`}
                 systemImage="xmark"
                 onPress={() => setOpen(false)}
                 modifiers={[
@@ -96,7 +96,7 @@ function BuiltinNumberField(props: NumberFieldProps) {
               />
               <Spacer />
               <Button
-                label={gt("Done")}
+                label={gt`Done`}
                 systemImage="checkmark"
                 onPress={() => {
                   setOpen(false);

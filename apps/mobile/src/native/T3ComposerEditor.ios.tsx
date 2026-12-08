@@ -2,6 +2,7 @@ import { PASTED_TEXT_ATTACHMENT_THRESHOLD_BYTES } from "@t3tools/client-runtime/
 import { PROVIDER_SEND_TURN_MAX_INPUT_CHARS } from "@t3tools/contracts";
 import { collectComposerInlineTokens } from "@t3tools/shared/composerInlineTokens";
 import { markdownMathRanges } from "@t3tools/shared/markdownMath";
+import { fileDisplayName } from "@t3tools/shared/path";
 import { composerContextEditorTokens, composerSkillLabels } from "../lib/composerContext";
 import { useComposerModelTokens } from "./useComposerModelTokens";
 import { requireNativeView } from "expo";
@@ -22,9 +23,11 @@ import {
   composerChipSizeSuffix,
   contextChipIcon,
   contextChipAccent,
+  contextChipLabel,
   contextChipPresentation,
   contextRecordFileName,
 } from "../lib/composerChipPresentation";
+import { useFormattingLocale } from "../i18n/formattingLocale";
 import { contextChipIconUri, modelChipIcon, modelChipIconUri } from "../lib/contextChipIconSource";
 import { useUniwindTheme } from "../lib/useUniwindTheme";
 import { createNativeComposerTheme } from "../lib/nativeComposerTheme";
@@ -41,11 +44,6 @@ import {
 import { DEFAULT_COMPOSER_ENTER_BEHAVIOR } from "../lib/composerEnterBehavior";
 import type { ComposerEditorProps, ComposerEditorSelection } from "./T3ComposerEditor.types";
 import { defineNativePluginFeature } from "../plugins/features";
-
-export const ComposerEditor = defineNativePluginFeature(
-  "native.native.t3-composer-editor.composer-editor",
-  BuiltinComposerEditor,
-);
 
 const NATIVE_MODULE_NAME = "T3ComposerEditor";
 const EMPTY_SKILLS: NonNullable<ComposerEditorProps["skills"]> = [];
@@ -142,11 +140,6 @@ function settleViewCommand(command: Promise<void> | undefined): void {
   command?.catch(() => undefined);
 }
 
-function basename(path: string): string {
-  const separator = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
-  return separator >= 0 ? path.slice(separator + 1) : path;
-}
-
 function BuiltinComposerEditor({
   ref,
   skills = EMPTY_SKILLS,
@@ -169,6 +162,7 @@ function BuiltinComposerEditor({
 }: ComposerEditorProps) {
   const gt = useGT();
   const messages = useMessages();
+  const locale = useFormattingLocale();
   const nativeRef = useRef<NativeComposerEditorRef>(null);
   const mostRecentEventCountRef = useRef(0);
   const [mostRecentEventCount, setMostRecentEventCount] = useState(0);
@@ -230,11 +224,11 @@ function BuiltinComposerEditor({
               : model
                 ? model.label
                 : token.type === "context"
-                  ? `${token.label}${props.context?.records.some((record) => record.contextId === token.contextId) ? "" : " · unavailable"}`
+                  ? contextChipLabel(token.label, record !== undefined, messages)
                   : token.type === "citation"
                     ? token.value
-                    : basename(token.value).normalize("NFC"),
-          detail: token.type === "context" ? composerChipSizeSuffix(record, messages) : "",
+                    : fileDisplayName(token.value),
+          detail: token.type === "context" ? composerChipSizeSuffix(record, messages, locale) : "",
           iconUri: model ? modelChipIconUri(model) : contextChipIconUri(icon),
           tintsIcon: model ? modelChipIcon(model).tintsIcon : icon.kind === "chip",
         };
@@ -250,6 +244,7 @@ function BuiltinComposerEditor({
     theme,
     chipTextColor,
     messages,
+    locale,
   ]);
   // Every render resolves against the snapshot history, so a render whose
   // (value, selection) lags the acknowledged native state is stamped behind
@@ -384,8 +379,8 @@ function BuiltinComposerEditor({
       editable={props.editable ?? true}
       readOnly={props.readOnly ?? false}
       enterBehavior={props.enterBehavior ?? DEFAULT_COMPOSER_ENTER_BEHAVIOR}
-      submitTitle={props.submitTitle ?? gt("Send Message")}
-      alternateSubmitTitle={props.alternateSubmitTitle ?? props.submitTitle ?? gt("Send Message")}
+      submitTitle={props.submitTitle ?? gt`Send Message`}
+      alternateSubmitTitle={props.alternateSubmitTitle ?? props.submitTitle ?? gt`Send Message`}
       scrollEnabled={props.scrollEnabled ?? true}
       autoFocus={props.autoFocus ?? false}
       autoCorrect={props.autoCorrect ?? true}
@@ -444,6 +439,10 @@ function BuiltinComposerEditor({
     />
   );
 }
+export const ComposerEditor = defineNativePluginFeature(
+  "native.native.t3-composer-editor.composer-editor",
+  BuiltinComposerEditor,
+);
 
 export type {
   ComposerEditorHandle,

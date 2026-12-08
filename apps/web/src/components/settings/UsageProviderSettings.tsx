@@ -67,10 +67,10 @@ function PluginOriginalUsageProviderSettings({
         }
       >
         {entries.length === 0 ? (
-          <SettingsRow title={gt("No usage sources configured.")} />
+          <SettingsRow title={gt`No usage sources configured.`} />
         ) : (
           entries.map(([id, source]) => {
-            const kindLabel = source.kind === "http" ? gt("HTTP quota source") : CLI_PROXY_NAME;
+            const kindLabel = source.kind === "http" ? gt`HTTP quota source` : CLI_PROXY_NAME;
             const label = source.label?.trim() || source.url;
             return (
               <SettingsRow
@@ -78,7 +78,7 @@ function PluginOriginalUsageProviderSettings({
                 title={label}
                 description={
                   <span className="break-all">
-                    {source.enabled ? kindLabel : gt("{name} · Disabled", { name: kindLabel })}
+                    {source.enabled ? kindLabel : gt`${{ name: kindLabel }} · Disabled`}
                     {label !== source.url ? ` · ${source.url}` : ""}
                   </span>
                 }

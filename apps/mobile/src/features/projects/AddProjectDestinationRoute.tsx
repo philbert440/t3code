@@ -1,4 +1,5 @@
 import type { StaticScreenProps } from "@react-navigation/native";
+import type { ScopedThreadRef, TurnItemId } from "@t3tools/contracts";
 import { AddProjectDestinationScreen } from "./AddProjectScreen";
 import { defineNativePluginFeature } from "../../plugins/features";
 export const AddProjectDestinationRoute = defineNativePluginFeature(
@@ -13,6 +14,7 @@ type AddProjectDestinationRouteParams = {
   readonly repositoryTitle?: string | string[];
   readonly repositoryName?: string | string[];
   readonly prompt?: string | string[];
+  readonly handoff?: ScopedThreadRef & { readonly turnItemId?: TurnItemId };
 };
 
 function BuiltinAddProjectDestinationRoute({

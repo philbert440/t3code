@@ -28,7 +28,7 @@ export const EnvironmentIconMenu = definePluginComponent(
   PluginOriginalEnvironmentIconMenu,
 );
 
-export function resolveEnvironmentIconPickerLock(
+function resolveEnvironmentIconPickerLock(
   input: {
     readonly serverConfig: Pick<ServerConfig, "environment"> | null;
     readonly operateAccess: "granted" | "denied" | "pending";
@@ -93,8 +93,8 @@ function PluginOriginalEnvironmentIconMenu({
                 {kind === detected ? (
                   <span className="shrink-0 text-xs text-muted-foreground">
                     {serverConfig?.environment.platform.machine
-                      ? gt("detected", { $context: "machine kind detected automatically" })
-                      : gt("default", { $context: "machine kind used when none is detected" })}
+                      ? gt({ context: "machine kind detected automatically" })`detected`
+                      : gt({ context: "machine kind used when none is detected" })`default`}
                   </span>
                 ) : null}
               </span>

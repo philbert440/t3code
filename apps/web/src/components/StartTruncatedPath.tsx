@@ -26,7 +26,7 @@ function PluginOriginalStartTruncatedPath({
         />
       }
       label={path}
-      variant="code"
+      variant="path"
     >
       <bdi>{path}</bdi>
     </SharedTooltipTrigger>

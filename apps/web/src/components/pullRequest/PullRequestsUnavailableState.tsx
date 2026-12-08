@@ -39,7 +39,7 @@ function PluginOriginalPullRequestsUnavailableState({
         <PullRequestGlyph.pullRequest />
       </EmptyMedia>
       <EmptyHeader>
-        <EmptyTitle>{title ?? gt("Could not load pull requests")}</EmptyTitle>
+        <EmptyTitle>{title ?? gt`Could not load pull requests`}</EmptyTitle>
         <EmptyDescription>{error}</EmptyDescription>
       </EmptyHeader>
       {onRetry || host ? (

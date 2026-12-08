@@ -16,7 +16,7 @@ function BuiltinComposerErrorNotice(props: {
         iconTone="danger"
         floating
         onDismiss={props.onDismiss}
-        dismissLabel={gt("Dismiss error")}
+        dismissLabel={gt`Dismiss error`}
       />
     </View>
   );

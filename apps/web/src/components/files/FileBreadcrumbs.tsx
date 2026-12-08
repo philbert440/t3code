@@ -30,28 +30,8 @@ import {
 } from "./filePath";
 import { useProjectEntriesQuery } from "./projectFilesQueryState";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
+import { TooltipPath } from "~/components/ui/tooltip";
 import { definePluginComponent } from "~/plugins/features";
-
-const BreadcrumbLabel = definePluginComponent(
-  "component:components/files/FileBreadcrumbs/BreadcrumbLabel",
-  PluginOriginalBreadcrumbLabel,
-);
-const BreadcrumbMenuContent = definePluginComponent(
-  "component:components/files/FileBreadcrumbs/BreadcrumbMenuContent",
-  PluginOriginalBreadcrumbMenuContent,
-);
-const FolderContentsMenu = definePluginComponent(
-  "component:components/files/FileBreadcrumbs/FolderContentsMenu",
-  PluginOriginalFolderContentsMenu,
-);
-export const FileBreadcrumbs = definePluginComponent(
-  "component:components/files/FileBreadcrumbs/FileBreadcrumbs",
-  PluginOriginalFileBreadcrumbs,
-);
-const FolderBreadcrumb = definePluginComponent(
-  "component:components/files/FileBreadcrumbs/FolderBreadcrumb",
-  PluginOriginalFolderBreadcrumb,
-);
 
 interface FileBreadcrumbsProps {
   readonly cwd: string;
@@ -86,12 +66,16 @@ function PluginOriginalBreadcrumbLabel(props: {
           )}
         />
       }
-      label={props.pathLabel}
+      label={<TooltipPath>{props.pathLabel}</TooltipPath>}
     >
       {props.label}
     </SharedTooltipTrigger>
   );
 }
+const BreadcrumbLabel = definePluginComponent(
+  "component:components/files/FileBreadcrumbs/BreadcrumbLabel",
+  PluginOriginalBreadcrumbLabel,
+);
 
 function PluginOriginalBreadcrumbMenuContent(props: {
   readonly cwd: string;
@@ -171,8 +155,8 @@ function PluginOriginalBreadcrumbMenuContent(props: {
         ) : children.length === 0 ? (
           <MenuItem disabled>
             {entriesTruncated
-              ? gt("No entries from this folder are available in the partial workspace index.")
-              : gt("This folder is empty.")}
+              ? gt`No entries from this folder are available in the partial workspace index.`
+              : gt`This folder is empty.`}
           </MenuItem>
         ) : (
           <MenuRadioGroup
@@ -196,7 +180,7 @@ function PluginOriginalBreadcrumbMenuContent(props: {
                         )}
                       />
                     }
-                    label={entry.path}
+                    label={<TooltipPath>{entry.path}</TooltipPath>}
                     side="right"
                   >
                     {entry.label}
@@ -246,6 +230,10 @@ function PluginOriginalBreadcrumbMenuContent(props: {
     </MenuPopup>
   );
 }
+const BreadcrumbMenuContent = definePluginComponent(
+  "component:components/files/FileBreadcrumbs/BreadcrumbMenuContent",
+  PluginOriginalBreadcrumbMenuContent,
+);
 
 function PluginOriginalFolderContentsMenu(
   props: FileBreadcrumbsProps & { readonly crumb: FileBreadcrumb },
@@ -274,7 +262,7 @@ function PluginOriginalFolderContentsMenu(
         render={
           <button
             type="button"
-            aria-label={gt("Browse {folder}", { folder: props.crumb.label })}
+            aria-label={gt`Browse ${{ folder: props.crumb.label }}`}
             className="relative mx-0.5 flex h-5 w-4 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground/60 outline-none pointer-coarse:after:absolute pointer-coarse:after:-inset-3 hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-popup-open:bg-accent data-popup-open:text-foreground"
           />
         }
@@ -298,6 +286,10 @@ function PluginOriginalFolderContentsMenu(
     </Menu>
   );
 }
+const FolderContentsMenu = definePluginComponent(
+  "component:components/files/FileBreadcrumbs/FolderContentsMenu",
+  PluginOriginalFolderContentsMenu,
+);
 
 function PluginOriginalFolderBreadcrumb(props: {
   readonly crumb: FileBreadcrumb;
@@ -318,12 +310,16 @@ function PluginOriginalFolderBreadcrumb(props: {
           )}
         />
       }
-      label={props.crumb.path || props.projectName}
+      label={props.crumb.path ? <TooltipPath>{props.crumb.path}</TooltipPath> : props.projectName}
     >
       <span className="block truncate">{props.crumb.label}</span>
     </SharedTooltipTrigger>
   );
 }
+const FolderBreadcrumb = definePluginComponent(
+  "component:components/files/FileBreadcrumbs/FolderBreadcrumb",
+  PluginOriginalFolderBreadcrumb,
+);
 
 /** Host paths outside the workspace omit contents menus; the browser already lists their destination. */
 function PluginOriginalFileBreadcrumbs(props: FileBreadcrumbsProps) {
@@ -334,7 +330,7 @@ function PluginOriginalFileBreadcrumbs(props: FileBreadcrumbsProps) {
   const gt = useGT();
 
   return (
-    <nav aria-label={gt("File path")} className="flex h-full">
+    <nav aria-label={gt`File path`} className="flex h-full">
       <ol className="flex items-center">
         {breadcrumbs.map((crumb, index) => {
           const current = index === currentIndex;
@@ -378,3 +374,7 @@ function PluginOriginalFileBreadcrumbs(props: FileBreadcrumbsProps) {
     </nav>
   );
 }
+export const FileBreadcrumbs = definePluginComponent(
+  "component:components/files/FileBreadcrumbs/FileBreadcrumbs",
+  PluginOriginalFileBreadcrumbs,
+);

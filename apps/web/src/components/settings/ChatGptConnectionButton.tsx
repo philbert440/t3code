@@ -17,7 +17,7 @@ function PluginOriginalChatGptConnectionButton({
   return (
     <Button {...props}>
       <OpenAI className="size-4 shrink-0" aria-hidden="true" />
-      {children ?? gt("Continue with ChatGPT")}
+      {children ?? gt`Continue with ChatGPT`}
     </Button>
   );
 }

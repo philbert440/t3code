@@ -39,10 +39,10 @@ function PluginOriginalDeviceHostUpdates({
               <p className="whitespace-pre-wrap break-words text-muted-foreground">
                 {status.detail ??
                   (failed
-                    ? gt("Device support could not start.")
+                    ? gt`Device support could not start.`
                     : status.status === "installing"
-                      ? gt("Installing device tools…")
-                      : gt("Starting device tools…"))}
+                      ? gt`Installing device tools…`
+                      : gt`Starting device tools…`)}
               </p>
               {failed ? (
                 <p className="mt-1 text-muted-foreground">
@@ -65,7 +65,7 @@ function PluginOriginalDeviceHostUpdates({
                   );
                 }}
               >
-                {pending === host.id ? gt("Retrying…") : gt("Retry")}
+                {pending === host.id ? gt`Retrying…` : gt`Retry`}
               </Button>
             ) : null}
           </div>

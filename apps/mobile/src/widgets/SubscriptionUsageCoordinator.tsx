@@ -10,14 +10,10 @@ import { environmentPresentations } from "../state/presentation";
 import { republishAgentActivityWidget } from "./publishAgentActivityWidget";
 import { publishSubscriptionUsage } from "./publishSubscriptionUsage";
 import { buildSubscriptionUsageSnapshot } from "./subscriptionUsageSnapshot";
+import { useSubscriptionUsageWidgetInstalled } from "./subscriptionUsageWidgetPresence";
 import { createWidgetTheme } from "./widgetTheme";
 import type { MessageResolver } from "../i18n/messages";
 import { defineNativePluginFeature } from "../plugins/features";
-
-export const SubscriptionUsageCoordinator = defineNativePluginFeature(
-  "native.widgets.subscription-usage-coordinator",
-  BuiltinSubscriptionUsageCoordinator,
-);
 
 // Isolate quota changes from the much busier thread/config presentation stream.
 // One atom per UI language, so a language switch republishes the widget's copy.
@@ -43,7 +39,13 @@ function snapshotAtom(locale: string, resolve: MessageResolver) {
   return atom;
 }
 
-function BuiltinSubscriptionUsageCoordinator() {
+function SubscriptionUsagePublisher({
+  locale,
+  resolve,
+}: {
+  readonly locale: string;
+  readonly resolve: MessageResolver;
+}) {
   const {
     themeMode,
     themeAppearance,
@@ -51,8 +53,6 @@ function BuiltinSubscriptionUsageCoordinator() {
     isReady: appearanceReady,
   } = useAppearancePreferences();
   const catalog = useAtomValue(environmentCatalog.catalogValueAtom);
-  const resolve = useMessages();
-  const locale = useLocale();
   const snapshot = useAtomValue(snapshotAtom(locale, resolve));
   const androidAppearance = Platform.OS === "android" ? themeAppearance : null;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes subscription usage and theme to the native home screen widget
@@ -77,6 +77,13 @@ function BuiltinSubscriptionUsageCoordinator() {
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Android stores resolved colors; System appearance changes must republish them.
     androidAppearance,
   ]);
+  return null;
+}
+
+function BuiltinSubscriptionUsageCoordinator() {
+  const resolve = useMessages();
+  const locale = useLocale();
+  const widgetInstalled = useSubscriptionUsageWidgetInstalled();
   const republishActivity = useEffectEvent(() => {
     republishAgentActivityWidget(resolve).catch((error: unknown) => {
       console.warn("Could not update agent activity widget", error);
@@ -90,5 +97,10 @@ function BuiltinSubscriptionUsageCoordinator() {
       locale,
     ],
   );
-  return null;
+  if (!widgetInstalled) return null;
+  return <SubscriptionUsagePublisher locale={locale} resolve={resolve} />;
 }
+export const SubscriptionUsageCoordinator = defineNativePluginFeature(
+  "native.widgets.subscription-usage-coordinator",
+  BuiltinSubscriptionUsageCoordinator,
+);

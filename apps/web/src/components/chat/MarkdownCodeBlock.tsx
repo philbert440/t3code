@@ -138,7 +138,7 @@ function PluginOriginalMarkdownCodeBlockTitleContent({
       render={
         <span
           className="inline-flex shrink-0 rounded-sm"
-          aria-label={gt("Language: {language}", { language })}
+          aria-label={gt`Language: ${{ language }}`}
         />
       }
     >
@@ -186,8 +186,8 @@ function PluginOriginalMarkdownCodeBlock({
   const defaultWrapped = useClientSettings((settings) => settings.wordWrap);
   const [wrapOverride, setWrapOverride] = useState<boolean | null>(null);
   const wrapped = wrapOverride ?? defaultWrapped;
-  const wrapLabel = wrapped ? gt("Disable line wrap") : gt("Wrap lines");
-  const copyLabel = copied ? gt("Copied") : gt("Copy code");
+  const wrapLabel = wrapped ? gt`Disable line wrap` : gt`Wrap lines`;
+  const copyLabel = copied ? gt`Copied` : gt`Copy code`;
   const command = code.trim();
   const canRun =
     onRunShellCommand !== undefined &&
@@ -242,7 +242,7 @@ function PluginOriginalMarkdownCodeBlock({
         <span
           className="flex items-center gap-0.5"
           role="toolbar"
-          aria-label={gt("Code block actions")}
+          aria-label={gt`Code block actions`}
         >
           {canWrap ? (
             <SharedTooltipTrigger
@@ -263,14 +263,14 @@ function PluginOriginalMarkdownCodeBlock({
           ) : null}
           {canRun ? (
             <SharedTooltipTrigger
-              label={gt("Run in terminal")}
+              label={gt`Run in terminal`}
               render={
                 <Button
                   type="button"
                   variant="ghost-muted"
                   size="icon-xs"
                   onClick={() => onRunShellCommand(command)}
-                  aria-label={gt("Run in terminal")}
+                  aria-label={gt`Run in terminal`}
                 />
               }
             >

@@ -1,4 +1,4 @@
-import { Branch, T } from "gt-react";
+import { Select, T } from "gt-react";
 
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 
@@ -35,9 +35,9 @@ function PluginOriginalPullRequestActivityUnavailableState({
       <p className="text-sm font-medium text-foreground">
         <T>
           Could not load{" "}
-          <Branch branch={term} mr="merge request" cr="change request">
+          <Select value={term} mr="merge request" cr="change request">
             pull request
-          </Branch>{" "}
+          </Select>{" "}
           activity
         </T>
       </p>

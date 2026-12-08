@@ -32,7 +32,7 @@ function PluginOriginalPullRequestStackHeader({
             render={<span role="status" className="text-xs font-normal" />}
             label={notice}
           >
-            {stale ? gt("May be stale") : gt("Refreshing…")}
+            {stale ? gt`May be stale` : gt`Refreshing…`}
           </SharedTooltipTrigger>
         ) : null}
       </div>

@@ -8,7 +8,7 @@ import { AppActivityIndicator } from "./AppActivityIndicator";
 import { useLocalAttachmentPreview } from "../../lib/localAttachmentPreview";
 import { usePreviewPresentation, videoPreviewKey } from "../../lib/previewPresentation";
 import { useMediaActions } from "../../state/mediaActions";
-import { type MediaActionsSource } from "../../lib/mediaActionsSource";
+import { type AttachPreviewFile, type MediaActionsSource } from "../../lib/mediaActionsSource";
 import {
   mediaVideoPreviewUri,
   mediaVideoThumbnailKey,
@@ -70,7 +70,7 @@ function useMediaPlayback(source: MediaVideoPreviewSource): PlaybackState {
       (connection._tag === "None" || asset._tag === "Failure"),
     unavailableDetail:
       asset._tag === "Failure" && asset.reason === "missing-file-access"
-        ? gt("This connection cannot read host files. Pair again with a new link to view it.")
+        ? gt`This connection cannot read host files. Pair again with a new link to view it.`
         : undefined,
     error: null,
     actionsSource: source.actionsSource,
@@ -84,7 +84,7 @@ function useLocalPlayback(source: LocalVideoPreviewSource): PlaybackState {
   const preview = useLocalAttachmentPreview(attachment);
   const { uri } = preview;
   const error = preview.error
-    ? errorDisplayMessage(preview.error, messages) || gt("Could not load this video.")
+    ? errorDisplayMessage(preview.error, messages) || gt`Could not load this video.`
     : null;
   const mimeType = videoMimeType(attachment) ?? attachment.mimeType;
   return {
@@ -98,6 +98,7 @@ function useLocalPlayback(source: LocalVideoPreviewSource): PlaybackState {
 function BuiltinMediaPreviewModal(props: {
   readonly source: MediaVideoPreviewSource;
   readonly onRequestClose: () => void;
+  readonly onAttachFile?: AttachPreviewFile | undefined;
 }) {
   return (
     <OpenVideoPreviewModal
@@ -105,6 +106,7 @@ function BuiltinMediaPreviewModal(props: {
       thumbnailKey={mediaVideoThumbnailKey(props.source)}
       playback={useMediaPlayback(props.source)}
       onRequestClose={props.onRequestClose}
+      onAttachFile={props.onAttachFile}
     />
   );
 }
@@ -128,11 +130,15 @@ function BuiltinOpenVideoPreviewModal(props: {
   readonly thumbnailKey: string;
   readonly playback: PlaybackState;
   readonly onRequestClose: () => void;
+  readonly onAttachFile?: AttachPreviewFile | undefined;
 }) {
   const gt = useGT();
   const { playback } = props;
   const insets = useSafeAreaInsets();
-  const mediaActions = useMediaActions(playback.actionsSource, props.onRequestClose);
+  const mediaActions = useMediaActions(playback.actionsSource, props.onRequestClose, {
+    onAttachFile: props.onAttachFile,
+  });
+  const saveToLibrary = mediaActions.actions.find(({ id }) => id === "save-to-library");
 
   return (
     <Modal
@@ -150,7 +156,7 @@ function BuiltinOpenVideoPreviewModal(props: {
         <MediaPreviewHeader
           title={props.name}
           media={mediaActions}
-          closeAccessibilityLabel={gt("Close video")}
+          closeAccessibilityLabel={gt`Close video`}
           onClose={props.onRequestClose}
         />
         {playback.uri === null && !playback.unavailable ? (
@@ -178,17 +184,29 @@ function BuiltinOpenVideoPreviewModal(props: {
             {playback.error}
           </AppText>
         ) : null}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={gt("Save or share video")}
-          disabled={playback.uri === null || mediaActions.sharing}
-          onPress={mediaActions.share}
-          className="mx-4 my-3 min-h-12 items-center justify-center rounded-xl bg-white/15 px-4"
-        >
-          <AppText className="font-t3-medium text-base text-white">
-            {mediaActions.sharing ? gt("Opening share sheet...") : gt("Save or share video")}
-          </AppText>
-        </Pressable>
+        {saveToLibrary ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={saveToLibrary.title}
+            disabled={playback.uri === null || saveToLibrary.disabled}
+            onPress={saveToLibrary.run}
+            className="mx-4 my-3 min-h-12 items-center justify-center rounded-xl bg-white/15 px-4"
+          >
+            <AppText className="font-t3-medium text-base text-white">{saveToLibrary.title}</AppText>
+          </Pressable>
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={gt`Save or share video`}
+            disabled={playback.uri === null || mediaActions.sharing}
+            onPress={mediaActions.share}
+            className="mx-4 my-3 min-h-12 items-center justify-center rounded-xl bg-white/15 px-4"
+          >
+            <AppText className="font-t3-medium text-base text-white">
+              {mediaActions.sharing ? gt`Opening share sheet...` : gt`Save or share video`}
+            </AppText>
+          </Pressable>
+        )}
       </View>
     </Modal>
   );
@@ -197,6 +215,7 @@ function BuiltinOpenVideoPreviewModal(props: {
 function BuiltinVideoPreviewModal(props: {
   readonly source: VideoPreviewSource | null;
   readonly onRequestClose: () => void;
+  readonly onAttachFile?: AttachPreviewFile | undefined;
 }) {
   usePreviewPresentation(
     props.source === null ? null : videoPreviewKey(props.source),
@@ -215,6 +234,7 @@ function BuiltinVideoPreviewModal(props: {
       key={videoPreviewKey(source)}
       source={source}
       onRequestClose={props.onRequestClose}
+      onAttachFile={props.onAttachFile}
     />
   );
 }

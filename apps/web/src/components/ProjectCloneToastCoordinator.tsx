@@ -23,6 +23,7 @@ import { useEnvironments } from "../state/environments";
 import {
   isProjectCloneToastSilenced,
   silenceProjectCloneToasts,
+  unsilenceProjectCloneToasts,
   useEnvironmentProjectClones,
   useProjectCloneToastHolds,
 } from "../state/projectClones";
@@ -166,7 +167,7 @@ function PluginOriginalEnvironmentCloneToasts({ environmentId }: { environmentId
       if (clone.phase === "running") {
         const options = stackedThreadToast({
           type: "loading",
-          title: m(msg("Cloning {name}", { name })),
+          title: m(msg`Cloning ${{ name }}`),
           description: projectCloneProgressSummary(clone, m),
           timeout: 0,
           actionProps: {
@@ -186,7 +187,7 @@ function PluginOriginalEnvironmentCloneToasts({ environmentId }: { environmentId
       if (clone.phase === "done") {
         const options = stackedThreadToast({
           type: "success",
-          title: m(msg("Cloned {name}", { name })),
+          title: m(msg`Cloned ${{ name }}`),
           description: clone.destinationPath,
           timeout: 8_000,
           actionProps: {
@@ -206,8 +207,8 @@ function PluginOriginalEnvironmentCloneToasts({ environmentId }: { environmentId
       const options = stackedThreadToast({
         type: cancelled ? "info" : "error",
         title: cancelled
-          ? m(msg("Cancelled cloning {name}", { name }))
-          : m(msg("Failed to clone {name}", { name })),
+          ? m(msg`Cancelled cloning ${{ name }}`)
+          : m(msg`Failed to clone ${{ name }}`),
         description: cancelled
           ? clone.destinationPath
           : (clone.error ?? m(msg("The clone failed."))),
@@ -215,6 +216,7 @@ function PluginOriginalEnvironmentCloneToasts({ environmentId }: { environmentId
         actionProps: {
           children: m(msg("Retry")),
           onClick: () => {
+            unsilenceProjectCloneToasts(ref);
             void runCloneAction(m(msg("Failed to retry clone")), () =>
               retryClone({ environmentId, input: { projectId: clone.projectId } }),
             );

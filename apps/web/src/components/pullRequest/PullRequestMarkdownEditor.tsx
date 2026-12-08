@@ -36,6 +36,7 @@ function PluginOriginalPullRequestMarkdownEditor({
   className,
   onSave,
   onCancel,
+  onDraftChange,
 }: {
   readonly value: string;
   readonly cwd: string;
@@ -49,6 +50,7 @@ function PluginOriginalPullRequestMarkdownEditor({
   readonly className?: string | undefined;
   readonly onSave: (next: string) => void;
   readonly onCancel: () => void;
+  readonly onDraftChange?: (next: string) => void;
 }) {
   const gt = useGT();
   const canWriteSourceControl = useEnvironmentScope(environmentId, AuthSourceControlWriteScope);
@@ -90,7 +92,7 @@ function PluginOriginalPullRequestMarkdownEditor({
       }}
     >
       <ToggleGroup
-        aria-label={gt("Markdown editor mode")}
+        aria-label={gt`Markdown editor mode`}
         variant="segmented"
         value={[preview ? "preview" : "write"]}
         disabled={saving}
@@ -130,7 +132,10 @@ function PluginOriginalPullRequestMarkdownEditor({
           rows={6}
           placeholder={placeholder}
           aria-label={label}
-          onValueChange={setDraft}
+          onValueChange={(next) => {
+            setDraft(next);
+            onDraftChange?.(next);
+          }}
         />
       )}
       <div className="flex justify-end gap-2">
@@ -151,7 +156,7 @@ function PluginOriginalPullRequestMarkdownEditor({
             onSave(draft);
           }}
         >
-          {saving ? gt("Saving...") : gt("Save")}
+          {saving ? gt`Saving...` : gt`Save`}
         </Button>
       </div>
     </div>

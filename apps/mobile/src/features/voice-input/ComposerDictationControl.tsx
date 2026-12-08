@@ -1,7 +1,16 @@
 import type { VoiceInputPhase, VoiceInputState } from "@t3tools/client-runtime/voice-input";
 import { useGT } from "gt-react-native";
-import { memo, useState, type ReactNode } from "react";
-import { Linking, Pressable, Text as SystemText, View, type LayoutChangeEvent } from "react-native";
+import { memo, useEffect, useEffectEvent, useRef, useState, type ReactNode, type Ref } from "react";
+import {
+  AccessibilityInfo,
+  Linking,
+  Platform,
+  Pressable,
+  Text as SystemText,
+  View,
+  type LayoutChangeEvent,
+  type ViewInstance,
+} from "react-native";
 import Animated, {
   Easing,
   ReduceMotion,
@@ -10,8 +19,10 @@ import Animated, {
   useReducedMotion,
   withTiming,
   type EntryExitAnimationFunction,
+  type LayoutAnimation,
   type SharedValue,
 } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { AppText as Text } from "../../components/ui/AppText";
@@ -21,46 +32,6 @@ import { cn } from "../../lib/cn";
 import type { VoiceComposerPresentation } from "./voiceInputPresentation";
 import { VOICE_WAVEFORM_SAMPLE_COUNT } from "./voiceInputMetering";
 import { defineNativePluginFeature } from "../../plugins/features";
-
-const VoiceActionButton = defineNativePluginFeature(
-  "native.features.voice-input.composer-dictation-control.voice-action-button",
-  BuiltinVoiceActionButton,
-);
-
-export const ComposerDictationDraftContent = defineNativePluginFeature(
-  "native.features.voice-input.composer-dictation-control.composer-dictation-draft-content",
-  BuiltinComposerDictationDraftContent,
-);
-
-export const ComposerDictationToolbar = defineNativePluginFeature(
-  "native.features.voice-input.composer-dictation-control.composer-dictation-toolbar",
-  BuiltinComposerDictationToolbar,
-);
-
-export const DictationElapsedTime = defineNativePluginFeature(
-  "native.features.voice-input.composer-dictation-control.dictation-elapsed-time",
-  BuiltinDictationElapsedTime,
-);
-
-export const ComposerDictationStatus = defineNativePluginFeature(
-  "native.features.voice-input.composer-dictation-control.composer-dictation-status",
-  BuiltinComposerDictationStatus,
-);
-
-export const ComposerDictationCancelAction = defineNativePluginFeature(
-  "native.features.voice-input.composer-dictation-control.composer-dictation-cancel-action",
-  BuiltinComposerDictationCancelAction,
-);
-
-export const ComposerDictationPrimaryAction = defineNativePluginFeature(
-  "native.features.voice-input.composer-dictation-control.composer-dictation-primary-action",
-  BuiltinComposerDictationPrimaryAction,
-);
-
-export const ComposerDictationStartAction = defineNativePluginFeature(
-  "native.features.voice-input.composer-dictation-control.composer-dictation-start-action",
-  BuiltinComposerDictationStartAction,
-);
 
 const DICTATION_TIMING = {
   duration: 220,
@@ -75,7 +46,7 @@ const TOOLBAR_FLIP_TIMING = {
 const TOOLBAR_HALF_HEIGHT = 22;
 const TOOLBAR_PERSPECTIVE = 600;
 
-function toolbarFlip(fromDegrees: number, toDegrees: number): EntryExitAnimationFunction {
+function toolbarFlip(fromDegrees: number, toDegrees: number): () => LayoutAnimation {
   return () => {
     "worklet";
     const fromRadians = (fromDegrees * Math.PI) / 180;
@@ -112,6 +83,24 @@ function toolbarFlip(fromDegrees: number, toDegrees: number): EntryExitAnimation
   };
 }
 
+function settled(
+  animation: () => LayoutAnimation,
+  onFinished: (() => void) | undefined,
+): EntryExitAnimationFunction {
+  if (!onFinished) return animation;
+  return () => {
+    "worklet";
+    return {
+      ...animation(),
+      // A layout change, such as an error row appearing, can cut the flip short; report it anyway.
+      callback: () => {
+        "worklet";
+        scheduleOnRN(onFinished);
+      },
+    };
+  };
+}
+
 const DRAFT_TOOLBAR_ENTERING = toolbarFlip(90, 0);
 const DRAFT_TOOLBAR_EXITING = toolbarFlip(0, 90);
 const DICTATION_TOOLBAR_ENTERING = toolbarFlip(-90, 0);
@@ -124,6 +113,30 @@ const WAVEFORM_TIMING = {
   easing: Easing.out(Easing.quad),
   reduceMotion: ReduceMotion.System,
 } as const;
+
+function focusForScreenReader(view: ViewInstance | null) {
+  if (!view) return;
+  // TalkBack ignores a focus event while it has focus elsewhere; it always follows a hover.
+  AccessibilityInfo.sendAccessibilityEvent(
+    view,
+    Platform.OS === "android" ? "viewHoverEnter" : "focus",
+  );
+}
+
+/**
+ * Hiding the draft row and swapping in the dictation toolbar drops screen reader focus, and TalkBack
+ * then moves it to the header. Hand it to the control that replaced the one the user activated.
+ */
+export function useDictationAccessibilityFocus() {
+  const startRef = useRef<ViewInstance>(null);
+  const finishRef = useRef<ViewInstance>(null);
+  return {
+    startRef,
+    finishRef,
+    focusStart: () => focusForScreenReader(startRef.current),
+    focusFinish: () => focusForScreenReader(finishRef.current),
+  };
+}
 
 function BuiltinComposerDictationDraftContent(props: {
   readonly children: ReactNode;
@@ -158,16 +171,44 @@ function BuiltinComposerDictationDraftContent(props: {
     </Animated.View>
   );
 }
+export const ComposerDictationDraftContent = defineNativePluginFeature(
+  "native.features.voice-input.composer-dictation-control.composer-dictation-draft-content",
+  BuiltinComposerDictationDraftContent,
+);
 
 function BuiltinComposerDictationToolbar(props: {
   readonly children: ReactNode;
   readonly showsDictation: boolean;
   readonly visible?: boolean;
+  /** Called once the toolbar has flipped in, when its controls can take screen reader focus. */
+  readonly onShown?: () => void;
+  /** Called once the toolbar has flipped out and the draft row is back. */
+  readonly onHidden?: () => void;
 }) {
   // Android can drop the reduced-motion flip's final frame, leaving the toolbar invisible.
   const reducedMotion = useReducedMotion();
-  const entering = props.showsDictation ? DICTATION_TOOLBAR_ENTERING : DRAFT_TOOLBAR_ENTERING;
-  const exiting = props.showsDictation ? DICTATION_TOOLBAR_EXITING : DRAFT_TOOLBAR_EXITING;
+  const entering = settled(
+    props.showsDictation ? DICTATION_TOOLBAR_ENTERING : DRAFT_TOOLBAR_ENTERING,
+    props.onShown,
+  );
+  const exiting = settled(
+    props.showsDictation ? DICTATION_TOOLBAR_EXITING : DRAFT_TOOLBAR_EXITING,
+    props.onHidden,
+  );
+  const shown = props.visible !== false;
+  const reportShown = useEffectEvent(() => props.onShown?.());
+  const reportHidden = useEffectEvent(() => props.onHidden?.());
+  // Without the flip, report when it would have ended: sooner, TalkBack hasn't yet seen the
+  // swapped controls. Callers that mount the toolbar only while dictating hide it by unmounting.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- screen reader focus follows the toolbar's native visibility
+  useEffect(() => {
+    if (!reducedMotion || !shown) return;
+    const shownTimeout = setTimeout(reportShown, TOOLBAR_FLIP_TIMING.duration);
+    return () => {
+      clearTimeout(shownTimeout);
+      setTimeout(reportHidden, TOOLBAR_FLIP_TIMING.duration);
+    };
+  }, [reducedMotion, shown]);
 
   return (
     <View className="relative h-[44px] overflow-hidden">
@@ -185,6 +226,10 @@ function BuiltinComposerDictationToolbar(props: {
     </View>
   );
 }
+export const ComposerDictationToolbar = defineNativePluginFeature(
+  "native.features.voice-input.composer-dictation-control.composer-dictation-toolbar",
+  BuiltinComposerDictationToolbar,
+);
 
 const WaveformBar = defineNativePluginFeature(
   "native.features.voice-input.composer-dictation-control.waveform-bar",
@@ -247,7 +292,7 @@ export const CompactVoiceWaveform = defineNativePluginFeature(
   }),
 );
 
-const VoiceWaveform = defineNativePluginFeature(
+export const VoiceWaveform = defineNativePluginFeature(
   "native.features.voice-input.composer-dictation-control.voice-waveform",
   memo(function VoiceWaveform(props: { readonly audioLevels: SharedValue<ReadonlyArray<number>> }) {
     const [barCount, setBarCount] = useState(0);
@@ -298,8 +343,16 @@ function BuiltinDictationElapsedTime(props: {
     </SystemText>
   );
 }
+export const DictationElapsedTime = defineNativePluginFeature(
+  "native.features.voice-input.composer-dictation-control.dictation-elapsed-time",
+  BuiltinDictationElapsedTime,
+);
 
-function BuiltinVoiceActionButton(props: {
+function BuiltinVoiceActionButton({
+  ref,
+  ...props
+}: {
+  readonly ref?: Ref<ViewInstance>;
   readonly size?: "regular" | "large";
   readonly accessibilityLabel: string;
   readonly disabled?: boolean;
@@ -322,12 +375,17 @@ function BuiltinVoiceActionButton(props: {
 
   return (
     <Pressable
+      ref={ref}
       accessibilityLabel={props.accessibilityLabel}
       accessibilityRole="button"
-      accessibilityState={{ busy: props.loading, disabled: props.disabled }}
-      className="size-[44px] shrink-0 items-center justify-center active:opacity-70"
-      disabled={props.disabled}
-      onPress={props.onPress}
+      accessibilityState={{ busy: props.loading, disabled: props.disabled && !loading }}
+      className={cn(
+        "size-[44px] shrink-0 items-center justify-center",
+        !props.disabled && "active:opacity-70",
+      )}
+      // A busy control stays enabled for screen readers so focus can rest on it; presses still no-op.
+      disabled={props.disabled && !loading}
+      onPress={props.disabled ? undefined : props.onPress}
       style={{
         opacity: props.disabled && !props.loading ? 0.4 : 1,
         // Matches ComposerActionButton so the circle stays concentric with the large composer corner.
@@ -367,6 +425,10 @@ function BuiltinVoiceActionButton(props: {
     </Pressable>
   );
 }
+const VoiceActionButton = defineNativePluginFeature(
+  "native.features.voice-input.composer-dictation-control.voice-action-button",
+  BuiltinVoiceActionButton,
+);
 
 export function ComposerDictationError(props: {
   readonly error: string | null;
@@ -380,7 +442,7 @@ export function ComposerDictationError(props: {
         {props.error}
       </Text>
       <Pressable
-        accessibilityLabel={gt("Dismiss voice input error")}
+        accessibilityLabel={gt`Dismiss voice input error`}
         accessibilityRole="button"
         className="size-7 items-center justify-center active:opacity-70"
         hitSlop={8}
@@ -436,6 +498,10 @@ function BuiltinComposerDictationStatus(props: {
     </View>
   );
 }
+export const ComposerDictationStatus = defineNativePluginFeature(
+  "native.features.voice-input.composer-dictation-control.composer-dictation-status",
+  BuiltinComposerDictationStatus,
+);
 
 function BuiltinComposerDictationCancelAction(props: {
   readonly size?: "regular" | "large";
@@ -447,14 +513,22 @@ function BuiltinComposerDictationCancelAction(props: {
   return (
     <VoiceActionButton
       size={props.size}
-      accessibilityLabel={gt("Cancel dictation")}
+      accessibilityLabel={gt`Cancel dictation`}
       icon="xmark"
       onPress={props.onCancel}
     />
   );
 }
+export const ComposerDictationCancelAction = defineNativePluginFeature(
+  "native.features.voice-input.composer-dictation-control.composer-dictation-cancel-action",
+  BuiltinComposerDictationCancelAction,
+);
 
-function BuiltinComposerDictationPrimaryAction(props: {
+function BuiltinComposerDictationPrimaryAction({
+  ref,
+  ...props
+}: {
+  readonly ref?: Ref<ViewInstance>;
   readonly size?: "regular" | "large";
   readonly state: VoiceInputState;
   readonly presentation: VoiceComposerPresentation;
@@ -468,11 +542,12 @@ function BuiltinComposerDictationPrimaryAction(props: {
   if (props.presentation.trailingAction === "confirm") {
     return (
       <VoiceActionButton
+        ref={ref}
         size={props.size}
         accessibilityLabel={
           props.presentation.confirmationEnabled
-            ? gt("Finish dictation")
-            : (props.presentation.statusLabel ?? gt("Preparing voice input"))
+            ? gt`Finish dictation`
+            : (props.presentation.statusLabel ?? gt`Preparing voice input`)
         }
         disabled={!props.presentation.confirmationEnabled}
         icon="checkmark"
@@ -483,10 +558,18 @@ function BuiltinComposerDictationPrimaryAction(props: {
     );
   }
 
-  return <ComposerDictationStartAction {...props} />;
+  return <ComposerDictationStartAction ref={ref} {...props} />;
 }
+export const ComposerDictationPrimaryAction = defineNativePluginFeature(
+  "native.features.voice-input.composer-dictation-control.composer-dictation-primary-action",
+  BuiltinComposerDictationPrimaryAction,
+);
 
-function BuiltinComposerDictationStartAction(props: {
+function BuiltinComposerDictationStartAction({
+  ref,
+  ...props
+}: {
+  readonly ref?: Ref<ViewInstance>;
   readonly size?: "regular" | "large";
   readonly state: VoiceInputState;
   readonly isAvailable: boolean;
@@ -499,8 +582,9 @@ function BuiltinComposerDictationStartAction(props: {
   const openSettings = props.state.phase === "error" && props.state.errorAction === "settings";
   return (
     <VoiceActionButton
+      ref={ref}
       size={props.size}
-      accessibilityLabel={openSettings ? gt("Open microphone settings") : gt("Start dictation")}
+      accessibilityLabel={openSettings ? gt`Open microphone settings` : gt`Start dictation`}
       disabled={props.disabled}
       icon="mic"
       onPress={
@@ -514,3 +598,7 @@ function BuiltinComposerDictationStartAction(props: {
     />
   );
 }
+export const ComposerDictationStartAction = defineNativePluginFeature(
+  "native.features.voice-input.composer-dictation-control.composer-dictation-start-action",
+  BuiltinComposerDictationStartAction,
+);

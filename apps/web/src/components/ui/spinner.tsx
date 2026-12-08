@@ -36,7 +36,7 @@ function PluginOriginalSpinner({
   const gt = useGT();
   return (
     <LoaderCircleIcon
-      aria-label={gt("Loading")}
+      aria-label={gt`Loading`}
       ref={observeVisibleAnimation}
       className={cn(spinnerVariants({ size, tone }), className)}
       role="status"

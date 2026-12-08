@@ -33,23 +33,6 @@ import {
 } from "../components/settings/settingsSearch";
 import { definePluginComponent } from "~/plugins/features";
 
-const RestoreDeviceDefaultsButton = definePluginComponent(
-  "component:routes/_chat.settings/RestoreDeviceDefaultsButton",
-  PluginOriginalRestoreDeviceDefaultsButton,
-);
-const SettingsScopeBoundary = definePluginComponent(
-  "component:routes/_chat.settings/SettingsScopeBoundary",
-  PluginOriginalSettingsScopeBoundary,
-);
-const SettingsContentLayout = definePluginComponent(
-  "component:routes/_chat.settings/SettingsContentLayout",
-  PluginOriginalSettingsContentLayout,
-);
-const SettingsRouteLayout = definePluginComponent(
-  "component:routes/_chat.settings/SettingsRouteLayout",
-  PluginOriginalSettingsRouteLayout,
-);
-
 function PluginOriginalRestoreDeviceDefaultsButton({ onRestored }: { onRestored: () => void }) {
   const { changedSettingLabels, restoreDefaults } = useSettingsRestore(onRestored);
   return (
@@ -66,6 +49,10 @@ function PluginOriginalRestoreDeviceDefaultsButton({ onRestored }: { onRestored:
     </Button>
   );
 }
+const RestoreDeviceDefaultsButton = definePluginComponent(
+  "component:routes/_chat.settings/RestoreDeviceDefaultsButton",
+  PluginOriginalRestoreDeviceDefaultsButton,
+);
 
 function PluginOriginalSettingsScopeBoundary({
   pathname,
@@ -118,13 +105,8 @@ function PluginOriginalSettingsScopeBoundary({
         eligibleEnvironmentIds={targetAvailability.eligibleEnvironmentIds}
       >
         {targetAvailability.eligibleEnvironmentIds.length > 0
-          ? gt("{title} requires a supporting environment. Choose one to continue.", {
-              title: m(searchTarget.title),
-            })
-          : gt(
-              "{title} requires a supporting environment. Connect or update an environment to continue.",
-              { title: m(searchTarget.title) },
-            )}
+          ? gt`${{ title: m(searchTarget.title) }} requires a supporting environment. Choose one to continue.`
+          : gt`${{ title: m(searchTarget.title) }} requires a supporting environment. Connect or update an environment to continue.`}
       </SettingsScopeNotice>
     );
   }
@@ -141,14 +123,16 @@ function PluginOriginalSettingsScopeBoundary({
         : "all";
     return (
       <SettingsScopeNotice target={target} targetId={hash}>
-        {gt(
-          "{title} is not available for the selected target. Choose its owning scope to continue.",
-          { title: m(searchTarget.title) },
-        )}
+        {gt`${{ title: m(searchTarget.title) }} is not available for the selected target. Choose its owning scope to continue.`}
       </SettingsScopeNotice>
     );
   }
-  if (SETTINGS_DEVICE_ONLY_PATHS.has(pathname) || pathname === "/settings/projects") {
+  // Scheduled tasks shows disconnected machines itself and must keep an open editor's draft.
+  if (
+    SETTINGS_DEVICE_ONLY_PATHS.has(pathname) ||
+    pathname === "/settings/projects" ||
+    pathname === "/settings/scheduled-tasks"
+  ) {
     return children;
   }
   if (scope.kind === "unavailable")
@@ -170,21 +154,27 @@ function PluginOriginalSettingsScopeBoundary({
   }
   return children;
 }
+const SettingsScopeBoundary = definePluginComponent(
+  "component:routes/_chat.settings/SettingsScopeBoundary",
+  PluginOriginalSettingsScopeBoundary,
+);
 
 export function BuiltinSettingsContentLayout() {
   const gt = useGT();
-  const contentArea = workspaceAreaProps("settings", 1, gt("Settings content"));
+  const contentArea = workspaceAreaProps("settings", 1, gt`Settings content`);
   const navPathname = useLocation({ select: (location) => location.pathname });
   const pathname = useRenderedSettingsPathname();
   const { search, environment } = useSettingsScope();
   const contentScopeKey =
-    pathname === "/settings/diagnostics" || pathname === "/settings/providers"
+    pathname === "/settings/diagnostics" ||
+    pathname === "/settings/providers" ||
+    pathname === "/settings/tools"
       ? environment?.environmentId
       : JSON.stringify(search);
   const [restoreSignal, setRestoreSignal] = useState(0);
 
   return (
-    <AppRouteModal label={gt("Settings")}>
+    <AppRouteModal label={gt`Settings`}>
       <div className="relative flex min-h-0 flex-1">
         <SettingsSidebarNav pathname={navPathname} />
         <div {...contentArea} className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -220,6 +210,10 @@ function PluginOriginalSettingsContentLayout() {
     </EnvironmentPluginHost>
   );
 }
+const SettingsContentLayout = definePluginComponent(
+  "component:routes/_chat.settings/SettingsContentLayout",
+  PluginOriginalSettingsContentLayout,
+);
 
 function PluginOriginalSettingsRouteLayout() {
   const rawSearch = Route.useSearch();
@@ -232,7 +226,8 @@ function PluginOriginalSettingsRouteLayout() {
       singleEnvironment={
         pathname === "/settings/providers" ||
         pathname === "/settings/secrets" ||
-        pathname === "/settings/plugins"
+        pathname === "/settings/plugins" ||
+        pathname === "/settings/tools"
       }
       deviceOnly={SETTINGS_DEVICE_ONLY_PATHS.has(pathname)}
       onChange={(next) => {
@@ -255,6 +250,10 @@ function PluginOriginalSettingsRouteLayout() {
     </SettingsScopeProvider>
   );
 }
+const SettingsRouteLayout = definePluginComponent(
+  "component:routes/_chat.settings/SettingsRouteLayout",
+  PluginOriginalSettingsRouteLayout,
+);
 
 export const Route = createFileRoute("/_chat/settings")({
   validateSearch: validateSettingsRouteSearch,

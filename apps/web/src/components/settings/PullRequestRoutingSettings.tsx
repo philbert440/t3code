@@ -5,7 +5,7 @@ import {
   pullRequestRoutingPermissionFor,
   type PullRequestRoutingPermission,
 } from "@t3tools/client-runtime/connection";
-import { msg, T, useGT, useMessages } from "gt-react";
+import { msg, T, useGT, useMessages, type Msg } from "gt-react";
 import { useState } from "react";
 
 import { environmentCatalog } from "~/connection/catalog";
@@ -24,15 +24,15 @@ export const PullRequestRoutingSettings = definePluginComponent(
   PluginOriginalPullRequestRoutingSettings,
 );
 
-const options: ReadonlyArray<{ value: PullRequestRoutingPermission; label: string }> = [
-  { value: "off", label: msg("Off", { $context: "pull request routing permission" }) },
+const options: ReadonlyArray<{ value: PullRequestRoutingPermission; label: string | Msg }> = [
+  { value: "off", label: msg({ context: "pull request routing permission" })`Off` },
   { value: "read", label: msg("Read PRs") },
   { value: "read-write", label: msg("Read and act") },
 ];
 
 const summaryLabels = {
-  "read-write": msg("{machines} read and act"),
-  read: msg("{machines} read PRs"),
+  "read-write": ({ machines }: { machines: string }) => msg`${{ machines }} read and act`,
+  read: ({ machines }: { machines: string }) => msg`${{ machines }} read PRs`,
 } as const;
 
 function summarizePullRequestRouting(
@@ -47,9 +47,11 @@ function summarizePullRequestRouting(
     return labels.length === 0
       ? []
       : [
-          resolve(summaryLabels[permission], {
-            machines: labels.map((entry) => entry.label).join(", "),
-          }),
+          resolve(
+            summaryLabels[permission]({
+              machines: labels.map((entry) => entry.label).join(", "),
+            }),
+          ),
         ];
   });
   return groups.length === 0 ? null : groups.join(" · ");
@@ -83,7 +85,7 @@ function PluginOriginalPullRequestRoutingSettings({
             permission: pullRequestRoutingPermissionFor(environment.entry, permissions),
           })),
           m,
-        ) ?? gt("Off", { $context: "pull request routing permission" })
+        ) ?? gt({ context: "pull request routing permission" })`Off`
       }
     >
       <p className="px-3 py-2.5 text-xs text-muted-foreground sm:px-4">
@@ -117,7 +119,7 @@ function PluginOriginalPullRequestRoutingSettings({
                   if (result._tag === "Failure")
                     toastManager.add({
                       type: "error",
-                      title: gt("Could not save pull request routing permission"),
+                      title: gt`Could not save pull request routing permission`,
                     });
                 },
               );
@@ -126,9 +128,7 @@ function PluginOriginalPullRequestRoutingSettings({
             <SelectTrigger
               size="xs"
               className="w-32"
-              aria-label={gt("{environment} pull request routing", {
-                environment: environment.label,
-              })}
+              aria-label={gt`${{ environment: environment.label }} pull request routing`}
             >
               <SelectValue />
             </SelectTrigger>

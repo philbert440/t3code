@@ -204,7 +204,7 @@ function BuiltinNewTaskDraftRouteScreen({ route }: StaticScreenProps<NewTaskDraf
   return (
     <>
       {preparingBranch ? (
-        <ThreadScreenFallback header={<AppBar title={gt("New thread")} onBack={goBack} />}>
+        <ThreadScreenFallback header={<AppBar title={gt`New thread`} onBack={goBack} />}>
           <View className="flex-1 items-center justify-center bg-screen">
             <Text className="text-foreground">
               <T>Switching branch...</T>

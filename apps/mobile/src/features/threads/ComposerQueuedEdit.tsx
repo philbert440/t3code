@@ -22,9 +22,9 @@ function BuiltinComposerQueuedEditBanner(props: {
         <T>Editing queued message</T>
       </Text>
       <Button
-        label={gt("Cancel")}
+        label={gt`Cancel`}
         tone="text"
-        accessibilityLabel={gt("Cancel editing queued message")}
+        accessibilityLabel={gt`Cancel editing queued message`}
         disabled={props.saving}
         onPress={props.onCancel}
       />
@@ -102,7 +102,7 @@ function BuiltinQueuedEditAttachmentChip(props: {
       </Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={gt("Remove {name}", { name: attachment.name })}
+        accessibilityLabel={gt`Remove ${{ name: attachment.name }}`}
         disabled={props.disabled}
         hitSlop={8}
         onPress={() => props.onRemove(attachment.id)}

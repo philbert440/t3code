@@ -7,20 +7,12 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react
 import { getRenderedAppearance, subscribeRenderedAppearance } from "../hooks/useTheme";
 import { resolveDiffThemeName } from "../lib/diffRendering";
 import { PREFERRED_HIGHLIGHTER } from "../lib/syntaxHighlighting";
+import { subscribeToThemeSyntax } from "../themePalette";
 import { definePluginComponent } from "~/plugins/features";
-
-const DiffWorkerReady = definePluginComponent(
-  "component:components/DiffWorkerPoolProvider/DiffWorkerReady",
-  PluginOriginalDiffWorkerReady,
-);
-export const DiffWorkerPoolProvider = definePluginComponent(
-  "component:components/DiffWorkerPoolProvider/DiffWorkerPoolProvider",
-  PluginOriginalDiffWorkerPoolProvider,
-);
 
 export class DiffWorkerError extends Schema.TaggedError<DiffWorkerError>()("DiffWorkerError", {
   operation: Schema.Literals(["create-worker", "get-render-options", "set-render-options"]),
-  themeName: Schema.Literals(["pierre-dark", "t3-light"]),
+  themeName: Schema.String,
   cause: Schema.Defect(),
 }) {
   override get message(): string {
@@ -81,9 +73,14 @@ function createDiffWorkerPool(poolSize: number) {
       useTokenTransformer: true,
     },
   );
+  const unsubscribeAppearance = subscribeRenderedAppearance(() => applyDiffWorkerTheme(pool));
+  const unsubscribeSyntax = subscribeToThemeSyntax(() => applyDiffWorkerTheme(pool));
   return {
     pool,
-    unsubscribeTheme: subscribeRenderedAppearance(() => applyDiffWorkerTheme(pool)),
+    unsubscribeTheme: () => {
+      unsubscribeAppearance();
+      unsubscribeSyntax();
+    },
     consumers: 0,
     idleTimer: undefined,
   };
@@ -111,6 +108,10 @@ function PluginOriginalDiffWorkerReady({ children }: { children?: ReactNode }) {
     </div>
   );
 }
+const DiffWorkerReady = definePluginComponent(
+  "component:components/DiffWorkerPoolProvider/DiffWorkerReady",
+  PluginOriginalDiffWorkerReady,
+);
 
 export function useDiffWorkerPoolReady(workerPool: WorkerPoolManager | undefined) {
   const [readyPool, setReadyPool] = useState<WorkerPoolManager>();
@@ -170,3 +171,7 @@ function PluginOriginalDiffWorkerPoolProvider({ children }: { children?: ReactNo
     </WorkerPoolContext>
   );
 }
+export const DiffWorkerPoolProvider = definePluginComponent(
+  "component:components/DiffWorkerPoolProvider/DiffWorkerPoolProvider",
+  PluginOriginalDiffWorkerPoolProvider,
+);

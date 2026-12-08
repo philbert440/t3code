@@ -1,4 +1,3 @@
-import { definePluginComponent } from "~/plugins/features";
 import { useGT } from "gt-react";
 import { InfoIcon } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -7,6 +6,7 @@ import { Button } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { ComposerBanner, type ComposerBannerVariant } from "./ComposerBanner";
 import { observeResize } from "~/lib/observeResize";
+import { definePluginComponent } from "~/plugins/features";
 
 /**
  * Where a notice sits in the stack. The machine comes first, then what needs you; the
@@ -60,6 +60,10 @@ function PluginOriginalComposerBannerStack({
     </ComposerBanner.Attachment>
   ));
 }
+export const ComposerBannerStack = definePluginComponent(
+  "component:components/chat/ComposerBannerStack/ComposerBannerStack",
+  PluginOriginalComposerBannerStack,
+);
 
 const SUBPIXEL_ROUNDING = 0.001;
 
@@ -153,7 +157,7 @@ function PluginOriginalNoticeText({
             <InfoIcon />
           </PopoverTrigger>
           <PopoverPopup
-            aria-label={gt("Notice details")}
+            aria-label={gt`Notice details`}
             tooltipStyle
             side="top"
             className="max-w-[min(30rem,calc(100vw-2rem))] whitespace-normal wrap-anywhere [--inline-button-text-align:start] [--inline-button-white-space:normal] [&_[data-slot=inline-button]]:max-w-full"
@@ -165,6 +169,10 @@ function PluginOriginalNoticeText({
     </span>
   );
 }
+export const NoticeText = definePluginComponent(
+  "component:components/chat/ComposerBannerStack/NoticeText",
+  PluginOriginalNoticeText,
+);
 
 function PluginOriginalNoticeCard({
   item,
@@ -190,8 +198,8 @@ function PluginOriginalNoticeCard({
           <NoticeText
             detailsLabel={
               typeof item.title === "string"
-                ? gt("Show full title: {title}", { title: item.title })
-                : gt("Show title details")
+                ? gt`Show full title: ${{ title: item.title }}`
+                : gt`Show title details`
             }
             className="min-w-0 truncate font-medium leading-7 sm:leading-6"
           >
@@ -201,8 +209,8 @@ function PluginOriginalNoticeCard({
             <NoticeText
               detailsLabel={
                 typeof item.title === "string"
-                  ? gt("Show details: {title}", { title: item.title })
-                  : gt("Show notice details")
+                  ? gt`Show details: ${{ title: item.title }}`
+                  : gt`Show notice details`
               }
               className="w-0 min-w-0 grow truncate text-muted-foreground @max-[400px]:sr-only"
             >
@@ -215,7 +223,7 @@ function PluginOriginalNoticeCard({
             {item.actions}
             {item.onDismiss ? (
               <ComposerBanner.Dismiss
-                aria-label={item.dismissLabel ?? gt("Dismiss warning")}
+                aria-label={item.dismissLabel ?? gt`Dismiss warning`}
                 onClick={item.onDismiss}
               />
             ) : null}
@@ -226,15 +234,6 @@ function PluginOriginalNoticeCard({
     </ComposerBanner.Root>
   );
 }
-
-export const ComposerBannerStack = definePluginComponent(
-  "component:components/chat/ComposerBannerStack/ComposerBannerStack",
-  PluginOriginalComposerBannerStack,
-);
-export const NoticeText = definePluginComponent(
-  "component:components/chat/ComposerBannerStack/NoticeText",
-  PluginOriginalNoticeText,
-);
 const NoticeCard = definePluginComponent(
   "component:components/chat/ComposerBannerStack/NoticeCard",
   PluginOriginalNoticeCard,

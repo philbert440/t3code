@@ -1,9 +1,9 @@
-import { defineNativePluginFeature } from "../../plugins/features";
-import type { RefObject } from "react";
+import { useState, type RefObject } from "react";
 import { Pressable, TextInput, type TextInputInstance, View } from "react-native";
 
 import { SymbolView } from "./AppSymbol";
 import { useAndroidControlSizing } from "./useAndroidControlSizing";
+import { defineNativePluginFeature } from "../../plugins/features";
 
 export interface SearchFieldProps {
   readonly autoFocus?: boolean;
@@ -13,6 +13,8 @@ export interface SearchFieldProps {
   readonly placeholder: string;
   readonly value: string;
   readonly onChangeText: (value: string) => void;
+  readonly onSubmit?: () => void;
+  readonly onClear?: () => void;
 }
 
 function BuiltinSearchField({
@@ -23,8 +25,25 @@ function BuiltinSearchField({
   placeholder,
   value,
   onChangeText,
+  onSubmit,
+  onClear,
 }: SearchFieldProps) {
   const { scale, mediumIconSize } = useAndroidControlSizing();
+  // The owner's query can reach this field several commits after a keystroke. Show the native
+  // text locally and skip `value`s this field sent itself, so a late one cannot rewrite the field.
+  const [field, setField] = useState({ text: value, value, sent: [] as string[] });
+  if (field.value !== value) {
+    const echo = field.sent.indexOf(value);
+    setField(
+      echo === -1
+        ? { text: value, value, sent: [] }
+        : { text: field.text, value, sent: field.sent.slice(echo + 1) },
+    );
+  }
+  const changeText = (text: string) => {
+    setField((current) => ({ ...current, text, sent: [...current.sent, text] }));
+    onChangeText(text);
+  };
   return (
     <View
       className="min-w-0 flex-1 flex-row items-center rounded-full border border-input-border bg-input"
@@ -53,16 +72,18 @@ function BuiltinSearchField({
         selectionHandleColorClassName="accent-focus"
         className="min-w-0 flex-1 font-sans text-base text-foreground"
         style={{ minHeight: Math.max(48, 42 * scale), paddingVertical: 7 * scale }}
-        value={value}
-        onChangeText={onChangeText}
+        value={field.text}
+        onChangeText={changeText}
+        onSubmitEditing={onSubmit}
       />
-      {value.length > 0 ? (
+      {field.text.length > 0 ? (
         <Pressable
           accessibilityLabel={clearAccessibilityLabel}
           accessibilityRole="button"
           hitSlop={10}
           onPress={() => {
-            onChangeText("");
+            onClear?.();
+            changeText("");
             inputRef.current?.focus();
           }}
         >
@@ -76,7 +97,6 @@ function BuiltinSearchField({
     </View>
   );
 }
-
 export const SearchField = defineNativePluginFeature(
   "native.components.ui.search-field",
   BuiltinSearchField,

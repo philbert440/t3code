@@ -2,13 +2,15 @@ import {
   getPromptControlledTraits,
   getTraitSelectChange,
 } from "@t3tools/client-runtime/model-traits";
-import { T, useGT, useLocale, useMessages } from "gt-react-native";
+import { T, useGT, useLocale, useMessages, plural, part } from "gt-react-native";
 import * as Dialog from "../../components/ui/Dialog";
 import { createV5StackNavigator as createNativeStackNavigator } from "../../native/createV5StackNavigator";
 import { useSheetStackOptions } from "../layout/nested-stacks";
 import { DEFAULT_SERVER_SETTINGS, ProviderInstanceId } from "@t3tools/contracts";
 import {
+  modelFavoriteChanges,
   modelPreferencesMigrationPatch,
+  resolveModelFavoriteSlug,
   resolveModelPreferences,
 } from "@t3tools/shared/serverSettings";
 import type {
@@ -111,6 +113,7 @@ import type { AppBarSearch } from "../../components/ui/AppBar";
 import { ModelRow, ChoiceRow } from "./ThreadSettingsRows";
 import {
   compatibleRuntimeModeForChoices,
+  runtimeModeChoicesForBoth,
   runtimeModeChoicesForSupportedModes,
   withManagedRuntimeModeLimits,
   withProviderRuntimeModeLimits,
@@ -119,6 +122,7 @@ import {
 } from "./thread-settings-options";
 import {
   canCommitPendingModel,
+  favoriteCatalogModels,
   modelFavoriteKey,
   pendingModelAfterPress,
   providerSectionIsCollapsed,
@@ -127,67 +131,6 @@ import {
 import { formatProviderUpdateRequiredNotice } from "@t3tools/client-runtime/providerUpdateRequiredModels";
 import type { MessageResolver } from "../../i18n/messages";
 import { defineNativePluginFeature } from "../../plugins/features";
-
-const ProviderHeader = defineNativePluginFeature(
-  "native.features.threads.thread-settings-sheet.provider-header",
-  BuiltinProviderHeader,
-);
-const DisclosureRow = defineNativePluginFeature(
-  "native.features.threads.thread-settings-sheet.disclosure-row",
-  BuiltinDisclosureRow,
-);
-const SwitchRow = defineNativePluginFeature(
-  "native.features.threads.thread-settings-sheet.switch-row",
-  BuiltinSwitchRow,
-);
-const ThreadSettingsSessionProvider = defineNativePluginFeature(
-  "native.features.threads.thread-settings-sheet.thread-settings-session-provider",
-  BuiltinThreadSettingsSessionProvider,
-);
-const ThreadSettingsModelListRow = defineNativePluginFeature(
-  "native.features.threads.thread-settings-sheet.thread-settings-model-list-row",
-  BuiltinThreadSettingsModelListRow,
-);
-const ThreadSettingsProviderListHeader = defineNativePluginFeature(
-  "native.features.threads.thread-settings-sheet.thread-settings-provider-list-header",
-  BuiltinThreadSettingsProviderListHeader,
-);
-const ThreadSettingsOptionsItem = defineNativePluginFeature(
-  "native.features.threads.thread-settings-sheet.thread-settings-options-item",
-  BuiltinThreadSettingsOptionsItem,
-);
-const ThreadSettingsMainContent = defineNativePluginFeature(
-  "native.features.threads.thread-settings-sheet.thread-settings-main-content",
-  BuiltinThreadSettingsMainContent,
-);
-const ThreadSettingsChoiceContent = defineNativePluginFeature(
-  "native.features.threads.thread-settings-sheet.thread-settings-choice-content",
-  BuiltinThreadSettingsChoiceContent,
-);
-const ThreadSettingsModelsScreen = defineNativePluginFeature(
-  "native.features.threads.thread-settings-sheet.thread-settings-models-screen",
-  BuiltinThreadSettingsModelsScreen,
-);
-const ThreadSettingsChoiceScreen = defineNativePluginFeature(
-  "native.features.threads.thread-settings-sheet.thread-settings-choice-screen",
-  BuiltinThreadSettingsChoiceScreen,
-);
-const ThreadSettingsPickerNavigator = defineNativePluginFeature(
-  "native.features.threads.thread-settings-sheet.thread-settings-picker-navigator",
-  BuiltinThreadSettingsPickerNavigator,
-);
-export const ThreadSettingsPickerScreen = defineNativePluginFeature(
-  "native.features.threads.thread-settings-sheet.thread-settings-picker-screen",
-  BuiltinThreadSettingsPickerScreen,
-);
-export const ExistingThreadSettingsRouteScreen = defineNativePluginFeature(
-  "native.features.threads.thread-settings-sheet.existing-thread-settings-route-screen",
-  BuiltinExistingThreadSettingsRouteScreen,
-);
-export const NewTaskThreadSettingsRouteScreen = defineNativePluginFeature(
-  "native.features.threads.thread-settings-sheet.new-task-thread-settings-route-screen",
-  BuiltinNewTaskThreadSettingsRouteScreen,
-);
 
 const PRIMARY_PROVIDER_DRIVERS: ReadonlySet<string> = new Set([
   "claudeAgent",
@@ -200,8 +143,6 @@ const THREAD_SETTINGS_MAINTAIN_VISIBLE_CONTENT_POSITION = {
   size: true,
 } as const;
 const THREAD_SETTINGS_CATALOG_LAYOUT_TRANSITION = LinearTransition.duration(180);
-const THREAD_SETTINGS_CATALOG_ENTER_TRANSITION = FadeIn.duration(140);
-const THREAD_SETTINGS_CATALOG_EXIT_TRANSITION = FadeOut.duration(120);
 const THREAD_SETTINGS_OPTIONS_LAYOUT_TRANSITION = LinearTransition.duration(180);
 const THREAD_SETTINGS_OPTION_ENTER_TRANSITION = FadeIn.duration(140);
 const THREAD_SETTINGS_OPTION_EXIT_TRANSITION = FadeOut.duration(100);
@@ -209,11 +150,13 @@ const EMPTY_MODEL_FAVORITES: ReadonlyArray<{
   readonly provider: ProviderInstanceId;
   readonly model: string;
 }> = [];
+const FAVORITES_SECTION_KEY = "section:favorites";
 // Servers that predate `migrateModelPreferences` drop it and keep reporting null favorites.
 const attemptedMigrationGenerations = new Map<EnvironmentId, number>();
 function BuiltinProviderHeader(props: {
-  readonly driver: string | undefined;
-  readonly iconUrl: string | undefined;
+  readonly icon?: ReactNode;
+  readonly driver?: string | undefined;
+  readonly iconUrl?: string | undefined;
   readonly label: string;
   /** A backend inside a provider's section, such as one of fx's: no icon. */
   readonly nested?: boolean;
@@ -227,7 +170,9 @@ function BuiltinProviderHeader(props: {
   const gt = useGT();
   const content = (
     <>
-      {props.nested ? null : (
+      {props.nested ? null : props.icon !== undefined ? (
+        props.icon
+      ) : (
         <ProviderIcon iconUrl={props.iconUrl} provider={props.driver} size={15} />
       )}
       {props.detail ? (
@@ -260,13 +205,13 @@ function BuiltinProviderHeader(props: {
   if (props.collapsible) {
     return (
       <Pressable
-        accessibilityLabel={gt(
-          "{provider}, {count, plural, one {{count} model} other {{count} models}}",
+        accessibilityLabel={gt`${{ provider: props.label }}, ${plural(
+          { count: props.modelCount },
           {
-            provider: props.label,
-            count: props.modelCount,
+            one: part`${{ count: props.modelCount }} model`,
+            other: part`${{ count: props.modelCount }} models`,
           },
-        )}
+        )}`}
         accessibilityRole="button"
         accessibilityState={{ expanded: !props.collapsed }}
         className="mx-4 mt-1 flex-row items-center gap-2 rounded-xl px-1 pt-2 active:opacity-60"
@@ -287,6 +232,10 @@ function BuiltinProviderHeader(props: {
     </View>
   );
 }
+const ProviderHeader = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.provider-header",
+  BuiltinProviderHeader,
+);
 
 function BuiltinDisclosureRow(props: {
   readonly label: string;
@@ -320,6 +269,10 @@ function BuiltinDisclosureRow(props: {
     </Pressable>
   );
 }
+const DisclosureRow = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.disclosure-row",
+  BuiltinDisclosureRow,
+);
 
 function BuiltinSwitchRow(props: {
   readonly label: string;
@@ -343,6 +296,10 @@ function BuiltinSwitchRow(props: {
     </View>
   );
 }
+const SwitchRow = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.switch-row",
+  BuiltinSwitchRow,
+);
 
 type ThreadSettingsSubmenuPage =
   | { readonly kind: "descriptor"; readonly id: string }
@@ -478,30 +435,33 @@ function BuiltinThreadSettingsSessionProvider(
     saveSettings,
     settings,
   ]);
+  // A favorite saved under an alias sits on its catalog row, in the catalog the rows come from.
+  const catalogProviders = serverConfigForCwd(config, props.cwd)?.providers ?? [];
   const favoriteKeys = new Set(
-    modelFavorites.map((favorite) => modelFavoriteKey(favorite.provider, favorite.model)),
+    modelFavorites.map((favorite) =>
+      modelFavoriteKey(favorite.provider, resolveModelFavoriteSlug(catalogProviders, favorite)),
+    ),
   );
   const toggleFavorite = async (option: ModelOption) => {
     const environmentId = props.environmentId;
     if (!favoritesLoaded || !environmentId) return;
-    const currentSettings = registry.get(environmentServerConfigsAtom).get(environmentId)?.settings;
+    const currentConfig = registry.get(environmentServerConfigsAtom).get(environmentId);
+    const currentSettings = currentConfig?.settings;
     if (!currentSettings) return;
+    const providers = serverConfigForCwd(currentConfig, props.cwd)?.providers ?? [];
+    const row = { provider: option.selection.instanceId, model: option.slug };
     const favorites = resolveModelPreferences(currentSettings, {
       favorites: legacyFavorites,
     }).favorites;
-    const key = JSON.stringify([
-      environmentId,
-      option.selection.instanceId,
-      option.selection.model,
-    ]);
+    const key = JSON.stringify([environmentId, option.selection.instanceId, option.slug]);
     const previous = pendingFavorites.current.get(key);
     const previousFavorite =
       previous && (previous.pending || previous.settings.favorites === currentSettings.favorites)
         ? previous.favorite
         : favorites.some(
             (favorite) =>
-              favorite.provider === option.selection.instanceId &&
-              favorite.model === option.selection.model,
+              favorite.provider === row.provider &&
+              resolveModelFavoriteSlug(providers, favorite) === row.model,
           );
     const pending = { favorite: !previousFavorite, settings: currentSettings, pending: true };
     pendingFavorites.current.set(key, pending);
@@ -510,13 +470,7 @@ function BuiltinThreadSettingsSessionProvider(
       environmentId: environmentId,
       input: {
         patch: {
-          setModelFavorites: [
-            {
-              provider: option.selection.instanceId,
-              model: option.selection.model,
-              favorite: pending.favorite,
-            },
-          ],
+          setModelFavorites: modelFavoriteChanges(providers, favorites, row, pending.favorite),
           ...(currentSettings.favorites === null ? { migrateModelPreferences: { favorites } } : {}),
         },
       },
@@ -559,7 +513,7 @@ function BuiltinThreadSettingsSessionProvider(
           setModelsHidden: [
             {
               provider: option.selection.instanceId,
-              model: option.selection.model,
+              model: option.slug,
               hidden: !option.isHidden,
             },
           ],
@@ -578,7 +532,14 @@ function BuiltinThreadSettingsSessionProvider(
     () => new Set(),
   );
   const [pendingModel, setPendingModel] = useState<ModelOption | null>(null);
-  const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
+  // A staged prompt rewrites the draft text it was made from; if that text changes while the
+  // sheet is open (outbox recovery appends a message), the rewrite is dropped, not saved over it.
+  const [stagedPrompt, setStagedPrompt] = useState<{
+    readonly source: string;
+    readonly prompt: string;
+  } | null>(null);
+  const pendingPrompt =
+    stagedPrompt !== null && stagedPrompt.source === props.prompt ? stagedPrompt.prompt : null;
   const displayedPrompt = pendingModel ? (pendingPrompt ?? props.prompt) : props.prompt;
 
   const isApplied = (option: ModelOption) =>
@@ -594,28 +555,41 @@ function BuiltinThreadSettingsSessionProvider(
       })
     : props.optionDescriptors;
   const promptTraits = getPromptControlledTraits(displayedDescriptors, displayedPrompt);
-  const displayedModel =
-    pendingModel ??
+  const appliedModel =
     props.providerGroups.flatMap((group) => group.models).find((option) => isApplied(option)) ??
     null;
   // The sheet mounts when it opens, which asks again once the last answer is a few seconds old.
-  const runtimeModeLimits = useEnvironmentQuery(
-    props.environmentId && props.cwd && displayedModel
+  const runtimeModeLimitsFor = (model: ModelOption | null) =>
+    props.environmentId && props.cwd && model
       ? serverEnvironment.providerRuntimeModeLimits({
           environmentId: props.environmentId,
-          input: { instanceId: displayedModel.selection.instanceId, cwd: props.cwd },
+          input: { instanceId: model.selection.instanceId, cwd: props.cwd },
         })
-      : null,
-  ).data?.limits;
-  const runtimeModeChoices = withProviderRuntimeModeLimits(
-    withManagedRuntimeModeLimits(
-      runtimeModeChoicesForSupportedModes(displayedModel?.supportedRuntimeModes),
-      [config?.managedPolicy],
+      : null;
+  const appliedRuntimeModeLimits = useEnvironmentQuery(runtimeModeLimitsFor(appliedModel)).data
+    ?.limits;
+  const pendingRuntimeModeLimits = useEnvironmentQuery(runtimeModeLimitsFor(pendingModel)).data
+    ?.limits;
+  const runtimeModeChoicesFor = (
+    model: ModelOption | null,
+    limits: typeof appliedRuntimeModeLimits,
+  ) =>
+    withProviderRuntimeModeLimits(
+      withManagedRuntimeModeLimits(
+        runtimeModeChoicesForSupportedModes(model?.supportedRuntimeModes),
+        [config?.managedPolicy],
+        messages,
+      ),
+      limits,
       messages,
-    ),
-    runtimeModeLimits,
-    messages,
-  );
+    );
+  const appliedRuntimeModeChoices = runtimeModeChoicesFor(appliedModel, appliedRuntimeModeLimits);
+  const runtimeModeChoices = pendingModel
+    ? runtimeModeChoicesForBoth(
+        runtimeModeChoicesFor(pendingModel, pendingRuntimeModeLimits),
+        appliedRuntimeModeChoices,
+      )
+    : appliedRuntimeModeChoices;
   const compatibleRuntimeMode = compatibleRuntimeModeForChoices(
     props.runtimeMode,
     runtimeModeChoices,
@@ -628,8 +602,8 @@ function BuiltinThreadSettingsSessionProvider(
     if (pendingModel) {
       if (!canCommitPendingModel(pendingModel, props.providerGroups)) {
         Dialog.alert(
-          gt("Model unavailable"),
-          gt("Set up this provider on web or desktop, or select another model."),
+          gt`Model unavailable`,
+          gt`Set up this provider on web or desktop, or select another model.`,
         );
         return false;
       }
@@ -637,6 +611,10 @@ function BuiltinThreadSettingsSessionProvider(
       props.onSelectModel(pendingModel);
       if (pendingPrompt !== null && pendingPrompt !== props.prompt) {
         props.onPromptChange(pendingPrompt);
+      }
+      // The sheet previews the staged model's runtime; Save keeps what it showed.
+      if (compatibleRuntimeMode !== props.runtimeMode) {
+        props.onUpdateRuntimeMode(compatibleRuntimeMode);
       }
     }
     return true;
@@ -657,7 +635,7 @@ function BuiltinThreadSettingsSessionProvider(
       if (!change) return;
       if (change.prompt !== displayedPrompt) {
         if (pendingModel) {
-          setPendingPrompt(change.prompt);
+          setStagedPrompt({ source: props.prompt, prompt: change.prompt });
         } else {
           props.onPromptChange(change.prompt);
         }
@@ -670,7 +648,6 @@ function BuiltinThreadSettingsSessionProvider(
       return;
     }
     if (pendingModel) {
-      rememberModelOptions(pendingModel.selection.instanceId, pendingModel.selection.model, next);
       setPendingModel({
         ...pendingModel,
         selection: { ...pendingModel.selection, options: next },
@@ -693,7 +670,7 @@ function BuiltinThreadSettingsSessionProvider(
   const pressModel = (option: ModelOption) => {
     void Haptics.selectionAsync();
     if (isApplied(option) || option.key !== pendingModel?.key) {
-      setPendingPrompt(null);
+      setStagedPrompt(null);
     }
     setPendingModel((current) =>
       pendingModelAfterPress({
@@ -764,6 +741,10 @@ function BuiltinThreadSettingsSessionProvider(
     </ThreadSettingsSessionContext.Provider>
   );
 }
+const ThreadSettingsSessionProvider = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.thread-settings-session-provider",
+  BuiltinThreadSettingsSessionProvider,
+);
 
 /** A project's own provider config can add models only its workspace scan lists. */
 function ProviderWorkspaceSnapshotScan(props: {
@@ -796,6 +777,13 @@ type ThreadSettingsProviderCatalog = {
 
 type ThreadSettingsCatalogItem =
   | {
+      readonly kind: "favorites";
+      readonly key: typeof FAVORITES_SECTION_KEY;
+      readonly collapsible: boolean;
+      readonly collapsed: boolean;
+      readonly modelCount: number;
+    }
+  | {
       readonly kind: "provider";
       readonly key: string;
       readonly provider: ThreadSettingsProviderCatalog;
@@ -813,6 +801,7 @@ type ThreadSettingsCatalogItem =
       readonly kind: "model";
       readonly key: string;
       readonly option: ModelOption;
+      readonly showProvider?: boolean;
       readonly isFirst: boolean;
       readonly isLast: boolean;
     }
@@ -832,6 +821,7 @@ type ThreadSettingsCatalogItem =
 
 function BuiltinThreadSettingsModelListRow(props: {
   readonly option: ModelOption;
+  readonly showProvider?: boolean | undefined;
   readonly isFirst: boolean;
   readonly isLast: boolean;
 }) {
@@ -853,7 +843,33 @@ function BuiltinThreadSettingsModelListRow(props: {
       }
       hiddenUpdatePending={session.pendingHiddenKeys.has(props.option.key)}
       option={props.option}
+      showProvider={props.showProvider === true}
       selected={session.isDisplayed(props.option)}
+    />
+  );
+}
+const ThreadSettingsModelListRow = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.thread-settings-model-list-row",
+  BuiltinThreadSettingsModelListRow,
+);
+
+function ThreadSettingsFavoritesListHeader(props: {
+  readonly item: Extract<ThreadSettingsCatalogItem, { kind: "favorites" }>;
+}) {
+  const gt = useGT();
+  const session = useThreadSettingsSession();
+  const onToggle = () => session.toggleProvider(FAVORITES_SECTION_KEY);
+
+  return (
+    <ProviderHeader
+      collapsible={props.item.collapsible}
+      collapsed={props.item.collapsed}
+      icon={
+        <SymbolView name="star.fill" size={15} tintColorClassName="accent-icon" type="monochrome" />
+      }
+      label={gt({ context: "section heading for favorite models" })`Favorites`}
+      modelCount={props.item.modelCount}
+      onToggle={onToggle}
     />
   );
 }
@@ -876,6 +892,10 @@ function BuiltinThreadSettingsProviderListHeader(props: {
     />
   );
 }
+const ThreadSettingsProviderListHeader = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.thread-settings-provider-list-header",
+  BuiltinThreadSettingsProviderListHeader,
+);
 
 function ThreadSettingsSubProviderListHeader(props: {
   readonly item: Extract<ThreadSettingsCatalogItem, { kind: "subProvider" }>;
@@ -898,14 +918,21 @@ function ThreadSettingsSubProviderListHeader(props: {
   );
 }
 
-const modelItems = (models: ReadonlyArray<ModelOption>) =>
-  models.map((option, index) => ({
+const modelItems = (
+  models: ReadonlyArray<ModelOption>,
+  options?: { readonly keyPrefix?: string; readonly showProvider?: boolean },
+) => {
+  const keyPrefix = options?.keyPrefix ?? "model";
+  const showProvider = options?.showProvider === true;
+  return models.map((option, index) => ({
     kind: "model" as const,
-    key: `model:${option.key}`,
+    key: `${keyPrefix}:${option.key}`,
     option,
+    ...(showProvider ? { showProvider: true } : {}),
     isFirst: index === 0,
     isLast: index === models.length - 1,
   }));
+};
 
 /**
  * A provider whose models run on several backends, such as fx, lists each
@@ -964,73 +991,104 @@ function buildThreadSettingsCatalogItems(
   resolve: MessageResolver,
   locale: string,
 ): ReadonlyArray<ThreadSettingsCatalogItem> {
-  return session.providerGroups.flatMap((group) => {
-    if (session.providerFilter !== null && group.providerKey !== session.providerFilter) {
-      return [];
-    }
-    const driver = group.models[0]?.providerDriver ?? group.providerKey;
-    const visibleModels = visibleCatalogModels({
-      models: group.models,
-      providerLabel: group.providerLabel,
-      query: session.searchQuery,
-      favoriteKeys: session.favoriteKeys,
-      favoritesOnly: session.favoritesOnly,
-      showLegacy: session.manageHidden || session.showLegacy,
-      isDisplayed: session.isDisplayed,
-    });
-    const updateRequiredNotice =
-      group.updateRequired && !session.favoritesOnly
-        ? formatProviderUpdateRequiredNotice(
-            group.updateRequired,
-            session.searchQuery,
-            resolve,
-            locale,
-          )
-        : null;
-    if (visibleModels.length === 0 && !updateRequiredNotice) {
-      return [];
-    }
-    const isPrimary = driver !== undefined && PRIMARY_PROVIDER_DRIVERS.has(driver);
-    const containsAppliedSelection = group.models.some(session.isApplied);
-    const isNarrowed =
-      session.favoritesOnly ||
-      session.providerFilter !== null ||
-      session.searchQuery.trim().length > 0;
-    const collapsible = !isNarrowed;
-    const collapsed = providerSectionIsCollapsed({
-      defaultExpanded: isPrimary || containsAppliedSelection,
-      hasExpansionOverride: session.providerExpansionOverrides.has(group.providerKey),
-      isNarrowed,
-    });
-    const provider: ThreadSettingsProviderCatalog = {
-      key: group.providerKey,
-      driver,
-      iconUrl: group.models[0]?.providerIconUrl,
-      label: group.providerLabel,
-      collapsible,
-      collapsed,
-      modelCount: visibleModels.length,
-      models: collapsed ? [] : visibleModels,
-    };
-    return [
-      {
-        kind: "provider" as const,
-        key: `provider:${group.providerKey}`,
-        provider,
-      },
-      ...((collapsed ? null : subProviderCatalogItems(session, group, provider.models)) ??
-        modelItems(provider.models)),
-      ...(!collapsed && updateRequiredNotice
-        ? [
-            {
-              kind: "notice" as const,
-              key: `notice:${group.providerKey}`,
-              text: updateRequiredNotice,
-            },
-          ]
-        : []),
-    ];
+  const isUnfiltered =
+    !session.favoritesOnly &&
+    session.providerFilter === null &&
+    session.searchQuery.trim().length === 0;
+  const favoriteModels = isUnfiltered
+    ? favoriteCatalogModels(session.providerGroups, session.favoriteKeys)
+    : [];
+  const favoritesCollapsed = providerSectionIsCollapsed({
+    defaultExpanded: true,
+    hasExpansionOverride: session.providerExpansionOverrides.has(FAVORITES_SECTION_KEY),
+    isNarrowed: false,
   });
+  const favoritesItems: ReadonlyArray<ThreadSettingsCatalogItem> =
+    favoriteModels.length === 0
+      ? []
+      : [
+          {
+            kind: "favorites" as const,
+            key: FAVORITES_SECTION_KEY,
+            collapsible: true,
+            collapsed: favoritesCollapsed,
+            modelCount: favoriteModels.length,
+          },
+          ...(favoritesCollapsed
+            ? []
+            : modelItems(favoriteModels, { keyPrefix: "favorite-model", showProvider: true })),
+        ];
+
+  return [
+    ...favoritesItems,
+    ...session.providerGroups.flatMap((group) => {
+      if (session.providerFilter !== null && group.providerKey !== session.providerFilter) {
+        return [];
+      }
+      const driver = group.models[0]?.providerDriver ?? group.providerKey;
+      const visibleModels = visibleCatalogModels({
+        models: group.models,
+        providerLabel: group.providerLabel,
+        query: session.searchQuery,
+        favoriteKeys: session.favoriteKeys,
+        favoritesOnly: session.favoritesOnly,
+        showLegacy: session.manageHidden || session.showLegacy,
+        isDisplayed: session.isDisplayed,
+      });
+      const updateRequiredNotice =
+        group.updateRequired && !session.favoritesOnly
+          ? formatProviderUpdateRequiredNotice(
+              group.updateRequired,
+              session.searchQuery,
+              resolve,
+              locale,
+            )
+          : null;
+      if (visibleModels.length === 0 && !updateRequiredNotice) {
+        return [];
+      }
+      const isPrimary = driver !== undefined && PRIMARY_PROVIDER_DRIVERS.has(driver);
+      const containsAppliedSelection = group.models.some(session.isApplied);
+      const isNarrowed =
+        session.favoritesOnly ||
+        session.providerFilter !== null ||
+        session.searchQuery.trim().length > 0;
+      const collapsible = !isNarrowed;
+      const collapsed = providerSectionIsCollapsed({
+        defaultExpanded: isPrimary || containsAppliedSelection,
+        hasExpansionOverride: session.providerExpansionOverrides.has(group.providerKey),
+        isNarrowed,
+      });
+      const provider: ThreadSettingsProviderCatalog = {
+        key: group.providerKey,
+        driver,
+        iconUrl: group.models[0]?.providerIconUrl,
+        label: group.providerLabel,
+        collapsible,
+        collapsed,
+        modelCount: visibleModels.length,
+        models: collapsed ? [] : visibleModels,
+      };
+      return [
+        {
+          kind: "provider" as const,
+          key: `provider:${group.providerKey}`,
+          provider,
+        },
+        ...((collapsed ? null : subProviderCatalogItems(session, group, provider.models)) ??
+          modelItems(provider.models)),
+        ...(!collapsed && updateRequiredNotice
+          ? [
+              {
+                kind: "notice" as const,
+                key: `notice:${group.providerKey}`,
+                text: updateRequiredNotice,
+              },
+            ]
+          : []),
+      ];
+    }),
+  ];
 }
 
 function BuiltinThreadSettingsOptionsItem(props: {
@@ -1105,7 +1163,7 @@ function BuiltinThreadSettingsOptionsItem(props: {
         <Animated.View layout={THREAD_SETTINGS_OPTIONS_LAYOUT_TRANSITION}>
           <DisclosureRow
             isLast
-            label={gt("Runtime", { $context: "agent permission mode setting" })}
+            label={gt({ context: "agent permission mode setting" })`Runtime`}
             value={(() => {
               const label = session.runtimeModeChoices.find(
                 (choice) => choice.mode === session.runtimeMode,
@@ -1118,11 +1176,11 @@ function BuiltinThreadSettingsOptionsItem(props: {
       </Animated.View>
 
       <Text className="px-5 pb-2 pt-7 text-sm font-t3-medium text-foreground-muted">
-        {gt("Catalog", { $context: "section heading for the model catalog" })}
+        {gt({ context: "section heading for the model catalog" })`Catalog`}
       </Text>
       <View className="mx-4 overflow-hidden rounded-2xl bg-grouped-card">
         <SwitchRow
-          label={gt("Manage hidden models")}
+          label={gt`Manage hidden models`}
           value={session.manageHidden}
           onValueChange={session.setManageHidden}
           isLast
@@ -1131,6 +1189,10 @@ function BuiltinThreadSettingsOptionsItem(props: {
     </View>
   );
 }
+const ThreadSettingsOptionsItem = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.thread-settings-options-item",
+  BuiltinThreadSettingsOptionsItem,
+);
 
 function BuiltinThreadSettingsMainContent(props: {
   readonly bottomInset: number;
@@ -1178,7 +1240,7 @@ function BuiltinThreadSettingsMainContent(props: {
       .then((result) => {
         setIsRefreshingProviders(false);
         const error = providerCatalogRefreshError(result);
-        if (error) Dialog.alert(gt("Could not refresh models"), error);
+        if (error) Dialog.alert(gt`Could not refresh models`, error);
       });
   };
   const [listLoaded, setListLoaded] = useState(false);
@@ -1195,56 +1257,53 @@ function BuiltinThreadSettingsMainContent(props: {
     ...(catalogItems.length === 0 ? ([{ kind: "empty", key: "empty" }] as const) : catalogItems),
     { kind: "options", key: "options" },
   ] satisfies ReadonlyArray<ThreadSettingsCatalogItem>;
+  // Rows recycle without an entering fade: keyed fades remounted every row scrolled into view and
+  // showed it half transparent. The list's item layout animation still moves rows on filter changes.
   const renderCatalogItem = (itemProps: LegendListRenderItemProps<ThreadSettingsCatalogItem>) => {
     const item = itemProps.item;
-    let content: ReactNode;
-
+    if (item.kind === "favorites") {
+      return <ThreadSettingsFavoritesListHeader item={item} />;
+    }
     if (item.kind === "provider") {
-      content = <ThreadSettingsProviderListHeader provider={item.provider} />;
-    } else if (item.kind === "subProvider") {
-      content = <ThreadSettingsSubProviderListHeader item={item} />;
-    } else if (item.kind === "model") {
-      content = (
+      return <ThreadSettingsProviderListHeader provider={item.provider} />;
+    }
+    if (item.kind === "subProvider") {
+      return <ThreadSettingsSubProviderListHeader item={item} />;
+    }
+    if (item.kind === "model") {
+      return (
         <ThreadSettingsModelListRow
           isFirst={item.isFirst}
           isLast={item.isLast}
           option={item.option}
+          showProvider={item.showProvider}
         />
       );
-    } else if (item.kind === "notice") {
-      content = <Text className="mx-8 mt-2 text-xs text-foreground-muted">{item.text}</Text>;
-    } else if (item.kind === "empty") {
-      content = (
+    }
+    if (item.kind === "notice") {
+      return <Text className="mx-8 mt-2 text-xs text-foreground-muted">{item.text}</Text>;
+    }
+    if (item.kind === "empty") {
+      return (
         <View className="items-center px-8 py-14">
           <Text className="text-center text-sm text-foreground-muted">
             {session.favoritesOnly &&
             session.providerFilter === null &&
             session.searchQuery.trim().length === 0
-              ? gt("No favorite models")
+              ? gt`No favorite models`
               : hasActiveCatalogFilter
-                ? gt("No matching models")
-                : gt("No available models")}
+                ? gt`No matching models`
+                : gt`No available models`}
           </Text>
         </View>
       );
-    } else {
-      content = (
-        <ThreadSettingsOptionsItem
-          animationsReady={animationsReady}
-          bottomInset={props.bottomInset}
-          onOpenSubmenu={props.onOpenSubmenu}
-        />
-      );
     }
-
     return (
-      <Animated.View
-        key={item.key}
-        entering={animationsReady ? THREAD_SETTINGS_CATALOG_ENTER_TRANSITION : undefined}
-        exiting={animationsReady ? THREAD_SETTINGS_CATALOG_EXIT_TRANSITION : undefined}
-      >
-        {content}
-      </Animated.View>
+      <ThreadSettingsOptionsItem
+        animationsReady={animationsReady}
+        bottomInset={props.bottomInset}
+        onOpenSubmenu={props.onOpenSubmenu}
+      />
     );
   };
 
@@ -1260,7 +1319,9 @@ function BuiltinThreadSettingsMainContent(props: {
       data={listItems}
       estimatedItemSize={ROW_MIN_HEIGHT.item}
       extraData={animationsReady}
-      getItemType={(item) => item.kind}
+      getItemType={(item) =>
+        item.kind === "model" && item.showProvider ? "favoriteModel" : item.kind
+      }
       itemLayoutAnimation={THREAD_SETTINGS_CATALOG_LAYOUT_TRANSITION}
       keyExtractor={(item) => item.key}
       keyboardDismissMode="on-drag"
@@ -1278,6 +1339,10 @@ function BuiltinThreadSettingsMainContent(props: {
     />
   );
 }
+const ThreadSettingsMainContent = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.thread-settings-main-content",
+  BuiltinThreadSettingsMainContent,
+);
 
 function BuiltinThreadSettingsChoiceContent(props: {
   readonly submenu: ThreadSettingsSubmenuPage;
@@ -1336,10 +1401,8 @@ function BuiltinThreadSettingsChoiceContent(props: {
                   activeDescriptor.id === session.promptTraits.primarySelectDescriptor?.id
                 ) {
                   Dialog.alert(
-                    gt("Reasoning controlled by prompt"),
-                    gt(
-                      'Your prompt contains "ultrathink" in the text. Remove it to change this option.',
-                    ),
+                    gt`Reasoning controlled by prompt`,
+                    gt`Your prompt contains "ultrathink" in the text. Remove it to change this option.`,
                   );
                   return;
                 }
@@ -1382,6 +1445,10 @@ function BuiltinThreadSettingsChoiceContent(props: {
     </ScrollView>
   );
 }
+const ThreadSettingsChoiceContent = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.thread-settings-choice-content",
+  BuiltinThreadSettingsChoiceContent,
+);
 
 type ThreadSettingsPickerStackParams = {
   ThreadSettingsModels: undefined;
@@ -1420,14 +1487,14 @@ function BuiltinThreadSettingsModelsScreen() {
   const search: AppBarSearch = {
     value: session.searchQuery,
     onChangeText: session.setSearchQuery,
-    placeholder: gt("Find a model"),
-    clearAccessibilityLabel: gt("Clear model search"),
+    placeholder: gt`Find a model`,
+    clearAccessibilityLabel: gt`Clear model search`,
     mode: "inline",
     compactToolbar: true,
   };
   const searchToolbarInset = useSearchToolbarInset(search);
   const providerFilters = [
-    { id: "all-providers", title: gt("All providers"), value: null },
+    { id: "all-providers", title: gt`All providers`, value: null },
     ...session.providerGroups.map((group) => ({
       id: `provider:${group.providerKey}`,
       title: group.providerLabel,
@@ -1438,26 +1505,26 @@ function BuiltinThreadSettingsModelsScreen() {
   return (
     <>
       <AppBar
-        title={gt("Thread settings")}
+        title={gt`Thread settings`}
         onClose={presentation.onClose}
-        closeAccessibilityLabel={gt("Cancel thread settings")}
+        closeAccessibilityLabel={gt`Cancel thread settings`}
         search={search}
         menus={[
           {
-            title: gt("Model filters"),
+            title: gt`Model filters`,
             icon: hasCustomCatalogFilter
               ? "line.3.horizontal.decrease.circle.fill"
               : "line.3.horizontal.decrease",
             items: [
               {
                 id: "favorites-only",
-                title: gt("Favorites only"),
+                title: gt`Favorites only`,
                 selected: session.favoritesOnly,
                 onPress: () => session.setFavoritesOnly(!session.favoritesOnly),
               },
               {
                 id: "provider",
-                title: gt("Provider"),
+                title: gt`Provider`,
                 items: providerFilters.map((filter) => ({
                   id: filter.id,
                   title: filter.title,
@@ -1469,7 +1536,7 @@ function BuiltinThreadSettingsModelsScreen() {
                 ? [
                     {
                       id: "show-legacy",
-                      title: gt("Show legacy models"),
+                      title: gt`Show legacy models`,
                       selected: session.showLegacy,
                       onPress: () => session.setShowLegacy(!session.showLegacy),
                     },
@@ -1487,8 +1554,8 @@ function BuiltinThreadSettingsModelsScreen() {
         ]}
         confirm={{
           label: session.pendingModel
-            ? gt("Save", { $context: "verb, button" })
-            : gt("Done", { $context: "button that closes the sheet" }),
+            ? gt({ context: "verb, button" })`Save`
+            : gt({ context: "button that closes the sheet" })`Done`,
           onPress: commitAndClose,
         }}
         hideBottomBorder
@@ -1499,10 +1566,10 @@ function BuiltinThreadSettingsModelsScreen() {
           onOpenSubmenu={(submenu) => {
             const title =
               submenu.kind === "runtime"
-                ? gt("Runtime", { $context: "agent permission mode setting" })
+                ? gt({ context: "agent permission mode setting" })`Runtime`
                 : (session.displayedDescriptors.find(
                     (descriptor) => descriptor.type === "select" && descriptor.id === submenu.id,
-                  )?.label ?? gt("Option"));
+                  )?.label ?? gt`Option`);
             navigation.navigate("ThreadSettingsChoice", { ...submenu, title });
           }}
         />
@@ -1510,6 +1577,10 @@ function BuiltinThreadSettingsModelsScreen() {
     </>
   );
 }
+const ThreadSettingsModelsScreen = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.thread-settings-models-screen",
+  BuiltinThreadSettingsModelsScreen,
+);
 
 function BuiltinThreadSettingsChoiceScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<ThreadSettingsPickerStackParams>>();
@@ -1527,6 +1598,10 @@ function BuiltinThreadSettingsChoiceScreen() {
     </>
   );
 }
+const ThreadSettingsChoiceScreen = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.thread-settings-choice-screen",
+  BuiltinThreadSettingsChoiceScreen,
+);
 
 function BuiltinThreadSettingsPickerNavigator(props: ThreadSettingsPickerPresentation) {
   const screenOptions = useSheetStackOptions();
@@ -1544,7 +1619,7 @@ function BuiltinThreadSettingsPickerNavigator(props: ThreadSettingsPickerPresent
         <ThreadSettingsPickerStack.Screen
           name="ThreadSettingsModels"
           component={ThreadSettingsModelsScreen}
-          options={{ headerBackVisible: false, title: gt("Thread settings") }}
+          options={{ headerBackVisible: false, title: gt`Thread settings` }}
         />
         <ThreadSettingsPickerStack.Screen
           name="ThreadSettingsChoice"
@@ -1555,6 +1630,10 @@ function BuiltinThreadSettingsPickerNavigator(props: ThreadSettingsPickerPresent
     </ThreadSettingsPickerPresentationContext.Provider>
   );
 }
+const ThreadSettingsPickerNavigator = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.thread-settings-picker-navigator",
+  BuiltinThreadSettingsPickerNavigator,
+);
 
 function BuiltinThreadSettingsPickerScreen(
   props: ThreadSettingsSessionProps & { readonly onClose: () => void },
@@ -1565,6 +1644,10 @@ function BuiltinThreadSettingsPickerScreen(
     </ThreadSettingsSessionProvider>
   );
 }
+export const ThreadSettingsPickerScreen = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.thread-settings-picker-screen",
+  BuiltinThreadSettingsPickerScreen,
+);
 
 function BuiltinExistingThreadSettingsRouteScreen({
   route,
@@ -1617,6 +1700,8 @@ function BuiltinExistingThreadSettingsRouteScreen({
 
   return (
     <ThreadSettingsPickerScreen
+      // A pick staged for a queued edit that has since ended must not land on the thread's draft.
+      key={draftKey}
       environmentId={selectedThread.environmentId}
       projectId={selectedThread.projectId}
       cwd={selectedThreadCwd}
@@ -1627,14 +1712,14 @@ function BuiltinExistingThreadSettingsRouteScreen({
       prompt={prompt}
       onPromptChange={(text) => setComposerDraftText(draftKey, text)}
       reportedModelSelection={reportedModelSelection}
-      onSelectModel={(option) =>
-        updateModelSelection(
-          withStoredThreadModelOptions(
-            withRememberedModelOptions(option.selection),
-            selectedThread.modelSelection,
-          ),
-        )
-      }
+      onSelectModel={(option) => {
+        const selection = withStoredThreadModelOptions(
+          option.selection,
+          selectedThread.modelSelection,
+        );
+        rememberModelOptions(selection.instanceId, selection.model, selection.options ?? []);
+        updateModelSelection(selection);
+      }}
       restoreSelection={withRememberedModelOptions}
       optionDescriptors={resolveProviderOptionDescriptors({
         capabilities: currentModelOption?.capabilities,
@@ -1650,6 +1735,10 @@ function BuiltinExistingThreadSettingsRouteScreen({
     />
   );
 }
+export const ExistingThreadSettingsRouteScreen = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.existing-thread-settings-route-screen",
+  BuiltinExistingThreadSettingsRouteScreen,
+);
 
 /** RNS owns nested sheet dismissal; Reasoning and Runtime remain ordinary pushes. */
 function BuiltinNewTaskThreadSettingsRouteScreen() {
@@ -1680,3 +1769,7 @@ function BuiltinNewTaskThreadSettingsRouteScreen() {
     />
   );
 }
+export const NewTaskThreadSettingsRouteScreen = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.new-task-thread-settings-route-screen",
+  BuiltinNewTaskThreadSettingsRouteScreen,
+);

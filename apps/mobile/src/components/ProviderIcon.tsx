@@ -7,29 +7,19 @@ import {
   providerInstanceInitials,
 } from "@t3tools/client-runtime/state/provider-instance-display";
 import { useId, useState } from "react";
+
+export { providerInstanceNameLabel } from "@t3tools/client-runtime/state/thread-provider-instance";
 import { resolveOfficialAcpRegistryIconUrl } from "@t3tools/contracts";
 import { useAppearancePreferences } from "../features/settings/appearance/AppearancePreferencesProvider";
 import { AppText as Text } from "./ui/AppText";
 import { cn } from "../lib/cn";
-import { getProviderClient, openRouterIcon } from "@t3tools/client-runtime/provider-clients";
+import {
+  elevenLabsIcon,
+  getProviderClient,
+  openRouterIcon,
+  xaiIcon,
+} from "@t3tools/client-runtime/provider-clients";
 import { defineNativePluginFeature } from "../plugins/features";
-
-const AcpRegistryFallbackIcon = defineNativePluginFeature(
-  "native.components.provider-icon.acp-registry-fallback-icon",
-  BuiltinAcpRegistryFallbackIcon,
-);
-const AcpRegistryProviderIcon = defineNativePluginFeature(
-  "native.components.provider-icon.acp-registry-provider-icon",
-  BuiltinAcpRegistryProviderIcon,
-);
-export const ProviderIcon = defineNativePluginFeature(
-  "native.components.provider-icon",
-  BuiltinProviderIcon,
-);
-export const ProviderInstanceIcon = defineNativePluginFeature(
-  "native.components.provider-icon.provider-instance-icon",
-  BuiltinProviderInstanceIcon,
-);
 
 type ProviderIconProps = {
   readonly provider: string | null | undefined;
@@ -47,6 +37,10 @@ function BuiltinAcpRegistryFallbackIcon(props: { readonly color: string; readonl
     </Svg>
   );
 }
+const AcpRegistryFallbackIcon = defineNativePluginFeature(
+  "native.components.provider-icon.acp-registry-fallback-icon",
+  BuiltinAcpRegistryFallbackIcon,
+);
 
 function BuiltinAcpRegistryProviderIcon(props: {
   readonly color: string;
@@ -85,6 +79,10 @@ function BuiltinAcpRegistryProviderIcon(props: {
     </View>
   );
 }
+const AcpRegistryProviderIcon = defineNativePluginFeature(
+  "native.components.provider-icon.acp-registry-provider-icon",
+  BuiltinAcpRegistryProviderIcon,
+);
 
 function BuiltinProviderIcon(props: ProviderIconProps) {
   const { themeAppearance } = useAppearancePreferences();
@@ -118,7 +116,13 @@ function BuiltinProviderIcon(props: ProviderIconProps) {
   }
 
   const packageIcon =
-    props.provider === "openrouter" ? openRouterIcon : getProviderClient(props.provider)?.icon;
+    props.provider === "openrouter"
+      ? openRouterIcon
+      : props.provider === "xai"
+        ? xaiIcon
+        : props.provider === "elevenlabs"
+          ? elevenLabsIcon
+          : getProviderClient(props.provider)?.icon;
   if (packageIcon) {
     const themeFill = (fill: { readonly light: string; readonly dark: string }) =>
       isDarkMode ? fill.dark : fill.light;
@@ -170,20 +174,10 @@ function BuiltinProviderIcon(props: ProviderIconProps) {
     </Svg>
   );
 }
-
-/** Local ACP agents share one fallback glyph, so a badge alone cannot tell instances apart. */
-export function providerInstanceNameLabel(props: {
-  readonly provider: string | null | undefined;
-  readonly iconUrl?: string | null | undefined;
-  readonly displayName: string;
-  readonly showBadge: boolean;
-}): string | null {
-  return props.showBadge &&
-    props.provider === "acpRegistry" &&
-    resolveOfficialAcpRegistryIconUrl(props.iconUrl) === null
-    ? props.displayName
-    : null;
-}
+export const ProviderIcon = defineNativePluginFeature(
+  "native.components.provider-icon",
+  BuiltinProviderIcon,
+);
 
 function BuiltinProviderInstanceIcon(props: {
   readonly iconUrl?: string | null;
@@ -193,6 +187,7 @@ function BuiltinProviderInstanceIcon(props: {
   readonly accentColor?: string;
   readonly showBadge?: boolean;
   readonly surfaceColor?: string;
+  readonly surfaceClassName?: string;
 }) {
   const accentColor = normalizeProviderAccentColor(props.accentColor);
   return (
@@ -207,7 +202,10 @@ function BuiltinProviderInstanceIcon(props: {
           style={{ position: "absolute", right: -3, bottom: -3, width: 32, alignItems: "flex-end" }}
         >
           <View
-            className={cn(!accentColor && "bg-card", !props.surfaceColor && "border-screen")}
+            className={cn(
+              !accentColor && "bg-card",
+              !props.surfaceColor && (props.surfaceClassName ?? "border-screen"),
+            )}
             style={{
               height: 12,
               minWidth: 12,
@@ -238,3 +236,7 @@ function BuiltinProviderInstanceIcon(props: {
     </View>
   );
 }
+export const ProviderInstanceIcon = defineNativePluginFeature(
+  "native.components.provider-icon.provider-instance-icon",
+  BuiltinProviderInstanceIcon,
+);

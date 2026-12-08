@@ -92,19 +92,18 @@ export const updateOutdatedHost = Effect.fn("clientRuntime.connection.updateOutd
     const { entry, prepared, descriptor } = yield* reachOutdatedHost(environmentId);
     // Discovery still holds the old relay descriptor and would re-block the
     // environment from it, so replace that before clearing the block.
-    const switchBackOn = Effect.gen(function* () {
+    const clearBlock = Effect.gen(function* () {
       if (hasRelayRoute(entry)) {
         const discovery = yield* RelayEnvironmentDiscovery.RelayEnvironmentDiscovery;
         yield* discovery.refresh;
       }
       yield* registry.setCompatibility(environmentId, null);
-      yield* registry.setEnabled(environmentId, true);
     });
 
     // A host updated by hand is already compatible, and a bare socket would be
     // rejected with 426, so there is nothing to update.
     if (isCompatibleDescriptor(descriptor)) {
-      yield* switchBackOn;
+      yield* clearBlock;
       return { targetVersion: descriptor.serverVersion };
     }
 
@@ -117,9 +116,7 @@ export const updateOutdatedHost = Effect.fn("clientRuntime.connection.updateOutd
       return yield* new OutdatedHostUpdateError({
         environmentId,
         ...translatableMessage(
-          msg("Update T3 Code on {host} manually; it cannot update itself.", {
-            host: descriptor.label,
-          }),
+          msg`Update T3 Code on ${{ host: descriptor.label }} manually; it cannot update itself.`,
         ),
       });
     }
@@ -141,6 +138,7 @@ export const updateOutdatedHost = Effect.fn("clientRuntime.connection.updateOutd
                   Layer.provide(
                     Socket.layerWebSocket(prepared.socketUrl, {
                       openTimeout: SOCKET_OPEN_TIMEOUT,
+                      ...(prepared.socketHeaders ? { headers: prepared.socketHeaders } : {}),
                     }),
                   ),
                   Layer.provide(
@@ -253,14 +251,12 @@ export const updateOutdatedHost = Effect.fn("clientRuntime.connection.updateOutd
       return yield* new OutdatedHostUpdateError({
         environmentId,
         ...translatableMessage(
-          msg("{host} did not come back on a compatible T3 Code version.", {
-            host: descriptor.label,
-          }),
+          msg`${{ host: descriptor.label }} did not come back on a compatible T3 Code version.`,
         ),
       });
     }
 
-    yield* switchBackOn;
+    yield* clearBlock;
     return { ...result, targetVersion: resumed.value.serverVersion };
   },
 );

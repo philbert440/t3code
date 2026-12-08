@@ -125,7 +125,7 @@ function PluginOriginalPreviewUnreachable({ url, code, description, onReload, mo
             size="sm"
             onClick={() => setShowDetails((value) => !value)}
           >
-            {showDetails ? gt("Hide details") : gt("Details")}
+            {showDetails ? gt`Hide details` : gt`Details`}
           </Button>
           <div className="flex-1" />
           {move ? (

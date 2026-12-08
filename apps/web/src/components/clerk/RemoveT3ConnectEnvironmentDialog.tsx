@@ -57,7 +57,7 @@ function PluginOriginalRemoveT3ConnectEnvironmentDialog({
       <T>T3 Connect settings</T>
     </InlineButton>
   ) : (
-    gt("T3 Connect settings")
+    gt`T3 Connect settings`
   );
 
   return (
@@ -85,7 +85,7 @@ function PluginOriginalRemoveT3ConnectEnvironmentDialog({
                   <Var>{accountPageLink}</Var> to free it.
                 </T>
               ) : shown.registration === "unregistered" ? (
-                gt("It's no longer on your T3 Connect account.")
+                gt`It's no longer on your T3 Connect account.`
               ) : (
                 <T>
                   This doesn't change your T3 Connect account. To deregister it there, use{" "}

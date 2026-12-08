@@ -40,7 +40,7 @@ function PluginOriginalCommandBlock({
       <Button
         size="icon-xs"
         variant="ghost"
-        aria-label={gt("Copy command")}
+        aria-label={gt`Copy command`}
         onClick={() => copyToClipboard(command, undefined)}
       >
         {isCopied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}

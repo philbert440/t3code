@@ -28,7 +28,7 @@ function BuiltinCodeAppearanceSection() {
   };
 
   return (
-    <SettingsSection title={gt("Code & Diffs")}>
+    <SettingsSection title={gt`Code & Diffs`}>
       <CodeAppearancePreview
         fontSize={appearance.codeFontSize}
         wordBreak={appearance.codeWordBreak}
@@ -37,7 +37,7 @@ function BuiltinCodeAppearanceSection() {
       <SettingsSwitchRow
         disabled={!isReady}
         icon="chevron.left.forwardslash.chevron.right"
-        label={gt("Custom font size")}
+        label={gt`Custom font size`}
         onValueChange={handleToggleCustom}
         value={custom}
       />
@@ -45,19 +45,19 @@ function BuiltinCodeAppearanceSection() {
         <FontSizeSliderRow
           disabled={!isReady}
           icon="textformat.size"
-          label={gt("Font size")}
+          label={gt`Font size`}
           max={MAX_CODE_FONT_SIZE}
           min={MIN_CODE_FONT_SIZE}
           onChange={setCodeFontSize}
           step={CODE_FONT_SIZE_STEP}
           value={appearance.codeFontSize}
-          valueLabel={gt("{size} pt", { size: appearance.codeFontSize })}
+          valueLabel={gt`${{ size: appearance.codeFontSize }} pt`}
         />
       ) : null}
       <SettingsSwitchRow
         disabled={!isReady}
         icon="text.word.spacing"
-        label={gt("Word break")}
+        label={gt`Word break`}
         onValueChange={setCodeWordBreak}
         value={appearance.codeWordBreak}
       />

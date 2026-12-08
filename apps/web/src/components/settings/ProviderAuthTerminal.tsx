@@ -53,7 +53,7 @@ function PluginOriginalProviderAuthTerminal({
         if (/^https?:\/\//i.test(url))
           void ensureLocalApi()
             .shell.openExternal(url)
-            .catch(() => setError(gt("Could not open the provider link.")));
+            .catch(() => setError(gt`Could not open the provider link.`));
       },
     })
       .then((terminal) => {
@@ -65,7 +65,7 @@ function PluginOriginalProviderAuthTerminal({
         written.current = 0;
         setSurface(terminal);
       })
-      .catch(() => setError(gt("Could not load the sign-in terminal. Cancel and retry sign-in.")));
+      .catch(() => setError(gt`Could not load the sign-in terminal. Cancel and retry sign-in.`));
     return () => {
       disposed = true;
       created?.dispose();
@@ -76,7 +76,7 @@ function PluginOriginalProviderAuthTerminal({
     <>
       <div
         ref={mountSurface}
-        aria-label={gt("Provider sign-in terminal")}
+        aria-label={gt`Provider sign-in terminal`}
         className="relative h-64 overflow-hidden rounded-md border border-border"
       />
       {error ? (
