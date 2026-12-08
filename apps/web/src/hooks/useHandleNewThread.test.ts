@@ -18,7 +18,11 @@ const testState = vi.hoisted(() => {
     readonly promotedTo: null;
     readonly threadId: string;
   } | null = null;
-  let openDraftRoute: { readonly kind: "draft"; readonly draftId: string } | null = null;
+  let openDraftRoute: {
+    readonly kind: "draft";
+    readonly draftId: string;
+    readonly environmentId: string;
+  } | null = null;
   let draftsWithUserText = new Set<string>();
   const router = {
     state: {
@@ -39,6 +43,7 @@ const testState = vi.hoisted(() => {
       openDraftRoute === null
         ? null
         : {
+            environmentId: openDraftRoute.environmentId,
             logicalProjectKey: "remote-project",
             promotedTo: null,
             threadId: "thread-open",
@@ -84,8 +89,8 @@ const testState = vi.hoisted(() => {
     registerDraft(draft: NonNullable<typeof storedDraft>) {
       storedDraft = draft;
     },
-    openEmptyDraft(draftId: string) {
-      openDraftRoute = { kind: "draft", draftId };
+    openEmptyDraft(draftId: string, environmentId = "environment-ssh") {
+      openDraftRoute = { kind: "draft", draftId, environmentId };
     },
     get targetSettings() {
       return targetSettings;
@@ -332,6 +337,24 @@ describe.each([
     );
   });
 
+  it("abandons a delayed draft open when its requester goes away", async () => {
+    testState.reset(draft, { envMode: null, startFromOrigin: false });
+    let active = true;
+    const pendingOpen = useNewThreadHandler()(
+      { environmentId: "environment-ssh", projectId: "project-remote" } as never,
+      { prompt: "Plan", isActive: () => active },
+    );
+
+    active = false;
+    testState.completeProjectFileRead(null);
+
+    await expect(pendingOpen).resolves.toBeNull();
+    expect(testState.router.navigate).not.toHaveBeenCalled();
+    expect(testState.draftStore.setDraftThreadContext).not.toHaveBeenCalled();
+    expect(testState.draftStore.setLogicalProjectDraftThreadId).not.toHaveBeenCalled();
+    expect(testState.draftStore.setPrompt).not.toHaveBeenCalled();
+  });
+
   it("abandons a delayed draft open when the project is removed meanwhile", async () => {
     testState.reset(draft);
     const pendingOpen = useNewThreadHandler()(
@@ -386,6 +409,44 @@ describe("useNewThreadHandler", () => {
       "Read the playbook. ",
     );
   });
+
+  it.each([
+    ["stored", "environment-ssh", "draft-other"],
+    ["stored", "environment-primary", "draft-delayed"],
+    ["open", "environment-ssh", "draft-other"],
+    ["open", "environment-primary", "draft-delayed"],
+    ["raced", "environment-ssh", "draft-other"],
+    ["raced", "environment-primary", "draft-delayed"],
+  ])(
+    "pins the draft to its machine given a %s draft on %s",
+    async (source, environmentId, expectedDraftId) => {
+      const other = {
+        draftId: "draft-other",
+        environmentId,
+        promotedTo: null,
+        threadId: "thread-other",
+      };
+      testState.reset(source === "stored" ? other : null);
+      if (source === "open") testState.openEmptyDraft(other.draftId, environmentId);
+      const projectRef = { environmentId: "environment-ssh", projectId: "project-remote" };
+      const pendingOpen = useNewThreadHandler()(projectRef as never, {
+        sameEnvironmentOnly: true,
+        environmentSelection: "manual",
+      });
+      if (source === "raced") testState.registerDraft(other);
+
+      expect((await pendingOpen)?.draftId).toBe(expectedDraftId);
+      expect(testState.draftStore.setLogicalProjectDraftThreadId).toHaveBeenCalledExactlyOnceWith(
+        "remote-project",
+        projectRef,
+        expectedDraftId,
+        expect.objectContaining({
+          environmentSelection: "manual",
+          loadBalancedEnvironmentId: null,
+        }),
+      );
+    },
+  );
 
   it("opens the draft without waiting on a project file from an offline machine", async () => {
     testState.reset(null, { envMode: null, startFromOrigin: false });
