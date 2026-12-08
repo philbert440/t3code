@@ -273,6 +273,14 @@ const make = Effect.gen(function* () {
           skippedCount += 1;
           return;
         }
+        // A targeted import leaves every other session untouched and uncounted.
+        if (
+          input.target !== undefined &&
+          (outcome.source.provider !== input.target.source ||
+            outcome.source.providerSessionId !== input.target.providerSessionId)
+        ) {
+          return;
+        }
         const source = outcome.source;
         const threadId = ThreadId.make(
           `import:${source.providerInstanceId}:${source.providerSessionId}`,
@@ -495,7 +503,11 @@ const make = Effect.gen(function* () {
       }),
     );
 
-    return { importedCount, skippedCount } satisfies AgentSessionImportResult;
+    return {
+      importedCount,
+      skippedCount,
+      ...(input.target !== undefined ? { importedThreadIds: [...importedThreadIds] } : {}),
+    } satisfies AgentSessionImportResult;
   });
 
   /**

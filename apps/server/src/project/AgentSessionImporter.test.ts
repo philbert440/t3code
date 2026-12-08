@@ -279,6 +279,7 @@ const makeImporter = Effect.fn(function* (
   const importer = Context.get(context, AgentSessionImporter.AgentSessionImporter);
   return {
     run: importer.importRecentAgentThreads({ projectId }),
+    importRecentAgentThreads: importer.importRecentAgentThreads,
     importNativeHistory: importer.importNativeHistory,
     published,
   };
@@ -1050,4 +1051,76 @@ it.effect("repeated imports reach linked-worktree sessions behind the scan budge
     );
     expect(oldest.worktreePath).toBe(worktree);
   }).pipe(Effect.scoped, Effect.provide(Layer.merge(persistence, NodeServices.layer))),
+);
+
+it.effect("imports only the targeted session and reports its thread id", () =>
+  Effect.gen(function* () {
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    const wanted = candidate(CODEX_MODEL_SELECTION, "wanted-session");
+    const other = candidate(CODEX_MODEL_SELECTION, "other-session");
+    const sameIdOtherSource = candidate(
+      CLAUDE_MODEL_SELECTION,
+      wanted.source.providerSessionId,
+      "claudeAgent",
+    );
+    const importer = yield* makeImporter([wanted, other, sameIdOtherSource, { _tag: "Skipped" }]);
+
+    expect(
+      yield* importer.importRecentAgentThreads({
+        projectId,
+        target: {
+          source: wanted.source.provider,
+          providerSessionId: wanted.source.providerSessionId,
+        },
+      }),
+    ).toEqual({
+      importedCount: 1,
+      skippedCount: 1,
+      importedThreadIds: [importId(wanted)],
+    });
+    expect((yield* projections.getThread(importId(wanted))).historyOrigin).toBe("v1_import");
+    expect(yield* Effect.option(projections.getThread(importId(other)))).toEqual(Option.none());
+    expect(yield* Effect.option(projections.getThread(importId(sameIdOtherSource)))).toEqual(
+      Option.none(),
+    );
+  }).pipe(Effect.scoped, Effect.provide(persistence)),
+);
+
+it.effect(
+  "a targeted import finds an already imported session without importing other sessions",
+  () =>
+    Effect.gen(function* () {
+      const projections = yield* ProjectionStore.ProjectionStoreV2;
+      const wanted = candidate(CODEX_MODEL_SELECTION, "already-wanted");
+      const other = candidate(
+        CLAUDE_MODEL_SELECTION,
+        "020e7f00-dce6-406b-8ec6-ed90498945d6",
+        "claudeAgent",
+      );
+      const first = yield* makeImporter([wanted]);
+      expect(yield* first.run).toEqual({ importedCount: 1, skippedCount: 0 });
+
+      const again = yield* makeImporter([
+        { _tag: "AlreadyImported", source: wanted.source },
+        other,
+        { _tag: "Skipped" },
+      ]);
+      expect(
+        yield* again.importRecentAgentThreads({
+          projectId,
+          target: {
+            source: wanted.source.provider,
+            providerSessionId: wanted.source.providerSessionId,
+          },
+        }),
+      ).toEqual({
+        importedCount: 0,
+        skippedCount: 1,
+        importedThreadIds: [importId(wanted)],
+      });
+      expect(yield* projections.getThread(importId(wanted))).toMatchObject({
+        id: importId(wanted),
+      });
+      expect(yield* Effect.option(projections.getThread(importId(other)))).toEqual(Option.none());
+    }).pipe(Effect.scoped, Effect.provide(persistence)),
 );
