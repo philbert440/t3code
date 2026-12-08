@@ -9690,6 +9690,13 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
 
     const findThreadIdsByNativeSession: ProjectionStoreV2Shape["findThreadIdsByNativeSession"] =
       Effect.fn("ProjectionStore.findThreadIdsByNativeSession")(function* (input) {
+        // Pi resumes by session file path. A UUID still names that file, as
+        // `<stamp>_<id>.jsonl` or `<dir>/<id>.jsonl`. A path lookup stays exact.
+        const piSessionFileLookup = input.driver === "pi" && !input.nativeSessionId.includes("/");
+        const escapeLike = (value: string) =>
+          value.replace(/[\\%_]/g, (character) => `\\${character}`);
+        const piLikePattern = (separator: "_" | "/") =>
+          `%${separator === "_" ? "\\_" : "/"}${escapeLike(input.nativeSessionId)}.jsonl`;
         const rows = yield* sql<{ readonly thread_id: string }>`
           SELECT p.thread_id AS thread_id
           FROM orchestration_v2_projection_provider_threads AS p
@@ -9699,7 +9706,13 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
             AND t.deleted_at IS NULL
             AND (
               json_extract(p.payload_json, '$.nativeThreadRef.nativeId') = ${input.nativeSessionId}
-              OR p.provider_session_id = ${input.nativeSessionId}
+              OR p.provider_session_id = ${input.nativeSessionId}${
+                piSessionFileLookup
+                  ? sql`
+              OR json_extract(p.payload_json, '$.nativeThreadRef.nativeId') LIKE ${piLikePattern("_")} ESCAPE ${"\\"}
+              OR json_extract(p.payload_json, '$.nativeThreadRef.nativeId') LIKE ${piLikePattern("/")} ESCAPE ${"\\"}`
+                  : sql``
+              }
             )
           ORDER BY t.updated_at DESC, p.thread_id ASC
         `;

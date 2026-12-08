@@ -197,6 +197,7 @@ function messageEvents(input: {
 const make = Effect.gen(function* () {
   const scanner = yield* AgentSessionScanner.AgentSessionScanner;
   const orchestrator = yield* Orchestrator.OrchestratorV2;
+  const projectionStore = yield* ProjectionStore.ProjectionStoreV2;
   const projects = yield* ProjectService.ProjectService;
   const eventSink = yield* EventSink.EventSinkV2;
   const idAllocator = yield* IdAllocator.IdAllocatorV2;
@@ -262,7 +263,7 @@ const make = Effect.gen(function* () {
         ),
       );
     })).flat();
-    const outcomes = scanner.recentThreads(project.workspaceRoot, completedSources);
+    const outcomes = scanner.recentThreads(project.workspaceRoot, completedSources, input.target);
     const importedThreadIds = new Set<ThreadId>();
     let importedCount = 0;
     let skippedCount = 0;
@@ -270,7 +271,9 @@ const make = Effect.gen(function* () {
     yield* Stream.runForEach(outcomes, (outcome) =>
       Effect.gen(function* () {
         if (outcome._tag === "Skipped") {
-          skippedCount += 1;
+          // Skipped carries no source, so a targeted import cannot tell the
+          // requested session from an unrelated transcript.
+          if (input.target === undefined) skippedCount += 1;
           return;
         }
         // A targeted import leaves every other session untouched and uncounted.
@@ -286,6 +289,19 @@ const make = Effect.gen(function* () {
           `import:${source.providerInstanceId}:${source.providerSessionId}`,
         );
         if (outcome._tag === "AlreadyImported") {
+          if (input.target !== undefined) {
+            const existing = yield* orchestrator.getThreadRecords(threadId, []).pipe(
+              Effect.asSome,
+              Effect.catch((cause) =>
+                isProjectionStoreThreadNotFoundError(cause.cause)
+                  ? Effect.succeedNone
+                  : Effect.fail(new AgentSessionScanError({ operation: "read-projects", cause })),
+              ),
+            );
+            if (Option.isNone(existing) || existing.value.thread.deletedAt !== null) {
+              return;
+            }
+          }
           importedThreadIds.add(threadId);
           return;
         }
@@ -357,7 +373,9 @@ const make = Effect.gen(function* () {
             }
             yield* persistRuntime;
             yield* runtimes.recordImportedTranscript({ threadId, source });
-            importedThreadIds.add(threadId);
+            if (input.target === undefined || existing.value.thread.deletedAt === null) {
+              importedThreadIds.add(threadId);
+            }
             return null;
           }
 
@@ -481,7 +499,25 @@ const make = Effect.gen(function* () {
               },
             ],
           });
-          if (committed.length === 0) return null;
+          if (committed.length === 0) {
+            if (input.target !== undefined) {
+              const ownersOf = (nativeSessionId: string) =>
+                projectionStore
+                  .findThreadIdsByNativeSession({ driver, nativeSessionId })
+                  .pipe(
+                    Effect.mapError(
+                      (cause) => new AgentSessionScanError({ operation: "read-projects", cause }),
+                    ),
+                  );
+              const byNativeId = yield* ownersOf(nativeThreadId);
+              const owners =
+                byNativeId.length === 0 && thread.source === "pi"
+                  ? yield* ownersOf(thread.providerSessionId)
+                  : byNativeId;
+              for (const ownerId of owners) importedThreadIds.add(ownerId);
+            }
+            return null;
+          }
           yield* persistRuntime;
           yield* runtimes.recordImportedTranscript({ threadId, source });
           return true;

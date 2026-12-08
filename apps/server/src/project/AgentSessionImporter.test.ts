@@ -233,6 +233,7 @@ const makeImporter = Effect.fn(function* (
           sinkLayer,
           settings,
           Layer.succeed(IdAllocator.IdAllocatorV2, yield* IdAllocator.IdAllocatorV2),
+          Layer.succeed(ProjectionStore.ProjectionStoreV2, projections),
           Layer.succeed(
             ProviderSessionRuntime.ProviderSessionRuntimeRepository,
             yield* ProviderSessionRuntime.ProviderSessionRuntimeRepository,
@@ -1075,7 +1076,7 @@ it.effect("imports only the targeted session and reports its thread id", () =>
       }),
     ).toEqual({
       importedCount: 1,
-      skippedCount: 1,
+      skippedCount: 0,
       importedThreadIds: [importId(wanted)],
     });
     expect((yield* projections.getThread(importId(wanted))).historyOrigin).toBe("v1_import");
@@ -1115,7 +1116,7 @@ it.effect(
         }),
       ).toEqual({
         importedCount: 0,
-        skippedCount: 1,
+        skippedCount: 0,
         importedThreadIds: [importId(wanted)],
       });
       expect(yield* projections.getThread(importId(wanted))).toMatchObject({
@@ -1123,4 +1124,182 @@ it.effect(
       });
       expect(yield* Effect.option(projections.getThread(importId(other)))).toEqual(Option.none());
     }).pipe(Effect.scoped, Effect.provide(persistence)),
+);
+
+it.effect("a targeted import finds an old session buried behind newer unimported sessions", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-import-targeted-old-" });
+    const repo = path.join(root, "repo");
+    yield* fs.makeDirectory(repo, { recursive: true });
+    const claudeHome = path.join(root, "claude");
+    const codexHome = path.join(root, "codex");
+    const sessions = path.join(codexHome, "sessions", "2026", "09", "01");
+    yield* fs.makeDirectory(sessions, { recursive: true });
+    const nowMs = DateTime.toEpochMillis(now);
+    yield* TestClock.setTime(nowMs);
+    const writeSession = function* (input: {
+      readonly name: string;
+      readonly sessionId: string;
+      readonly mtimeMs: number;
+    }) {
+      const file = path.join(sessions, input.name);
+      const records = [
+        { type: "session_meta", payload: { id: input.sessionId, cwd: repo } },
+        {
+          type: "event_msg",
+          payload: { type: "user_message", message: `Request ${input.sessionId}` },
+        },
+        {
+          type: "response_item",
+          payload: {
+            type: "message",
+            role: "assistant",
+            content: [{ type: "output_text", text: "Done" }],
+          },
+        },
+      ];
+      yield* fs.writeFileString(
+        file,
+        records.map((record) => JSON.stringify(record) + "\n").join(""),
+      );
+      const modifiedAtSeconds = input.mtimeMs / 1000;
+      yield* fs.utimes(file, modifiedAtSeconds, modifiedAtSeconds);
+    };
+    for (let index = 0; index < 101; index++) {
+      yield* writeSession({
+        name: `rollout-${String(index).padStart(3, "0")}.jsonl`,
+        sessionId: `session-${index}`,
+        mtimeMs: nowMs - (index + 1) * 1000,
+      });
+    }
+    yield* writeSession({
+      name: "rollout-old.jsonl",
+      sessionId: "session-old",
+      mtimeMs: nowMs - 31 * 24 * 60 * 60 * 1000,
+    });
+
+    const scannerContext = yield* Layer.build(
+      AgentSessionScanner.layer.pipe(
+        Layer.provide(
+          Layer.mergeAll(
+            ServerConfig.layerTest(claudeHome, { prefix: "t3-import-targeted-old-config-" }),
+            ServerSettings.layerTest({
+              providerInstances: {
+                [ProviderInstanceId.make("claudeAgent")]: {
+                  driver: ProviderDriverKind.make("claudeAgent"),
+                  config: { homePath: claudeHome },
+                },
+                [ProviderInstanceId.make("codex")]: {
+                  driver: ProviderDriverKind.make("codex"),
+                  config: { homePath: codexHome },
+                },
+                [ProviderInstanceId.make("pi")]: {
+                  driver: ProviderDriverKind.make("pi"),
+                  enabled: false,
+                  config: {},
+                },
+              },
+            }),
+            Layer.mock(ProjectStore.ProjectStoreV2)({ listShells: () => Effect.succeed([]) }),
+            Layer.succeed(
+              ProviderSessionRuntime.ProviderSessionRuntimeRepository,
+              yield* ProviderSessionRuntime.ProviderSessionRuntimeRepository,
+            ),
+          ),
+        ),
+      ),
+    );
+    const importer = yield* makeImporter([], Effect.void, undefined, undefined, undefined, {
+      workspaceRoot: repo,
+      scanner: Context.get(scannerContext, AgentSessionScanner.AgentSessionScanner),
+    });
+    const oldThreadId = ThreadId.make("import:codex:session-old");
+
+    expect(
+      yield* importer.importRecentAgentThreads({
+        projectId,
+        target: { source: "codex", providerSessionId: "session-old" },
+      }),
+    ).toEqual({
+      importedCount: 1,
+      skippedCount: 0,
+      importedThreadIds: [oldThreadId],
+    });
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    expect((yield* projections.getThread(oldThreadId)).historyOrigin).toBe("v1_import");
+    expect(
+      yield* Effect.option(projections.getThread(ThreadId.make("import:codex:session-0"))),
+    ).toEqual(Option.none());
+    expect(
+      yield* Effect.option(projections.getThread(ThreadId.make("import:codex:session-100"))),
+    ).toEqual(Option.none());
+  }).pipe(Effect.scoped, Effect.provide(Layer.merge(persistence, NodeServices.layer))),
+);
+
+it.effect("a targeted import reports the live thread that already owns the native session", () =>
+  Effect.gen(function* () {
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    const source = candidate(CODEX_MODEL_SELECTION, "live-owner");
+    const ownerId = yield* seedOwner(source);
+    const importer = yield* makeImporter([source]);
+
+    expect(
+      yield* importer.importRecentAgentThreads({
+        projectId,
+        target: {
+          source: source.source.provider,
+          providerSessionId: source.source.providerSessionId,
+        },
+      }),
+    ).toEqual({
+      importedCount: 0,
+      skippedCount: 0,
+      importedThreadIds: [ownerId],
+    });
+    expect(yield* Effect.option(projections.getThread(importId(source)))).toEqual(Option.none());
+  }).pipe(Effect.scoped, Effect.provide(persistence)),
+);
+
+it.effect("a targeted import omits soft-deleted threads", () =>
+  Effect.gen(function* () {
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    const source = candidate(CODEX_MODEL_SELECTION, "soft-deleted");
+    const threadId = importId(source);
+    const target = {
+      source: source.source.provider,
+      providerSessionId: source.source.providerSessionId,
+    };
+    const first = yield* makeImporter([source]);
+    expect(yield* first.importRecentAgentThreads({ projectId, target })).toEqual({
+      importedCount: 1,
+      skippedCount: 0,
+      importedThreadIds: [threadId],
+    });
+    const thread = yield* projections.getThread(threadId);
+    yield* projections.apply({
+      id: EventId.make(`${threadId}:deleted`),
+      type: "thread.deleted",
+      threadId,
+      occurredAt: now,
+      payload: { ...thread, deletedAt: now },
+    });
+
+    const alreadyImported = yield* makeImporter([
+      { _tag: "AlreadyImported", source: source.source },
+    ]);
+    expect(yield* alreadyImported.importRecentAgentThreads({ projectId, target })).toEqual({
+      importedCount: 0,
+      skippedCount: 0,
+      importedThreadIds: [],
+    });
+
+    const replay = yield* makeImporter([source]);
+    expect(yield* replay.importRecentAgentThreads({ projectId, target })).toEqual({
+      importedCount: 0,
+      skippedCount: 0,
+      importedThreadIds: [],
+    });
+  }).pipe(Effect.scoped, Effect.provide(persistence)),
 );
