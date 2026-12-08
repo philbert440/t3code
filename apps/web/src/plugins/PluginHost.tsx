@@ -13,6 +13,7 @@ import * as React from "react";
 import type {
   ClientFeatureContribution as SdkClientFeatureContribution,
   ClientPluginServices,
+  PluginLinkInterceptor,
   WebPluginHost,
 } from "@t3tools/plugin-sdk/web";
 import type {
@@ -43,6 +44,7 @@ import { openPluginPanel, pluginPanels, type PluginPanelDescription } from "./pa
 import { builtinClientPlugins } from "./builtin";
 import { installWebPluginModules } from "./modules";
 import { pluginContributions, pluginRoutePath } from "./contributions";
+import { registerPluginLinkInterceptor, unregisterPluginLinkInterceptors } from "./links";
 
 export type ClientFeatureContribution<Props extends object = Record<string, unknown>> =
   SdkClientFeatureContribution<Props>;
@@ -167,6 +169,11 @@ export function createClientPluginRuntime(environmentId: EnvironmentId, httpBase
     const styles: string[] = [];
     const panels = new Map<string, PluginPanelDescription>();
     const extraContributions: Parameters<typeof pluginContributions.register>[1][number][] = [];
+    const stagedLinkInterceptors = new Set<{
+      readonly interceptor: PluginLinkInterceptor;
+      dispose?: () => void;
+      disposed: boolean;
+    }>();
     const services: PluginServiceContribution[] = [];
     const serviceScope = `environment:${environmentId}`;
     let activationDisposer: (() => void | Promise<void>) | undefined;
@@ -197,6 +204,7 @@ export function createClientPluginRuntime(environmentId: EnvironmentId, httpBase
     const disposeActivation = () => {
       generationAlive = false;
       registrationOpen = false;
+      stagedLinkInterceptors.clear();
       if (releaseServices) {
         const release = releaseServices;
         releaseServices = undefined;
@@ -463,6 +471,33 @@ export function createClientPluginRuntime(environmentId: EnvironmentId, httpBase
             }
           },
         },
+        links: {
+          registerInterceptor: (interceptor) => {
+            if (!generationAlive) throw new Error("This plugin generation has been disposed.");
+            if (!plugin.manifest.permissions?.includes("ui"))
+              throw new Error("Link interceptor registration requires ui permission.");
+            if (typeof interceptor !== "function")
+              throw new Error("A link interceptor must be a function.");
+            if (committed) {
+              return registerPluginLinkInterceptor(registrationKey, environmentId, interceptor);
+            }
+            const entry: {
+              readonly interceptor: PluginLinkInterceptor;
+              dispose?: () => void;
+              disposed: boolean;
+            } = {
+              interceptor,
+              disposed: false,
+            };
+            stagedLinkInterceptors.add(entry);
+            return () => {
+              if (entry.disposed) return;
+              entry.disposed = true;
+              stagedLinkInterceptors.delete(entry);
+              entry.dispose?.();
+            };
+          },
+        },
         services: {
           ...serviceApi(serviceScope, "client:services"),
           host: serviceApi("host", CLIENT_HOST_SERVICES_PERMISSION),
@@ -539,11 +574,13 @@ export function createClientPluginRuntime(environmentId: EnvironmentId, httpBase
       let unregister = () => pluginFeatures.unregister(registrationKey);
       let unregisterPanels = () => pluginPanels.unregister(registrationKey);
       let unregisterContributions = () => pluginContributions.unregister(registrationKey);
+      const unregisterLinks = () => unregisterPluginLinkInterceptors(registrationKey);
       const cleanup = () => {
         for (const remove of [
           unregister,
           unregisterPanels,
           unregisterContributions,
+          unregisterLinks,
           ...nodes.map((node) => () => node.remove()),
         ]) {
           try {
@@ -566,6 +603,16 @@ export function createClientPluginRuntime(environmentId: EnvironmentId, httpBase
           })),
         );
         unregisterContributions = pluginContributions.register(registrationKey, extraContributions);
+        for (const entry of stagedLinkInterceptors) {
+          if (!entry.disposed) {
+            entry.dispose = registerPluginLinkInterceptor(
+              registrationKey,
+              environmentId,
+              entry.interceptor,
+            );
+          }
+        }
+        stagedLinkInterceptors.clear();
       } catch (error) {
         cleanup();
         throw error;

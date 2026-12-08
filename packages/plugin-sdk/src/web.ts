@@ -89,6 +89,13 @@ export interface PluginAction<PaletteItem = never> {
   readonly run: (context: PluginActionContext) => void | Promise<void>;
   readonly getPaletteItem?: () => PaletteItem | undefined;
 }
+export interface PluginLinkInterceptContext {
+  readonly href: string;
+  readonly source: "chat-markdown" | "command-output";
+  readonly environmentId: EnvironmentId;
+  readonly threadRef?: ScopedThreadRef | null;
+}
+export type PluginLinkInterceptor = (context: PluginLinkInterceptContext) => boolean | void;
 
 /** The web host also powers Electron's web client; main-process APIs live in /desktop. */
 export interface WebPluginHost<
@@ -121,6 +128,9 @@ export interface WebPluginHost<
     readonly open: (path: string) => void;
   };
   readonly actions: { readonly register: (actions: readonly PluginAction<PaletteItem>[]) => void };
+  readonly links: {
+    readonly registerInterceptor: (interceptor: PluginLinkInterceptor) => PluginDisposer;
+  };
   readonly services: ClientPluginServices & { readonly host: ClientPluginServices };
   readonly invoke: (method: string, input?: unknown) => Promise<unknown>;
   readonly desktop: {

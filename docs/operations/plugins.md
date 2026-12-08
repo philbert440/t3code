@@ -140,7 +140,8 @@ available for broader replacements. Builtins and external components register th
 same registry; the host bootstrap and recovery controls remain available independently.
 
 Markdown element renderers expose `markdown.element.<tag>` slots with their original
-React Markdown props. Diff callbacks expose `diff.header.metadata`,
+React Markdown props. Command output panels expose the `chat.commandOutputPanel` slot and
+linkify HTTP(S) URLs in streamed output. Diff callbacks expose `diff.header.metadata`,
 `diff.header.filename-suffix`, `diff.header.prefix`, `diff.footer`, and `diff.annotation`.
 These receive live file metadata and the current rendering callbacks or annotation children,
 so replacements can preserve the existing controls and actions.
@@ -183,7 +184,13 @@ when the action needs an existing thread.
 
 Register features, panels, and `host.style(css)` during activation. Panel controls appear
 in the thread's add-panel menu; `host.panels.open(threadRef, id)` is available after activation
-and accepts threads from the extension's own environment. `host.invoke(method, input)` calls
+and accepts threads from the extension's own environment. With `ui` permission,
+`host.links.registerInterceptor(interceptor)` intercepts clicks on links in chat markdown
+(`source: "chat-markdown"`) and command output (`source: "command-output"`) within the
+plugin's environment. Interceptors receive `{ href, source, environmentId, threadRef }` and
+return `true` to prevent default navigation; the call returns a disposer to remove that
+interceptor individually, and remaining interceptors are removed automatically when the
+generation is disposed. `host.invoke(method, input)` calls
 that extension's server commands. Return a cleanup function or use `host.onDispose` for
 listeners and other resources. Cleanup runs on replacement, disable, or host disposal.
 

@@ -3,6 +3,7 @@ import {
   definePluginFeature,
   createPluginContext,
 } from "~/plugins/features";
+import { dispatchPluginLinkInterceptors } from "~/plugins/links";
 import { m } from "../i18n/messages";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages } from "gt-react";
@@ -1360,6 +1361,18 @@ const CHAT_MARKDOWN_COMPONENTS = {
               return;
             }
             if (event.defaultPrevented) return;
+            if (
+              environmentId !== null &&
+              dispatchPluginLinkInterceptors({
+                href,
+                source: "chat-markdown",
+                environmentId,
+                threadRef: threadRef ?? null,
+              })
+            ) {
+              event.preventDefault();
+              return;
+            }
             if (
               resolveLinkTarget({
                 url: href,

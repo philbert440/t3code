@@ -55,6 +55,9 @@ export interface PluginFeatureProps extends Record<SettingsFeature, Record<strin
   "chat.header": ComponentProps<typeof import("../components/chat/ChatHeader").ChatHeader>;
   "chat.composer": ComponentProps<typeof import("../components/chat/ChatComposer").ChatComposer>;
   "chat.composer.banners": ComposerBannerContributionProps;
+  "chat.commandOutputPanel": ComponentProps<
+    typeof import("../components/chat/CommandOutputPanel").CommandOutputPanel
+  >;
   "chat.canvas": ComponentProps<typeof import("../components/chat/ChatCanvas").ChatCanvas>;
   "chat.timeline": ComponentProps<
     typeof import("../components/chat/MessagesTimeline").MessagesTimeline
