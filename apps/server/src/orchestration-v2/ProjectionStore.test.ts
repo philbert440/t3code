@@ -12109,4 +12109,379 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
       }
     }),
   );
+
+  it.effect(
+    "findThreadIdsByNativeSession matches native id or provider session, filters driver, excludes deleted threads, and dedupes",
+    () =>
+      Effect.gen(function* () {
+        const store = yield* ProjectionStore.ProjectionStoreV2;
+        const claude = ProviderDriverKind.make("claudeAgent");
+        const older = DateTime.makeUnsafe("2026-09-01T10:00:00.000Z");
+        const newer = DateTime.makeUnsafe("2026-09-02T10:00:00.000Z");
+        const newest = DateTime.makeUnsafe("2026-09-03T10:00:00.000Z");
+        const threadPayload = (threadId: ThreadId, updatedAt: DateTime.Utc) =>
+          ({
+            createdBy: "user",
+            creationSource: "web",
+            id: threadId,
+            projectId: ProjectId.make("project:native-session"),
+            title: threadId,
+            providerInstanceId,
+            modelSelection,
+            runtimeMode: "full-access",
+            interactionMode: "default",
+            branch: null,
+            worktreePath: null,
+            activeProviderThreadId: null,
+            lineage: {
+              parentThreadId: null,
+              relationshipToParent: null,
+              rootThreadId: threadId,
+            },
+            forkedFrom: null,
+            createdAt: updatedAt,
+            updatedAt,
+            archivedAt: null,
+            settledOverride: null,
+            settledAt: null,
+            lastVisitedAt: null,
+            deletedAt: null,
+          }) as const;
+        const createThread = (name: string, updatedAt: DateTime.Utc) => {
+          const threadId = ThreadId.make(`thread:native-session:${name}`);
+          const payload = threadPayload(threadId, updatedAt);
+          return store
+            .apply({
+              id: EventId.make(`event:native-session:${name}:created`),
+              type: "thread.created",
+              threadId,
+              occurredAt: updatedAt,
+              payload,
+            })
+            .pipe(Effect.as(payload));
+        };
+        const attach = (input: {
+          readonly name: string;
+          readonly threadId: ThreadId;
+          readonly driverKind: ProviderDriverKind;
+          readonly nativeId: string | null;
+          readonly providerSessionId: string | null;
+          readonly updatedAt: DateTime.Utc;
+        }) =>
+          store.apply({
+            id: EventId.make(`event:native-session:${input.name}:provider`),
+            type: "provider-thread.updated",
+            threadId: input.threadId,
+            occurredAt: input.updatedAt,
+            payload: {
+              id: ProviderThreadId.make(`provider-thread:native-session:${input.name}`),
+              driver: input.driverKind,
+              providerInstanceId,
+              providerSessionId:
+                input.providerSessionId === null
+                  ? null
+                  : ProviderSessionId.make(input.providerSessionId),
+              appThreadId: input.threadId,
+              ownerNodeId: null,
+              nativeThreadRef:
+                input.nativeId === null
+                  ? null
+                  : {
+                      driver: input.driverKind,
+                      nativeId: input.nativeId,
+                      strength: "strong",
+                    },
+              nativeConversationHeadRef: null,
+              status: "idle",
+              firstRunOrdinal: 1,
+              lastRunOrdinal: 1,
+              handoffIds: [],
+              forkedFrom: null,
+              createdAt: input.updatedAt,
+              updatedAt: input.updatedAt,
+            },
+          });
+
+        const byNative = yield* createThread("by-native", older);
+        yield* attach({
+          name: "by-native",
+          threadId: byNative.id,
+          driverKind: driver,
+          nativeId: "session-native",
+          providerSessionId: null,
+          updatedAt: older,
+        });
+        const byColumn = yield* createThread("by-column", newer);
+        yield* attach({
+          name: "by-column",
+          threadId: byColumn.id,
+          driverKind: driver,
+          nativeId: "unrelated-native",
+          providerSessionId: "session-column",
+          updatedAt: newer,
+        });
+        const otherDriver = yield* createThread("other-driver", newest);
+        yield* attach({
+          name: "other-driver",
+          threadId: otherDriver.id,
+          driverKind: claude,
+          nativeId: "session-native",
+          providerSessionId: "session-column",
+          updatedAt: newest,
+        });
+        const deleted = yield* createThread("deleted", newest);
+        yield* attach({
+          name: "deleted",
+          threadId: deleted.id,
+          driverKind: driver,
+          nativeId: "session-native",
+          providerSessionId: "session-column",
+          updatedAt: newest,
+        });
+        yield* store.apply({
+          id: EventId.make("event:native-session:deleted"),
+          type: "thread.deleted",
+          threadId: deleted.id,
+          occurredAt: newest,
+          payload: { ...deleted, deletedAt: newest },
+        });
+        const duplicated = yield* createThread("duplicated", older);
+        yield* attach({
+          name: "duplicated-a",
+          threadId: duplicated.id,
+          driverKind: driver,
+          nativeId: "session-dup",
+          providerSessionId: null,
+          updatedAt: older,
+        });
+        yield* attach({
+          name: "duplicated-b",
+          threadId: duplicated.id,
+          driverKind: driver,
+          nativeId: null,
+          providerSessionId: "session-dup",
+          updatedAt: older,
+        });
+        const duplicatedNewer = yield* createThread("duplicated-newer", newer);
+        yield* attach({
+          name: "duplicated-newer",
+          threadId: duplicatedNewer.id,
+          driverKind: driver,
+          nativeId: "session-dup",
+          providerSessionId: null,
+          updatedAt: newer,
+        });
+
+        assert.deepEqual(
+          yield* store.findThreadIdsByNativeSession({
+            driver,
+            nativeSessionId: "session-native",
+          }),
+          [byNative.id],
+        );
+        assert.deepEqual(
+          yield* store.findThreadIdsByNativeSession({
+            driver,
+            nativeSessionId: "session-column",
+          }),
+          [byColumn.id],
+        );
+        assert.deepEqual(
+          yield* store.findThreadIdsByNativeSession({
+            driver: claude,
+            nativeSessionId: "session-native",
+          }),
+          [otherDriver.id],
+        );
+        assert.deepEqual(
+          yield* store.findThreadIdsByNativeSession({
+            driver: claude,
+            nativeSessionId: "session-column",
+          }),
+          [otherDriver.id],
+        );
+        assert.deepEqual(
+          yield* store.findThreadIdsByNativeSession({ driver, nativeSessionId: "session-dup" }),
+          [duplicatedNewer.id, duplicated.id],
+        );
+        assert.deepEqual(
+          yield* store.findThreadIdsByNativeSession({ driver, nativeSessionId: "missing" }),
+          [],
+        );
+      }),
+  );
+
+  it.effect(
+    "findThreadIdsByNativeSession matches a Pi UUID to its session file and escapes LIKE metacharacters",
+    () =>
+      Effect.gen(function* () {
+        const store = yield* ProjectionStore.ProjectionStoreV2;
+        const pi = ProviderDriverKind.make("pi");
+        const at = DateTime.makeUnsafe("2026-09-04T10:00:00.000Z");
+        const create = function* (input: {
+          readonly name: string;
+          readonly driverKind: ProviderDriverKind;
+          readonly nativeId: string;
+          readonly deleted?: boolean;
+        }) {
+          const threadId = ThreadId.make(`thread:pi-uuid:${input.name}`);
+          const thread = {
+            createdBy: "user" as const,
+            creationSource: "web" as const,
+            id: threadId,
+            projectId: ProjectId.make("project:pi-uuid"),
+            title: input.name,
+            providerInstanceId,
+            modelSelection,
+            runtimeMode: "full-access" as const,
+            interactionMode: "default" as const,
+            branch: null,
+            worktreePath: null,
+            activeProviderThreadId: null,
+            lineage: {
+              parentThreadId: null,
+              relationshipToParent: null,
+              rootThreadId: threadId,
+            },
+            forkedFrom: null,
+            createdAt: at,
+            updatedAt: at,
+            archivedAt: null,
+            settledOverride: null,
+            settledAt: null,
+            lastVisitedAt: null,
+            deletedAt: null,
+          };
+          yield* store.apply({
+            id: EventId.make(`event:pi-uuid:${input.name}:created`),
+            type: "thread.created",
+            threadId,
+            occurredAt: at,
+            payload: thread,
+          });
+          yield* store.apply({
+            id: EventId.make(`event:pi-uuid:${input.name}:provider`),
+            type: "provider-thread.updated",
+            threadId,
+            occurredAt: at,
+            payload: {
+              id: ProviderThreadId.make(`provider-thread:pi-uuid:${input.name}`),
+              driver: input.driverKind,
+              providerInstanceId,
+              providerSessionId: null,
+              appThreadId: threadId,
+              ownerNodeId: null,
+              nativeThreadRef: {
+                driver: input.driverKind,
+                nativeId: input.nativeId,
+                strength: "strong",
+              },
+              nativeConversationHeadRef: null,
+              status: "idle",
+              firstRunOrdinal: 1,
+              lastRunOrdinal: 1,
+              handoffIds: [],
+              forkedFrom: null,
+              createdAt: at,
+              updatedAt: at,
+            },
+          });
+          if (input.deleted === true) {
+            yield* store.apply({
+              id: EventId.make(`event:pi-uuid:${input.name}:deleted`),
+              type: "thread.deleted",
+              threadId,
+              occurredAt: at,
+              payload: { ...thread, deletedAt: at },
+            });
+          }
+          return threadId;
+        };
+        const underscore = yield* create({
+          name: "underscore",
+          driverKind: pi,
+          nativeId: "/home/pi/sessions/2026-01-03_ab_cd.jsonl",
+        });
+        const wildcard = yield* create({
+          name: "wildcard",
+          driverKind: pi,
+          nativeId: "/home/pi/sessions/2026-01-03_abXcd.jsonl",
+        });
+        const slash = yield* create({
+          name: "slash",
+          driverKind: pi,
+          nativeId: "/home/pi/sessions/plain-uuid.jsonl",
+        });
+        const percent = yield* create({
+          name: "percent",
+          driverKind: pi,
+          nativeId: "/home/pi/sessions/2026-01-01_100%.jsonl",
+        });
+        yield* create({
+          name: "percent-wildcard",
+          driverKind: pi,
+          nativeId: "/home/pi/sessions/2026-01-01_100X.jsonl",
+        });
+        const backslash = yield* create({
+          name: "backslash",
+          driverKind: pi,
+          nativeId: "/home/pi/sessions/2026-01-01_a\\b.jsonl",
+        });
+        yield* create({
+          name: "backslash-wildcard",
+          driverKind: pi,
+          nativeId: "/home/pi/sessions/2026-01-01_aXb.jsonl",
+        });
+        yield* create({
+          name: "deleted",
+          driverKind: pi,
+          nativeId: "/home/pi/sessions/2026-01-03_gone.jsonl",
+          deleted: true,
+        });
+        yield* create({
+          name: "other-driver",
+          driverKind: driver,
+          nativeId: "/home/pi/sessions/2026-01-03_ab_cd.jsonl",
+        });
+
+        assert.deepEqual(
+          yield* store.findThreadIdsByNativeSession({ driver: pi, nativeSessionId: "ab_cd" }),
+          [underscore],
+        );
+        assert.deepEqual(
+          yield* store.findThreadIdsByNativeSession({ driver: pi, nativeSessionId: "plain-uuid" }),
+          [slash],
+        );
+        assert.deepEqual(
+          yield* store.findThreadIdsByNativeSession({ driver: pi, nativeSessionId: "100%" }),
+          [percent],
+        );
+        assert.deepEqual(
+          yield* store.findThreadIdsByNativeSession({ driver: pi, nativeSessionId: "a\\b" }),
+          [backslash],
+        );
+        assert.deepEqual(
+          yield* store.findThreadIdsByNativeSession({ driver: pi, nativeSessionId: "gone" }),
+          [],
+        );
+        assert.deepEqual(
+          yield* store.findThreadIdsByNativeSession({ driver, nativeSessionId: "ab_cd" }),
+          [],
+        );
+        assert.deepEqual(
+          yield* store.findThreadIdsByNativeSession({
+            driver: pi,
+            nativeSessionId: "/home/pi/sessions/2026-01-03_ab_cd.jsonl",
+          }),
+          [underscore],
+        );
+        assert.deepEqual(
+          yield* store.findThreadIdsByNativeSession({
+            driver: pi,
+            nativeSessionId: "/home/pi/sessions/2026-01-03_abXcd.jsonl",
+          }),
+          [wildcard],
+        );
+      }),
+  );
 });
