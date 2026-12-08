@@ -3,6 +3,7 @@ import {
   definePluginFeature,
   createPluginContext,
 } from "~/plugins/features";
+import { dispatchPluginLinkInterceptors } from "~/plugins/links";
 import { m } from "../i18n/messages";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages } from "gt-react";
@@ -1332,6 +1333,25 @@ const CHAT_MARKDOWN_COMPONENTS = {
             }
             if (
               href &&
+              environmentId !== null &&
+              !event.defaultPrevented &&
+              !event.metaKey &&
+              !event.ctrlKey &&
+              !event.shiftKey &&
+              !event.altKey &&
+              dispatchPluginLinkInterceptors({
+                href,
+                source: "chat-markdown",
+                environmentId,
+                threadRef: threadRef ?? null,
+              })
+            ) {
+              event.preventDefault();
+              event.stopPropagation();
+              return;
+            }
+            if (
+              href &&
               faviconHost !== null &&
               mediaKindFromPath(href) !== null &&
               mediaKindFromPath(href) !== "audio" &&
@@ -1471,6 +1491,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
             link={link}
             originalUrl={href}
             target={pullRequestPreviewTarget}
+            threadRef={threadRef}
             confirmBeforeOpen={confirmBeforeOpen}
             onOpenPullRequest={(targetUrl) =>
               openChangeRequestLink(

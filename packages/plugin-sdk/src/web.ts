@@ -89,6 +89,13 @@ export interface PluginAction<PaletteItem = never> {
   readonly run: (context: PluginActionContext) => void | Promise<void>;
   readonly getPaletteItem?: () => PaletteItem | undefined;
 }
+export interface PluginLinkInterceptContext {
+  readonly href: string;
+  readonly source: "chat-markdown" | "command-output";
+  readonly environmentId: EnvironmentId;
+  readonly threadRef?: ScopedThreadRef | null;
+}
+export type PluginLinkInterceptor = (context: PluginLinkInterceptContext) => boolean | void;
 
 export interface PluginComposerInsertOptions {
   /** Defaults to "append". Appended and prepended text is separated by a blank line. */
@@ -150,6 +157,9 @@ export interface WebPluginHost<
   readonly threads: {
     /** Resolves to null when the draft could not be opened. */
     readonly openDraft: (options?: PluginOpenDraftOptions) => Promise<PluginOpenDraftResult | null>;
+  };
+  readonly links: {
+    readonly registerInterceptor: (interceptor: PluginLinkInterceptor) => PluginDisposer;
   };
   readonly services: ClientPluginServices & { readonly host: ClientPluginServices };
   readonly invoke: (method: string, input?: unknown) => Promise<unknown>;
