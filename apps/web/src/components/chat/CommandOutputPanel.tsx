@@ -1,12 +1,12 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { CommandOutputView } from "@t3tools/client-runtime/state/command-output";
-import type { EnvironmentId, ScopedThreadRef, ThreadId, TurnItemId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId, TurnItemId } from "@t3tools/contracts";
 import { TERMINAL_PALETTES, terminalOutputSpans } from "@t3tools/shared/terminalOutput";
 import { T, Var } from "gt-react";
 import { Fragment, useLayoutEffect, useRef } from "react";
 
 import { definePluginComponent } from "~/plugins/features";
-import { dispatchPluginLinkInterceptors, tokenizeCommandOutputLinks } from "~/plugins/links";
+import { dispatchPluginLinkInterceptors, tokenizeStyledCommandOutputSpans } from "~/plugins/links";
 import { useTheme } from "../../hooks/useTheme";
 import { useServerConfigs } from "../../state/entities";
 import { orchestrationEnvironment } from "../../state/orchestration";
@@ -19,47 +19,6 @@ export function useCommandOutputStreaming(environmentId: EnvironmentId): boolean
   return (
     useServerConfigs().get(environmentId)?.environment.capabilities.commandOutputStreaming === true
   );
-}
-
-function renderCommandOutputText(
-  text: string,
-  environmentId: EnvironmentId,
-  threadRef: ScopedThreadRef,
-) {
-  const tokens = tokenizeCommandOutputLinks(text);
-  if (tokens.length === 1 && tokens[0]?.kind === "text") {
-    return tokens[0].text;
-  }
-  let offset = 0;
-  return tokens.map((token) => {
-    const startOffset = offset;
-    offset += token.text.length;
-    return token.kind === "link" ? (
-      <a
-        key={startOffset}
-        href={token.href}
-        target="_blank"
-        rel="noreferrer noopener"
-        className="underline decoration-current/40 hover:decoration-current"
-        onClick={(event) => {
-          if (
-            dispatchPluginLinkInterceptors({
-              href: token.href,
-              source: "command-output",
-              environmentId,
-              threadRef,
-            })
-          ) {
-            event.preventDefault();
-          }
-        }}
-      >
-        {token.text}
-      </a>
-    ) : (
-      token.text
-    );
-  });
 }
 
 /**
@@ -118,6 +77,7 @@ function CommandOutputPanelImpl(props: {
   }
   // Parse after all hooks to preserve the text/theme compiler cache.
   const spans = terminalOutputSpans(text, TERMINAL_PALETTES[resolvedTheme]);
+  const tokens = tokenizeStyledCommandOutputSpans(spans);
   const threadRef = scopeThreadRef(props.environmentId, props.threadId);
   return (
     <div
@@ -134,18 +94,65 @@ function CommandOutputPanelImpl(props: {
           <T>Earlier output not shown</T>
         </div>
       ) : null}
-      {spans.map((span, index) => {
-        const content = renderCommandOutputText(span.text, props.environmentId, threadRef);
-        return span.style === null ? (
-          // Spans never reorder and are rebuilt on each update.
-          // oxlint-disable-next-line react/no-array-index-key
-          <Fragment key={index}>{content}</Fragment>
-        ) : (
-          // Spans never reorder and are rebuilt on each update.
-          // oxlint-disable-next-line react/no-array-index-key
-          <span key={index} style={span.style}>
-            {content}
-          </span>
+      {tokens.map((token, index) => {
+        if (token.kind === "text") {
+          return token.style === null ? (
+            // Tokens never reorder and are rebuilt on each update.
+            // oxlint-disable-next-line react/no-array-index-key
+            <Fragment key={index}>{token.text}</Fragment>
+          ) : (
+            // Tokens never reorder and are rebuilt on each update.
+            // oxlint-disable-next-line react/no-array-index-key
+            <span key={index} style={token.style}>
+              {token.text}
+            </span>
+          );
+        }
+        return (
+          <a
+            // Tokens never reorder and are rebuilt on each update.
+            // oxlint-disable-next-line react/no-array-index-key
+            key={index}
+            href={token.href}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="underline decoration-current/40 hover:decoration-current"
+            onClick={(event) => {
+              if (
+                event.defaultPrevented ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+              ) {
+                return;
+              }
+              if (
+                dispatchPluginLinkInterceptors({
+                  href: token.href,
+                  source: "command-output",
+                  environmentId: props.environmentId,
+                  threadRef,
+                })
+              ) {
+                event.preventDefault();
+              }
+            }}
+          >
+            {token.segments.map((segment, segmentIndex) =>
+              segment.style === null ? (
+                // Segments never reorder and are rebuilt on each update.
+                // oxlint-disable-next-line react/no-array-index-key
+                <Fragment key={segmentIndex}>{segment.text}</Fragment>
+              ) : (
+                // Segments never reorder and are rebuilt on each update.
+                // oxlint-disable-next-line react/no-array-index-key
+                <span key={segmentIndex} style={segment.style}>
+                  {segment.text}
+                </span>
+              ),
+            )}
+          </a>
         );
       })}
     </div>

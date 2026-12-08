@@ -1,11 +1,14 @@
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { TERMINAL_PALETTES, terminalOutputSpans } from "@t3tools/shared/terminalOutput";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   dispatchPluginLinkInterceptors,
   registerPluginLinkInterceptor,
   tokenizeCommandOutputLinks,
+  tokenizeStyledCommandOutputSpans,
   unregisterPluginLinkInterceptors,
+  type PluginLinkInterceptContext,
 } from "./links";
 
 const ENV_A = EnvironmentId.make("env-a");
@@ -191,6 +194,57 @@ describe("plugin link interceptors", () => {
     expect(calls).toEqual(["broken", "healthy"]);
     expect(errorSpy).toHaveBeenCalledTimes(1);
   });
+
+  it("passes a frozen context snapshot so one interceptor cannot mutate context for later ones", () => {
+    const calls: string[] = [];
+    const observed: PluginLinkInterceptContext[] = [];
+    const inputContext = {
+      href: "https://example.com/immutable",
+      source: "chat-markdown" as const,
+      environmentId: ENV_A,
+      threadRef: { environmentId: ENV_A, threadId: THREAD_1 },
+    };
+
+    registerTracked("env-a:mutator#1", ENV_A, (context) => {
+      calls.push("mutator");
+      expect(Object.isFrozen(context)).toBe(true);
+      expect(Object.isFrozen(context.threadRef)).toBe(true);
+      expect(() => {
+        (context as { environmentId: EnvironmentId }).environmentId = ENV_B;
+      }).toThrow(TypeError);
+      expect(() => {
+        (context as { href: string }).href = "https://evil.example.com";
+      }).toThrow(TypeError);
+      expect(() => {
+        (context.threadRef as { environmentId: EnvironmentId }).environmentId = ENV_B;
+      }).toThrow(TypeError);
+      // Even mutating the caller's original object must not affect dispatch routing or later interceptors.
+      inputContext.environmentId = ENV_B;
+      inputContext.href = "https://mutated.example.com";
+      inputContext.threadRef.environmentId = ENV_B;
+      return false;
+    });
+    registerTracked("env-b:other#1", ENV_B, () => {
+      calls.push("env-b");
+      return true;
+    });
+    registerTracked("env-a:observer#1", ENV_A, (context) => {
+      calls.push("observer");
+      observed.push(context);
+      return true;
+    });
+
+    expect(dispatchPluginLinkInterceptors(inputContext)).toBe(true);
+    expect(calls).toEqual(["mutator", "observer"]);
+    expect(observed).toEqual([
+      {
+        href: "https://example.com/immutable",
+        source: "chat-markdown",
+        environmentId: ENV_A,
+        threadRef: { environmentId: ENV_A, threadId: THREAD_1 },
+      },
+    ]);
+  });
 });
 
 describe("tokenizeCommandOutputLinks", () => {
@@ -275,6 +329,67 @@ describe("tokenizeCommandOutputLinks", () => {
       { kind: "text", text: '" `' },
       { kind: "link", text: "https://example.com/tick", href: "https://example.com/tick" },
       { kind: "text", text: "` https://." },
+    ]);
+  });
+
+  it("trims thousands of trailing closing parentheses in linear time", () => {
+    const trailing = ")".repeat(10_000);
+    const input = `https://example.com/${trailing}`;
+    const tokens = tokenizeCommandOutputLinks(input);
+
+    expect(tokens).toEqual([
+      { kind: "link", text: "https://example.com/", href: "https://example.com/" },
+      { kind: "text", text: trailing },
+    ]);
+  });
+});
+
+describe("tokenizeStyledCommandOutputSpans", () => {
+  it("keeps an ANSI-split URL inside one link token with its styled segments intact", () => {
+    const spans = terminalOutputSpans(
+      "Visit \u001b[36mhttps://example.com/\u001b[33mpath?a=1\u001b[0m).",
+      TERMINAL_PALETTES.dark,
+    );
+
+    const tokens = tokenizeStyledCommandOutputSpans(spans);
+    const linkTokens = tokens.filter((token) => token.kind === "link");
+
+    expect(linkTokens).toHaveLength(1);
+    expect(tokens).toEqual([
+      { kind: "text", text: "Visit ", style: null },
+      {
+        kind: "link",
+        href: "https://example.com/path?a=1",
+        segments: [
+          { text: "https://example.com/", style: { color: TERMINAL_PALETTES.dark[6] } },
+          { text: "path?a=1", style: { color: TERMINAL_PALETTES.dark[3] } },
+        ],
+      },
+      { kind: "text", text: ").", style: null },
+    ]);
+  });
+
+  it("handles links starting and ending mid-span across multiple styles and skips empty spans", () => {
+    const tokens = tokenizeStyledCommandOutputSpans([
+      { text: "", style: null },
+      { text: "go: https://ex", style: { color: "red" } },
+      { text: "", style: { color: "blue" } },
+      { text: "ample.com/", style: { color: "green" } },
+      { text: "path?a=1) done", style: { color: "yellow" } },
+    ]);
+
+    expect(tokens).toEqual([
+      { kind: "text", text: "go: ", style: { color: "red" } },
+      {
+        kind: "link",
+        href: "https://example.com/path?a=1",
+        segments: [
+          { text: "https://ex", style: { color: "red" } },
+          { text: "ample.com/", style: { color: "green" } },
+          { text: "path?a=1", style: { color: "yellow" } },
+        ],
+      },
+      { kind: "text", text: ") done", style: { color: "yellow" } },
     ]);
   });
 });

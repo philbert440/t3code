@@ -160,6 +160,7 @@ export function createClientPluginRuntime(environmentId: EnvironmentId, httpBase
     const registrationKey = `${key}#${++clientStatuses.nextGeneration}`;
     const revision = plugin.revision;
     const startedLifecycle = lifecycle;
+    const grantedPermissions = new Set<string>(plugin.manifest.permissions ?? []);
     const staged: {
       slot: string;
       id: string;
@@ -474,7 +475,7 @@ export function createClientPluginRuntime(environmentId: EnvironmentId, httpBase
         links: {
           registerInterceptor: (interceptor) => {
             if (!generationAlive) throw new Error("This plugin generation has been disposed.");
-            if (!plugin.manifest.permissions?.includes("ui"))
+            if (!grantedPermissions.has("ui"))
               throw new Error("Link interceptor registration requires ui permission.");
             if (typeof interceptor !== "function")
               throw new Error("A link interceptor must be a function.");

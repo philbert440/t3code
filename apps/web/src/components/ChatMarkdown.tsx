@@ -1333,6 +1333,25 @@ const CHAT_MARKDOWN_COMPONENTS = {
             }
             if (
               href &&
+              environmentId !== null &&
+              !event.defaultPrevented &&
+              !event.metaKey &&
+              !event.ctrlKey &&
+              !event.shiftKey &&
+              !event.altKey &&
+              dispatchPluginLinkInterceptors({
+                href,
+                source: "chat-markdown",
+                environmentId,
+                threadRef: threadRef ?? null,
+              })
+            ) {
+              event.preventDefault();
+              event.stopPropagation();
+              return;
+            }
+            if (
+              href &&
               faviconHost !== null &&
               mediaKindFromPath(href) !== null &&
               mediaKindFromPath(href) !== "audio" &&
@@ -1361,18 +1380,6 @@ const CHAT_MARKDOWN_COMPONENTS = {
               return;
             }
             if (event.defaultPrevented) return;
-            if (
-              environmentId !== null &&
-              dispatchPluginLinkInterceptors({
-                href,
-                source: "chat-markdown",
-                environmentId,
-                threadRef: threadRef ?? null,
-              })
-            ) {
-              event.preventDefault();
-              return;
-            }
             if (
               resolveLinkTarget({
                 url: href,
@@ -1484,6 +1491,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
             link={link}
             originalUrl={href}
             target={pullRequestPreviewTarget}
+            threadRef={threadRef}
             confirmBeforeOpen={confirmBeforeOpen}
             onOpenPullRequest={(targetUrl) =>
               openChangeRequestLink(

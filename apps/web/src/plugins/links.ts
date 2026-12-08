@@ -8,6 +8,24 @@ export type CommandOutputLinkToken =
   | { readonly kind: "text"; readonly text: string; readonly href?: undefined }
   | { readonly kind: "link"; readonly text: string; readonly href: string };
 
+export interface StyledCommandOutputSpan<Style> {
+  readonly text: string;
+  readonly style: Style;
+}
+
+export type StyledCommandOutputToken<Style> =
+  | {
+      readonly kind: "text";
+      readonly text: string;
+      readonly style: Style;
+      readonly href?: undefined;
+    }
+  | {
+      readonly kind: "link";
+      readonly href: string;
+      readonly segments: ReadonlyArray<StyledCommandOutputSpan<Style>>;
+    };
+
 interface LinkInterceptorEntry {
   readonly id: number;
   readonly ownerKey: string;
@@ -46,17 +64,24 @@ export function unregisterPluginLinkInterceptors(ownerKey: string): void {
 }
 
 export function dispatchPluginLinkInterceptors(context: PluginLinkInterceptContext): boolean {
+  const targetEnvironmentId = context.environmentId;
+  const frozenContext: PluginLinkInterceptContext = Object.freeze({
+    href: context.href,
+    source: context.source,
+    environmentId: targetEnvironmentId,
+    threadRef: context.threadRef ? Object.freeze({ ...context.threadRef }) : null,
+  });
   const snapshot = [...linkInterceptorState.entries.values()];
   for (const entry of snapshot) {
-    if (entry.environmentId !== context.environmentId) continue;
+    if (entry.environmentId !== targetEnvironmentId) continue;
     if (!linkInterceptorState.entries.has(entry.id)) continue;
     try {
-      if (entry.interceptor(context) === true) {
+      if (entry.interceptor(frozenContext) === true) {
         return true;
       }
     } catch (error) {
       console.error(
-        `Plugin link interceptor (${entry.ownerKey}) failed for ${context.href}`,
+        `Plugin link interceptor (${entry.ownerKey}) failed for ${frozenContext.href}`,
         error,
       );
     }
@@ -65,30 +90,31 @@ export function dispatchPluginLinkInterceptors(context: PluginLinkInterceptConte
 }
 
 const COMMAND_OUTPUT_URL_PATTERN = /https?:\/\/[^\s<>"'`]+/g;
-const TRAILING_SENTENCE_PUNCTUATION_PATTERN = /[.,;:!?]$/;
+const TRAILING_SENTENCE_PUNCTUATION_CHARS = new Set([".", ",", ";", ":", "!", "?"]);
 
 function trimCommandOutputUrl(raw: string): string {
-  let url = raw;
-  while (url.length > 0) {
-    if (TRAILING_SENTENCE_PUNCTUATION_PATTERN.test(url)) {
-      url = url.slice(0, -1);
+  let openParens = 0;
+  let closeParens = 0;
+  for (let i = 0; i < raw.length; i += 1) {
+    const ch = raw[i];
+    if (ch === "(") openParens += 1;
+    else if (ch === ")") closeParens += 1;
+  }
+  let end = raw.length;
+  while (end > 0) {
+    const ch = raw[end - 1]!;
+    if (TRAILING_SENTENCE_PUNCTUATION_CHARS.has(ch)) {
+      end -= 1;
       continue;
     }
-    if (url.endsWith(")")) {
-      let openParens = 0;
-      let closeParens = 0;
-      for (const ch of url) {
-        if (ch === "(") openParens += 1;
-        else if (ch === ")") closeParens += 1;
-      }
-      if (closeParens > openParens) {
-        url = url.slice(0, -1);
-        continue;
-      }
+    if (ch === ")" && closeParens > openParens) {
+      closeParens -= 1;
+      end -= 1;
+      continue;
     }
     break;
   }
-  return url;
+  return raw.slice(0, end);
 }
 
 export function tokenizeCommandOutputLinks(text: string): ReadonlyArray<CommandOutputLinkToken> {
@@ -110,4 +136,83 @@ export function tokenizeCommandOutputLinks(text: string): ReadonlyArray<CommandO
     tokens.push({ kind: "text", text: text.slice(cursor) });
   }
   return tokens;
+}
+
+export function tokenizeStyledCommandOutputSpans<Style>(
+  spans: ReadonlyArray<StyledCommandOutputSpan<Style>>,
+): ReadonlyArray<StyledCommandOutputToken<Style>> {
+  if (spans.length === 0) return [];
+  let fullText = "";
+  for (const span of spans) {
+    fullText += span.text;
+  }
+  if (fullText.length === 0) return [];
+
+  const linkTokens = tokenizeCommandOutputLinks(fullText);
+  if (linkTokens.length === 1 && linkTokens[0]?.kind === "text") {
+    const textTokens: StyledCommandOutputToken<Style>[] = [];
+    for (const span of spans) {
+      if (span.text.length > 0) {
+        textTokens.push({ kind: "text", text: span.text, style: span.style });
+      }
+    }
+    return textTokens;
+  }
+
+  const result: StyledCommandOutputToken<Style>[] = [];
+  let spanIndex = 0;
+  let spanOffset = 0;
+
+  for (const token of linkTokens) {
+    let remaining = token.text.length;
+    if (token.kind === "text") {
+      while (remaining > 0 && spanIndex < spans.length) {
+        const span = spans[spanIndex]!;
+        const available = span.text.length - spanOffset;
+        if (available <= 0) {
+          spanIndex += 1;
+          spanOffset = 0;
+          continue;
+        }
+        const take = Math.min(remaining, available);
+        const text =
+          spanOffset === 0 && take === span.text.length
+            ? span.text
+            : span.text.slice(spanOffset, spanOffset + take);
+        result.push({ kind: "text", text, style: span.style });
+        remaining -= take;
+        spanOffset += take;
+        if (spanOffset === span.text.length) {
+          spanIndex += 1;
+          spanOffset = 0;
+        }
+      }
+    } else {
+      const segments: StyledCommandOutputSpan<Style>[] = [];
+      while (remaining > 0 && spanIndex < spans.length) {
+        const span = spans[spanIndex]!;
+        const available = span.text.length - spanOffset;
+        if (available <= 0) {
+          spanIndex += 1;
+          spanOffset = 0;
+          continue;
+        }
+        const take = Math.min(remaining, available);
+        const text =
+          spanOffset === 0 && take === span.text.length
+            ? span.text
+            : span.text.slice(spanOffset, spanOffset + take);
+        segments.push({ text, style: span.style });
+        remaining -= take;
+        spanOffset += take;
+        if (spanOffset === span.text.length) {
+          spanIndex += 1;
+          spanOffset = 0;
+        }
+      }
+      result.push({ kind: "link", href: token.href, segments });
+    }
+  }
+
+  return result;
 }
