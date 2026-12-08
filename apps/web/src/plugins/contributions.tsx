@@ -15,6 +15,9 @@ import type {
   CommandPaletteActionItem,
   CommandPaletteSubmenuItem,
 } from "~/components/CommandPalette.logic";
+import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
+import { useScratchProject } from "~/hooks/useScratchProject";
+import { readProjects } from "~/state/entities";
 import {
   PluginEnvironmentContext,
   PluginSlot,
@@ -23,6 +26,7 @@ import {
   pluginSharedState,
   useBuiltinPluginRevision,
 } from "./features";
+import { handlePluginOpenDraft, PLUGIN_OPEN_DRAFT_EVENT } from "./openDraft";
 
 export interface PluginActionContext {
   readonly environmentId: EnvironmentId;
@@ -223,12 +227,30 @@ export function PluginActionShortcuts() {
     environmentId && params.threadId && params.environmentId === environmentId
       ? { environmentId, threadId: ThreadId.make(params.threadId) }
       : null;
-  const current = useRef({ actions, environmentId, navigate, threadRef });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes the committed actions and route to a ref read by the window shortcut listener
+  const handleNewThread = useNewThreadHandler();
+  const scratch = useScratchProject();
+  const current = useRef({
+    actions,
+    environmentId,
+    handleNewThread,
+    navigate,
+    readProjects,
+    scratch,
+    threadRef,
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes the committed actions, route and thread openers to a ref read by the window listeners
   useLayoutEffect(() => {
-    current.current = { actions, environmentId, navigate, threadRef };
-  }, [actions, environmentId, navigate, threadRef]);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window keydown and plugin navigation listeners that run plugin action shortcuts
+    current.current = {
+      actions,
+      environmentId,
+      handleNewThread,
+      navigate,
+      readProjects,
+      scratch,
+      threadRef,
+    };
+  }, [actions, environmentId, handleNewThread, navigate, scratch, threadRef]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window keydown, plugin navigation and plugin draft listeners that act on the committed route
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const { actions, environmentId, navigate, threadRef } = current.current;
@@ -273,9 +295,12 @@ export function PluginActionShortcuts() {
         .catch((error) => console.error("Plugin navigation failed", error));
     };
     window.addEventListener("t3:plugin:navigate", onNavigate);
+    const onOpenDraft = (event: Event) => handlePluginOpenDraft(event, current.current);
+    window.addEventListener(PLUGIN_OPEN_DRAFT_EVENT, onOpenDraft);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("t3:plugin:navigate", onNavigate);
+      window.removeEventListener(PLUGIN_OPEN_DRAFT_EVENT, onOpenDraft);
     };
   }, []);
   return null;

@@ -13,6 +13,7 @@ import * as React from "react";
 import type {
   ClientFeatureContribution as SdkClientFeatureContribution,
   ClientPluginServices,
+  PluginComposerInsertOptions,
   WebPluginHost,
 } from "@t3tools/plugin-sdk/web";
 import type {
@@ -43,6 +44,7 @@ import { openPluginPanel, pluginPanels, type PluginPanelDescription } from "./pa
 import { builtinClientPlugins } from "./builtin";
 import { installWebPluginModules } from "./modules";
 import { pluginContributions, pluginRoutePath } from "./contributions";
+import { requestPluginDraft } from "./openDraft";
 
 export type ClientFeatureContribution<Props extends object = Record<string, unknown>> =
   SdkClientFeatureContribution<Props>;
@@ -113,6 +115,16 @@ function isFeatureComponent(value: unknown): value is React.ComponentType<never>
     value.$$typeof === Symbol.for("react.forward_ref") ||
     value.$$typeof === Symbol.for("react.lazy")
   );
+}
+
+function insertPromptText(
+  existing: string,
+  text: string,
+  mode: PluginComposerInsertOptions["mode"] = "append",
+) {
+  if (mode === "replace") return text;
+  const parts = mode === "prepend" ? [text, existing] : [existing, text];
+  return parts.filter((part) => part.length > 0).join("\n\n");
 }
 
 /** Validates and stages a generation before replacing a working plugin's contributions. */
@@ -461,6 +473,37 @@ export function createClientPluginRuntime(environmentId: EnvironmentId, httpBase
                 }),
               });
             }
+          },
+        },
+        composer: {
+          insertText: (threadRef, text, options) => {
+            if (!generationAlive || !committed || threadRef.environmentId !== environmentId)
+              throw new Error(
+                "Composer text can be inserted after activation in the plugin's environment.",
+              );
+            if (
+              !plugin.manifest.permissions?.includes("ui") &&
+              !plugin.manifest.permissions?.includes("actions")
+            )
+              throw new Error("Composer insertion requires ui or actions permission.");
+            if (typeof text !== "string") throw new Error("Composer text must be a string.");
+            const store = useComposerDraftStore.getState();
+            const existing = store.getComposerDraft(threadRef)?.prompt ?? "";
+            store.setPrompt(threadRef, insertPromptText(existing, text, options?.mode));
+          },
+        },
+        threads: {
+          openDraft: async (options) => {
+            if (!generationAlive || !committed)
+              throw new Error("Drafts can open after plugin activation.");
+            if (
+              !plugin.manifest.permissions?.includes("routing") &&
+              !plugin.manifest.permissions?.includes("actions")
+            )
+              throw new Error("Opening a draft requires routing or actions permission.");
+            if (options?.prompt !== undefined && typeof options.prompt !== "string")
+              throw new Error("A draft prompt must be a string.");
+            return requestPluginDraft(environmentId, options);
           },
         },
         services: {

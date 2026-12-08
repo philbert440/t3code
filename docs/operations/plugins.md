@@ -181,6 +181,25 @@ Selecting or submitting the standalone command runs the action without sending a
 existing built-in and provider command names take precedence. Set `requiresThread: true`
 when the action needs an existing thread.
 
+After activation, `host.composer.insertText(threadRef, text, { mode })` edits the unsent
+text of a thread or draft in the extension's own environment. It needs `ui` or `actions`
+permission. `mode` is `append` (the default), `prepend`, or `replace`; the first two
+separate the new text from existing text with a blank line. Nothing is sent.
+
+`host.threads.openDraft(options)` opens a new-thread draft and navigates to it. It needs
+`routing` or `actions` permission. Choose the project with `projectId`, or pass `cwd` to
+use the unarchived project whose workspace root most closely contains that directory.
+With neither, or when no project contains `cwd`, the draft opens in the environment's
+scratch project and ignores `branch` and `worktreePath`. `prompt` fills an empty composer
+and never replaces text the user wrote. The promise resolves to `{ threadRef, draftId }`,
+or to `null` when the draft could not open, for example because the app is showing
+another environment. Pass the returned `threadRef` to `insertText` to add more text:
+
+```js
+const draft = await host.threads.openDraft({ cwd: "/work/app", prompt: "Review this plan." });
+if (draft) host.composer.insertText(draft.threadRef, "Start with the tests.");
+```
+
 Register features, panels, and `host.style(css)` during activation. Panel controls appear
 in the thread's add-panel menu; `host.panels.open(threadRef, id)` is available after activation
 and accepts threads from the extension's own environment. `host.invoke(method, input)` calls
