@@ -1,5 +1,10 @@
+// @effect-diagnostics nodeBuiltinImport:off - The SEA worker loads @xmldom/xmldom from disk via createRequire.
+import * as NodeModule from "node:module";
 import type { CanvasAsset, CanvasNode } from "@t3tools/contracts";
-import { DOMParser, XMLSerializer, type Element } from "@xmldom/xmldom";
+import type { Element } from "@xmldom/xmldom";
+
+const requireXmlDom = NodeModule.createRequire(import.meta.url);
+const loadXmlDom = () => requireXmlDom("@xmldom/xmldom") as typeof import("@xmldom/xmldom");
 
 import { makeCanvasNodeId } from "../canvasOps.ts";
 import { readImageDimensions } from "../imageDimensions.ts";
@@ -336,6 +341,7 @@ const localReference = (value: string) =>
 function sanitizeSvg(source: string, builder: ImportBuilder) {
   if (/<!DOCTYPE|<!ENTITY/i.test(source))
     throw new Error("SVG document types and entities are not supported");
+  const { DOMParser } = loadXmlDom();
   const document = new DOMParser({
     onError: (_level, message) => {
       throw new Error(message);
@@ -411,6 +417,7 @@ function sanitizeSvg(source: string, builder: ImportBuilder) {
     builder.warn(
       "SVG scripts, animation, embedded HTML, or external resources were removed; embed images and outline fonts before exporting for a faithful static image",
     );
+  const { XMLSerializer } = loadXmlDom();
   return { source: new XMLSerializer().serializeToString(root), width, height };
 }
 

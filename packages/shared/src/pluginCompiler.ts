@@ -6,7 +6,10 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodeModule from "node:module";
 import * as NodePath from "node:path";
 import * as NodePerfHooks from "node:perf_hooks";
-import * as Esbuild from "esbuild";
+import type * as Esbuild from "esbuild";
+
+const requireEsbuild = NodeModule.createRequire(import.meta.url);
+const loadEsbuild = () => requireEsbuild("esbuild") as typeof import("esbuild");
 import type { PluginManifest } from "@t3tools/contracts";
 
 type PluginEntries = NonNullable<PluginManifest["entries"]>;
@@ -244,7 +247,7 @@ export async function compilePluginEntries(
     let timeout: ReturnType<typeof setTimeout> | undefined;
     let abort: (() => void) | undefined;
     try {
-      context = await Esbuild.context({
+      context = await loadEsbuild().context({
         absWorkingDir: root,
         entryPoints: [entry],
         outfile,
