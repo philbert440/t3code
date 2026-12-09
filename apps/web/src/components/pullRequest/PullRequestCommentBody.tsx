@@ -6,11 +6,12 @@ import { Button } from "../ui/button";
 import { PullRequestMarkdown } from "./PullRequestMarkdown";
 import { observeResize } from "~/lib/observeResize";
 import { LRUCache } from "~/lib/lruCache";
+import { definePluginComponent } from "~/plugins/features";
 
 // Right-panel tabs unmount when switched away, so expansion outlives the component.
 const expandedComments = new LRUCache<boolean>(256, 64 * 1024);
 
-export function PullRequestCommentBody({
+function PluginOriginalPullRequestCommentBody({
   className,
   expandedKey,
   ...props
@@ -68,3 +69,7 @@ export function PullRequestCommentBody({
     </div>
   );
 }
+export const PullRequestCommentBody = definePluginComponent(
+  "component:components/pullRequest/PullRequestCommentBody/PullRequestCommentBody",
+  PluginOriginalPullRequestCommentBody,
+);

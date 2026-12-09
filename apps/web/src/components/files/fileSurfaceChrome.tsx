@@ -15,6 +15,7 @@ import { Toggle } from "~/components/ui/toggle";
 import { DIFF_SURFACE_THEME_UNSAFE_CSS } from "~/lib/diffRendering";
 import { cn, isMacPlatform } from "~/lib/utils";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
+import { definePluginComponent } from "~/plugins/features";
 
 export const FILE_SURFACE_SUBHEADER_CLASS =
   "flex h-10 min-h-10 shrink-0 items-center gap-2 border-b border-border/60 bg-background px-3 in-data-[preview-panel-mode=inline]:mb-3 in-data-[preview-panel-mode=inline]:h-7 in-data-[preview-panel-mode=inline]:min-h-7 in-data-[preview-panel-mode=inline]:border-b-transparent";
@@ -67,7 +68,7 @@ export const FILE_LINK_REVEAL_UNSAFE_CSS = `
   }
 `;
 
-export function FileSurfaceAction(props: {
+function PluginOriginalFileSurfaceAction(props: {
   readonly label: string;
   readonly pressed?: boolean;
   readonly disabled?: boolean;
@@ -113,8 +114,12 @@ export function FileSurfaceAction(props: {
     />
   );
 }
+export const FileSurfaceAction = definePluginComponent(
+  "component:components/files/fileSurfaceChrome/FileSurfaceAction",
+  PluginOriginalFileSurfaceAction,
+);
 
-export function FileSurfaceNotice(props: { readonly children: ReactNode }) {
+function PluginOriginalFileSurfaceNotice(props: { readonly children: ReactNode }) {
   return (
     <div
       role="status"
@@ -124,8 +129,12 @@ export function FileSurfaceNotice(props: { readonly children: ReactNode }) {
     </div>
   );
 }
+export const FileSurfaceNotice = definePluginComponent(
+  "component:components/files/fileSurfaceChrome/FileSurfaceNotice",
+  PluginOriginalFileSurfaceNotice,
+);
 
-export function FileSurfaceLoading(props: { readonly className?: string }) {
+function PluginOriginalFileSurfaceLoading(props: { readonly className?: string }) {
   const gt = useGT();
   return (
     <div
@@ -140,6 +149,10 @@ export function FileSurfaceLoading(props: { readonly className?: string }) {
     </div>
   );
 }
+export const FileSurfaceLoading = definePluginComponent(
+  "component:components/files/fileSurfaceChrome/FileSurfaceLoading",
+  PluginOriginalFileSurfaceLoading,
+);
 
 interface FileDownloadSize {
   readonly src?: string | undefined;
@@ -167,7 +180,7 @@ function FilePreviewDownloadSize({ src, sizeBytes }: FileDownloadSize) {
   ) : null;
 }
 
-export function FileSurfaceFailure(props: {
+function PluginOriginalFileSurfaceFailure(props: {
   readonly message: string;
   readonly onRetry?: (() => void) | undefined;
   readonly onLoadAnyway?: (() => void) | undefined;
@@ -199,6 +212,10 @@ export function FileSurfaceFailure(props: {
     </div>
   );
 }
+export const FileSurfaceFailure = definePluginComponent(
+  "component:components/files/fileSurfaceChrome/FileSurfaceFailure",
+  PluginOriginalFileSurfaceFailure,
+);
 
 export function isScopedSelectAllEvent(event: ReactKeyboardEvent<HTMLElement>) {
   if (event.defaultPrevented || event.nativeEvent.isComposing) return false;

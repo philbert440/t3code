@@ -1,6 +1,12 @@
 import { type ReactNode, useDeferredValue, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { observeResize } from "~/lib/observeResize";
+import { definePluginComponent } from "~/plugins/features";
+
+export const ComposerCommandMenuLayer = definePluginComponent(
+  "component:components/chat/ComposerCommandMenuLayer/ComposerCommandMenuLayer",
+  PluginOriginalComposerCommandMenuLayer,
+);
 
 type ComposerCommandMenuPosition = {
   bottom: number;
@@ -27,7 +33,7 @@ export function DeferredComposerCommandMenuLayer({
   return open && mounted ? <ComposerCommandMenuLayer {...props} /> : null;
 }
 
-export function ComposerCommandMenuLayer(props: {
+function PluginOriginalComposerCommandMenuLayer(props: {
   anchor: HTMLElement | null;
   children: ReactNode;
   /** Keeps the 96px floor past the window top: the stash then loses its header, not its entries. */

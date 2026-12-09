@@ -156,6 +156,7 @@ import {
   SETTINGS_PICKER_TRIGGER_CLASSNAME,
 } from "./settingsLayout";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { definePluginComponent } from "~/plugins/features";
 
 const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
 const WEEKDAY_SHORT = [
@@ -322,7 +323,7 @@ function WebhookFiltersField({
   );
 }
 
-function Field({
+function PluginOriginalField({
   label,
   hint,
   htmlFor,
@@ -345,6 +346,10 @@ function Field({
     </div>
   );
 }
+const Field = definePluginComponent(
+  "component:components/settings/ScheduledTasksSettings/Field",
+  PluginOriginalField,
+);
 
 function deliveryOutcomeVariant(outcome: string) {
   if (outcome === "accepted") return "success";
@@ -375,7 +380,7 @@ function statusVariant(status: ScheduledTask["lastRunStatus"]) {
   return "outline";
 }
 
-export function ScheduledTasksSettings(target: {
+function PluginOriginalScheduledTasksSettings(target: {
   readonly environmentId?: EnvironmentId | undefined;
   readonly taskId?: ScheduledTaskId | undefined;
 }) {
@@ -509,6 +514,10 @@ export function ScheduledTasksSettings(target: {
     </SettingsPageContainer>
   );
 }
+export const ScheduledTasksSettings = definePluginComponent(
+  "component:components/settings/ScheduledTasksSettings/ScheduledTasksSettings",
+  PluginOriginalScheduledTasksSettings,
+);
 
 const scheduledTaskCreatePermissionsAtom = environmentAtomList(
   "web-scheduled-task-create-permissions",
@@ -669,7 +678,7 @@ function ScheduledTaskEnvironmentSubtitle({
   );
 }
 
-function ScheduledTaskEnvironmentSection({
+function PluginOriginalScheduledTaskEnvironmentSection({
   environment,
   taskId,
   onEdit,
@@ -745,6 +754,10 @@ function ScheduledTaskEnvironmentSection({
     </SettingsSection>
   );
 }
+const ScheduledTaskEnvironmentSection = definePluginComponent(
+  "component:components/settings/ScheduledTasksSettings/ScheduledTaskEnvironmentSection",
+  PluginOriginalScheduledTaskEnvironmentSection,
+);
 
 const SKELETON_ROWS = [0, 1] as const;
 
@@ -777,7 +790,7 @@ function ScheduledTaskRowsSkeleton() {
   );
 }
 
-function ScheduledTaskRow({
+function PluginOriginalScheduledTaskRow({
   environmentId,
   task,
   timeZone,
@@ -931,6 +944,10 @@ function ScheduledTaskRow({
     />
   );
 }
+const ScheduledTaskRow = definePluginComponent(
+  "component:components/settings/ScheduledTasksSettings/ScheduledTaskRow",
+  PluginOriginalScheduledTaskRow,
+);
 
 function ScheduledTaskThreadLink({
   environmentId,
@@ -1255,7 +1272,7 @@ function WebhookDeliveryMode({ environmentId }: { readonly environmentId: Enviro
   );
 }
 
-function ScheduledTaskEditorDialog({
+function PluginOriginalScheduledTaskEditorDialog({
   initialEnvironmentId,
   task,
   onClose,
@@ -1287,6 +1304,10 @@ function ScheduledTaskEditorDialog({
     </Dialog>
   );
 }
+const ScheduledTaskEditorDialog = definePluginComponent(
+  "component:components/settings/ScheduledTasksSettings/ScheduledTaskEditorDialog",
+  PluginOriginalScheduledTaskEditorDialog,
+);
 
 const THREAD_MODE_LABELS: Record<ScheduledTaskThreadMode, string> = {
   new_thread: msg("New thread each run"),

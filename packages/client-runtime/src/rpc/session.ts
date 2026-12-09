@@ -1,6 +1,12 @@
 import { msg } from "gt-i18n";
 import { translatableDetail } from "../errors/translatable.ts";
 import {
+  builtinService,
+  builtinSucceedLayer,
+  builtinServiceLayer,
+  PluginBindingScope,
+} from "@t3tools/shared/pluginKernel";
+import {
   applyServerProviderCheckStamps,
   applyServerProviderDeltas,
   applyUsageLimitSourceCheckStamps,
@@ -422,7 +428,7 @@ export const make = Effect.fn("RpcSessionFactory.make")(function* (
     const socketUrl = new URL(connection.socketUrl);
     socketUrl.searchParams.set(SOCKET_FRAME_PARTS_QUERY_PARAM, "1");
     socketUrl.searchParams.set(SOCKET_ACK_WINDOW_QUERY_PARAM, String(DEFAULT_SOCKET_ACK_WINDOW));
-    const layerSocket = Layer.effect(
+    const layerSocket = builtinServiceLayer("t3.client")(
       Socket.Socket,
       Effect.gen(function* () {
         const clock = yield* Clock.Clock;
@@ -442,9 +448,11 @@ export const make = Effect.fn("RpcSessionFactory.make")(function* (
           ...(connection.socketHeaders ? { headers: connection.socketHeaders } : {}),
         }),
       ),
-      Layer.provide(Layer.succeed(Socket.WebSocketConstructor, countingWebSocketConstructor)),
+      Layer.provide(
+        builtinSucceedLayer("t3.client")(Socket.WebSocketConstructor, countingWebSocketConstructor),
+      ),
     );
-    const layerProtocol = Layer.effect(
+    const layerProtocol = builtinServiceLayer("t3.client")(
       RpcClient.Protocol,
       RpcClient.makeProtocolSocket({
         // Owned by withIdleOnlyClientPings so idle suppression never arms a stale timeout.
@@ -532,8 +540,11 @@ export const make = Effect.fn("RpcSessionFactory.make")(function* (
       Layer.provide(
         Layer.mergeAll(
           layerSocket,
-          RpcSerialization.layerJson,
-          Layer.succeed(RpcClient.ConnectionHooks, hooks),
+          builtinServiceLayer("t3.client")(
+            RpcSerialization.RpcSerialization,
+            RpcSerialization.RpcSerialization,
+          ).pipe(Layer.provide(RpcSerialization.layerJson)),
+          builtinSucceedLayer("t3.client")(RpcClient.ConnectionHooks, hooks),
         ),
       ),
     );
@@ -548,7 +559,11 @@ export const make = Effect.fn("RpcSessionFactory.make")(function* (
       Effect.ignore,
       Effect.forkScoped,
     );
-    const protocolClient = yield* makeWsRpcProtocolClient.pipe(Effect.provide(protocolContext));
+    const protocolClient = yield* builtinService(
+      "t3.client",
+      "t3/client/WsRpcProtocolClient",
+      makeWsRpcProtocolClient.pipe(Effect.provide(protocolContext)),
+    );
     const initialConfigDeferred = yield* Deferred.make<ServerConfig>();
     const serverConfigExit = yield* Deferred.make<
       void,
@@ -918,7 +933,14 @@ export const make = Effect.fn("RpcSessionFactory.make")(function* (
     } satisfies RpcSession;
   });
 
-  return RpcSessionFactory.of({ connect });
+  return RpcSessionFactory.of({
+    connect: Effect.fn("RpcSessionFactory.connect")((connection: PreparedConnection) =>
+      builtinService("t3.client", "t3/client/RpcSession", connect(connection)).pipe(
+        Effect.provideService(PluginBindingScope, `environment:${connection.environmentId}`),
+      ),
+    ),
+  });
 });
 
-export const layer = (options: RpcSessionOptions) => Layer.effect(RpcSessionFactory, make(options));
+export const layer = (options: RpcSessionOptions) =>
+  builtinServiceLayer("t3.client")(RpcSessionFactory, make(options));

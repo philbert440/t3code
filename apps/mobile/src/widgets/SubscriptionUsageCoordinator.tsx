@@ -13,6 +13,7 @@ import { buildSubscriptionUsageSnapshot } from "./subscriptionUsageSnapshot";
 import { useSubscriptionUsageWidgetInstalled } from "./subscriptionUsageWidgetPresence";
 import { createWidgetTheme } from "./widgetTheme";
 import type { MessageResolver } from "../i18n/messages";
+import { defineNativePluginFeature } from "../plugins/features";
 
 // Isolate quota changes from the much busier thread/config presentation stream.
 // One atom per UI language, so a language switch republishes the widget's copy.
@@ -79,7 +80,7 @@ function SubscriptionUsagePublisher({
   return null;
 }
 
-export function SubscriptionUsageCoordinator() {
+function BuiltinSubscriptionUsageCoordinator() {
   const resolve = useMessages();
   const locale = useLocale();
   const widgetInstalled = useSubscriptionUsageWidgetInstalled();
@@ -99,3 +100,7 @@ export function SubscriptionUsageCoordinator() {
   if (!widgetInstalled) return null;
   return <SubscriptionUsagePublisher locale={locale} resolve={resolve} />;
 }
+export const SubscriptionUsageCoordinator = defineNativePluginFeature(
+  "native.widgets.subscription-usage-coordinator",
+  BuiltinSubscriptionUsageCoordinator,
+);

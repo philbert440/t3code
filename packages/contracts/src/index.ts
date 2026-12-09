@@ -64,6 +64,8 @@ export * from "./mcpApps.ts";
 export * from "./browserImport.ts";
 export * from "./browserProfile.ts";
 export * from "./device.ts";
+export * from "./canvas.ts";
+export * from "./canvasRpc.ts";
 export * from "./preview.ts";
 export * from "./previewAutomation.ts";
 export * from "./previewCapture.ts";
@@ -80,5 +82,7 @@ export * from "./agentFeedback.ts";
 export * from "./secretReference.ts";
 export * from "./settingsSecretValue.ts";
 export * from "./clientRpcPermissions.ts";
+export * from "./plugins.ts";
+export * from "./pluginRegistry.ts";
 
 export * from "./readAloud.ts";

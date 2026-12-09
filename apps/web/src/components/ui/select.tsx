@@ -7,8 +7,39 @@ import type * as React from "react";
 
 import { cn } from "~/lib/utils";
 import { OpenPopupRegistration, PopupActionsProvider, usePopupActionsRef } from "./open-popups";
+import { definePluginComponent } from "~/plugins/features";
 
-function Select<Value, Multiple extends boolean | undefined = false>(
+const SelectTrigger = definePluginComponent(
+  "component:components/ui/select/SelectTrigger",
+  PluginOriginalSelectTrigger,
+);
+const SelectButton = definePluginComponent(
+  "component:components/ui/select/SelectButton",
+  PluginOriginalSelectButton,
+);
+const SelectValue = definePluginComponent(
+  "component:components/ui/select/SelectValue",
+  PluginOriginalSelectValue,
+);
+const SelectPopup = definePluginComponent(
+  "component:components/ui/select/SelectPopup",
+  PluginOriginalSelectPopup,
+);
+const SelectItem = definePluginComponent(
+  "component:components/ui/select/SelectItem",
+  PluginOriginalSelectItem,
+);
+const SelectGroup = definePluginComponent(
+  "component:components/ui/select/SelectGroup",
+  PluginOriginalSelectGroup,
+);
+const SelectGroupLabel = definePluginComponent(
+  "component:components/ui/select/SelectGroupLabel",
+  PluginOriginalSelectGroupLabel,
+);
+const Select = definePluginComponent("component:components/ui/select/Select", PluginOriginalSelect);
+
+function PluginOriginalSelect<Value, Multiple extends boolean | undefined = false>(
   props: SelectPrimitive.Root.Props<Value, Multiple>,
 ) {
   const actionsRef = usePopupActionsRef(props.actionsRef);
@@ -45,7 +76,7 @@ const selectTriggerVariants = cva(
   },
 );
 
-function SelectTrigger({
+function PluginOriginalSelectTrigger({
   className,
   size = "default",
   variant = "default",
@@ -68,7 +99,7 @@ function SelectTrigger({
   );
 }
 
-function SelectButton({
+function PluginOriginalSelectButton({
   className,
   size = "default",
   children,
@@ -95,7 +126,7 @@ function SelectButton({
   });
 }
 
-function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
+function PluginOriginalSelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
   return (
     <SelectPrimitive.Value
       className={cn("flex-1 truncate data-placeholder:text-placeholder", className)}
@@ -105,7 +136,7 @@ function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
   );
 }
 
-function SelectPopup({
+function PluginOriginalSelectPopup({
   className,
   children,
   side = "bottom",
@@ -175,7 +206,7 @@ function SelectPopup({
   );
 }
 
-function SelectItem({
+function PluginOriginalSelectItem({
   className,
   children,
   hideIndicator: _hideIndicator = false,
@@ -202,11 +233,11 @@ function SelectItem({
   );
 }
 
-function SelectGroup(props: SelectPrimitive.Group.Props) {
+function PluginOriginalSelectGroup(props: SelectPrimitive.Group.Props) {
   return <SelectPrimitive.Group data-slot="select-group" {...props} />;
 }
 
-function SelectGroupLabel(props: SelectPrimitive.GroupLabel.Props) {
+function PluginOriginalSelectGroupLabel(props: SelectPrimitive.GroupLabel.Props) {
   return (
     <SelectPrimitive.GroupLabel
       className="px-2 py-1.5 font-medium text-muted-foreground text-xs"

@@ -1,3 +1,4 @@
+import { builtinServiceLayer } from "../plugins/PluginKernel.ts";
 import {
   ApplicationEventMetadata,
   ApplicationProjectEvent,
@@ -20,7 +21,6 @@ import * as SqlClient from "effect/sql/SqlClient";
 import * as SqlSchema from "effect/sql/SqlSchema";
 import * as Effect from "effect/Effect";
 import { identity } from "effect/Function";
-import * as Layer from "effect/Layer";
 import * as PubSub from "effect/PubSub";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -805,4 +805,4 @@ const makeEventStore = Effect.gen(function* () {
   } satisfies OrchestrationEventStore["Service"];
 });
 
-export const layer = Layer.effect(OrchestrationEventStore, makeEventStore);
+export const layer = builtinServiceLayer("t3.persistence")(OrchestrationEventStore, makeEventStore);

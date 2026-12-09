@@ -1,3 +1,4 @@
+import { definePluginComponent } from "~/plugins/features";
 import {
   createPreviewFramePainter,
   createPreviewStreamClient,
@@ -192,7 +193,7 @@ function offerDownload(download: PreviewStreamDownload) {
   });
 }
 
-export function ServerBrowserSurface(props: {
+function PluginOriginalServerBrowserSurface(props: {
   readonly environmentId: EnvironmentId;
   readonly threadId: string;
   readonly tabId: string;
@@ -243,17 +244,24 @@ export function ServerBrowserSurface(props: {
   const [agentCursor, setAgentCursor] = useState<AgentCursorPlacement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [selectMenu, setSelectMenu] = useState<PreviewStreamSelectMenu | null>(null);
+  const [uploadingChooser, setUploadingChooser] = useState<PreviewStreamFileChooser | null>(null);
+  const fileChooserBusy = fileChooser !== null && uploadingChooser === fileChooser;
   const answerFileChooser = (files: ReadonlyArray<File>) => {
     const chooser = fileChooser;
-    if (!chooser) return;
-    setFileChooser(null);
-    void uploadPreviewStreamFiles(chooser, files).catch((cause: unknown) =>
-      toastManager.add({
-        type: "error",
-        title: gt`Could not send the files to the page`,
-        description: thrownErrorMessage(cause, m) ?? undefined,
-      }),
-    );
+    if (!chooser || fileChooserBusy) return;
+    setUploadingChooser(chooser);
+    // A rejected upload leaves the page's chooser open, so keep offering it until one succeeds.
+    void uploadPreviewStreamFiles(chooser, files)
+      .then(
+        () => setFileChooser((current) => (current === chooser ? null : current)),
+        (cause: unknown) =>
+          toastManager.add({
+            type: "error",
+            title: gt`Could not send the files to the page`,
+            description: thrownErrorMessage(cause, m) ?? undefined,
+          }),
+      )
+      .finally(() => setUploadingChooser((current) => (current === chooser ? null : current)));
   };
   const unauthorizedRef = useRef(0);
   const [accessDenied, setAccessDenied] = useState(false);
@@ -1084,10 +1092,19 @@ export function ServerBrowserSurface(props: {
               }}
             />
             <div className="flex justify-end gap-2">
-              <Button variant="outline" size="sm" onClick={() => answerFileChooser([])}>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={fileChooserBusy}
+                onClick={() => answerFileChooser([])}
+              >
                 <T>Cancel</T>
               </Button>
-              <Button size="sm" onClick={() => fileInputRef.current?.click()}>
+              <Button
+                size="sm"
+                disabled={fileChooserBusy}
+                onClick={() => fileInputRef.current?.click()}
+              >
                 {fileChooser.multiple ? <T>Choose files</T> : <T>Choose file</T>}
               </Button>
             </div>
@@ -1263,3 +1280,8 @@ function placeAgentCursor(
     top: (box.height - height) / 2 + (pointer.y * height) / viewport.height,
   };
 }
+
+export const ServerBrowserSurface = definePluginComponent(
+  "component:browser/ServerBrowserSurface/ServerBrowserSurface",
+  PluginOriginalServerBrowserSurface,
+);

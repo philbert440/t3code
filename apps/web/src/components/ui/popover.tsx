@@ -4,10 +4,32 @@ import { cn } from "~/lib/utils";
 
 import { renderClosingPositioner } from "./closing-positioner";
 import { OpenPopupRegistration, PopupActionsProvider, usePopupActionsRef } from "./open-popups";
+import { definePluginComponent } from "~/plugins/features";
+
+const PopoverTrigger = definePluginComponent(
+  "component:components/ui/popover/PopoverTrigger",
+  PluginOriginalPopoverTrigger,
+);
+const PopoverPopup = definePluginComponent(
+  "component:components/ui/popover/PopoverPopup",
+  PluginOriginalPopoverPopup,
+);
+const PopoverClose = definePluginComponent(
+  "component:components/ui/popover/PopoverClose",
+  PluginOriginalPopoverClose,
+);
+const PopoverTitle = definePluginComponent(
+  "component:components/ui/popover/PopoverTitle",
+  PluginOriginalPopoverTitle,
+);
+const Popover = definePluginComponent(
+  "component:components/ui/popover/Popover",
+  PluginOriginalPopover,
+);
 
 const PopoverCreateHandle = PopoverPrimitive.createHandle;
 
-function Popover<Payload = unknown>(props: PopoverPrimitive.Root.Props<Payload>) {
+function PluginOriginalPopover<Payload = unknown>(props: PopoverPrimitive.Root.Props<Payload>) {
   const actionsRef = usePopupActionsRef(props.actionsRef);
   return (
     <PopupActionsProvider value={actionsRef}>
@@ -16,7 +38,11 @@ function Popover<Payload = unknown>(props: PopoverPrimitive.Root.Props<Payload>)
   );
 }
 
-function PopoverTrigger({ className, children, ...props }: PopoverPrimitive.Trigger.Props) {
+function PluginOriginalPopoverTrigger({
+  className,
+  children,
+  ...props
+}: PopoverPrimitive.Trigger.Props) {
   return (
     <PopoverPrimitive.Trigger className={className} data-slot="popover-trigger" {...props}>
       {children}
@@ -37,7 +63,7 @@ const popoverViewportPaddingClassName = {
   none: "rounded-[calc(var(--radius-lg)-1px)] py-0 [--viewport-inline-padding:0px]",
 } as const;
 
-function PopoverPopup({
+function PluginOriginalPopoverPopup({
   children,
   className,
   padding = "default",
@@ -143,11 +169,11 @@ function PopoverPopup({
   );
 }
 
-function PopoverClose({ ...props }: PopoverPrimitive.Close.Props) {
+function PluginOriginalPopoverClose({ ...props }: PopoverPrimitive.Close.Props) {
   return <PopoverPrimitive.Close data-slot="popover-close" {...props} />;
 }
 
-function PopoverTitle({ className, ...props }: PopoverPrimitive.Title.Props) {
+function PluginOriginalPopoverTitle({ className, ...props }: PopoverPrimitive.Title.Props) {
   return (
     <PopoverPrimitive.Title
       className={cn("font-semibold text-sm leading-none", className)}

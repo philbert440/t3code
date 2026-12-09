@@ -39,6 +39,7 @@ import { PanelAnimationsPreview } from "./PanelAnimationsPreview";
 import { TypographySection } from "./TypographySettings";
 import { ThreadDetailsItemsRow } from "./ThreadDetailsItemsRow";
 import { SidebarRowLayoutRow } from "./SidebarRowLayoutRow";
+import { definePluginComponent } from "~/plugins/features";
 
 const ENVIRONMENT_IDENTIFICATION_LABELS: Record<EnvironmentIdentificationMode, string> = {
   artwork: msg("Artwork"),
@@ -93,7 +94,7 @@ const EFFORT_DISPLAY_LABELS: Record<EffortDisplay, string | Msg> = {
   bars: msg({ context: "show effort as bars" })`Bars`,
 };
 
-export function AppearanceSettingsPanel() {
+export function PluginOriginalAppearanceSettingsPanel() {
   const searchableSetting = useSearchableSetting();
   const {
     appearanceMode,
@@ -538,3 +539,7 @@ export function AppearanceSettingsPanel() {
     </SettingsPageContainer>
   );
 }
+export const AppearanceSettingsPanel = definePluginComponent(
+  "component:components/settings/AppearanceSettingsPanel/AppearanceSettingsPanel",
+  PluginOriginalAppearanceSettingsPanel,
+);

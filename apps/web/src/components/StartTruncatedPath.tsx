@@ -1,7 +1,19 @@
 import { cn } from "~/lib/utils";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
+import { definePluginComponent } from "~/plugins/features";
 
-export function StartTruncatedPath({ path, className }: { path: string; className?: string }) {
+export const StartTruncatedPath = definePluginComponent(
+  "component:components/StartTruncatedPath/StartTruncatedPath",
+  PluginOriginalStartTruncatedPath,
+);
+
+function PluginOriginalStartTruncatedPath({
+  path,
+  className,
+}: {
+  path: string;
+  className?: string;
+}) {
   return (
     <SharedTooltipTrigger
       render={

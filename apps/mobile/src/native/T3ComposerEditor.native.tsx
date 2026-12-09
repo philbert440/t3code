@@ -45,6 +45,7 @@ import {
   type ComposerNativeEventSnapshot,
 } from "./composerEditorRevision";
 import type { ComposerEditorProps, ComposerEditorSelection } from "./T3ComposerEditor.types";
+import { defineNativePluginFeature } from "../plugins/features";
 
 const NATIVE_MODULE_NAME = "T3ComposerEditor";
 const EMPTY_SKILLS: NonNullable<ComposerEditorProps["skills"]> = [];
@@ -127,7 +128,7 @@ function settleViewCommand(command: Promise<void> | undefined): void {
   command?.catch(() => undefined);
 }
 
-export function ComposerEditor({
+function BuiltinComposerEditor({
   ref,
   skills = EMPTY_SKILLS,
   models = EMPTY_MODELS,
@@ -430,6 +431,10 @@ export function ComposerEditor({
     </TextInputWrapper>
   );
 }
+export const ComposerEditor = defineNativePluginFeature(
+  "native.native.t3-composer-editor.composer-editor",
+  BuiltinComposerEditor,
+);
 
 export type {
   ComposerEditorHandle,

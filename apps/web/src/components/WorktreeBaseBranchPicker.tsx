@@ -17,11 +17,12 @@ import {
 import { MiddleTruncate } from "./ui/middle-truncate";
 import { Button } from "./ui/button";
 import { ComboboxTrigger } from "./ui/combobox";
+import { definePluginComponent } from "~/plugins/features";
 
 const hasStatusSnapshot = (result: AsyncResult.AsyncResult<unknown, unknown>) =>
   result._tag !== "Initial";
 
-export function WorktreeBaseBranchPicker({
+function PluginOriginalWorktreeBaseBranchPicker({
   environmentId,
   cwd,
   value,
@@ -175,3 +176,7 @@ export function WorktreeBaseBranchPicker({
     </BranchPicker>
   );
 }
+export const WorktreeBaseBranchPicker = definePluginComponent(
+  "component:components/WorktreeBaseBranchPicker/WorktreeBaseBranchPicker",
+  PluginOriginalWorktreeBaseBranchPicker,
+);

@@ -46,6 +46,12 @@ import {
   resolveWorkspaceFilePath,
 } from "./filePath";
 import { SourceFileSurface } from "./SourceFileSurface";
+import { defineNativePluginFeature } from "../../plugins/features";
+
+export const FileMarkdownPreview = defineNativePluginFeature(
+  "markdown.file",
+  BuiltinFileMarkdownPreview,
+);
 
 interface MarkdownPreviewStyles {
   readonly nativeTextStyle: NativeMarkdownTextStyle;
@@ -89,7 +95,7 @@ export function useMarkdownPreviewStyles(): MarkdownPreviewStyles {
   };
 }
 
-export function FileMarkdownPreview(props: {
+function BuiltinFileMarkdownPreview(props: {
   readonly cwd: string;
   readonly captured?: boolean;
   readonly environmentId: EnvironmentId;

@@ -5,13 +5,14 @@ import {
 } from "@t3tools/contracts";
 import type { ComponentProps } from "react";
 import { NumberField } from "../../../components/ui/NumberField";
+import { defineNativePluginFeature } from "../../../plugins/features";
 
 export type AutoSettleDaysFieldProps = Pick<
   ComponentProps<typeof NumberField>,
   "value" | "onValueChange" | "disabled"
 >;
 
-export function AutoSettleDaysField(props: AutoSettleDaysFieldProps) {
+function BuiltinAutoSettleDaysField(props: AutoSettleDaysFieldProps) {
   const gt = useGT();
   return (
     <NumberField
@@ -31,3 +32,7 @@ export function AutoSettleDaysField(props: AutoSettleDaysFieldProps) {
     />
   );
 }
+export const AutoSettleDaysField = defineNativePluginFeature(
+  "native.features.settings.components.auto-settle-days-field",
+  BuiltinAutoSettleDaysField,
+);

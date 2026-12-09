@@ -48,8 +48,9 @@ import { workspaceHasColumns } from "../layout/workspace/workspace-selection-sto
 import { DEFAULT_SETTINGS_PAGE } from "../layout/workspace/workspace-tab-navigation";
 import { readUnloadedThreadCount } from "../../state/olderSettledShelf";
 import { m } from "../../i18n/messages";
+import { defineNativePluginFeature } from "../../plugins/features";
 
-export function SettingsProjectOverviewRouteScreen() {
+function BuiltinSettingsProjectOverviewRouteScreen() {
   const gt = useGT();
   const environmentMenu = useSettingsEnvironmentMenu();
   const insets = useSafeAreaInsets();
@@ -128,8 +129,12 @@ export function SettingsProjectOverviewRouteScreen() {
     </SettingsScreen>
   );
 }
+export const SettingsProjectOverviewRouteScreen = defineNativePluginFeature(
+  "settings.project-overview",
+  BuiltinSettingsProjectOverviewRouteScreen,
+);
 
-function ProjectOverviewContent(props: {
+function BuiltinProjectOverviewContent(props: {
   readonly members: readonly EnvironmentProject[];
   /** Pin and archive belong to the whole project, even when the filter picks one machine. */
   readonly group: ProjectGroup;
@@ -486,6 +491,10 @@ function ProjectOverviewContent(props: {
     </>
   );
 }
+const ProjectOverviewContent = defineNativePluginFeature(
+  "native.features.settings.settings-project-overview-route-screen.project-overview-content",
+  BuiltinProjectOverviewContent,
+);
 
 function RemoveCheckoutAction(props: {
   readonly member: EnvironmentProject;

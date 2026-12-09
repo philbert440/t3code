@@ -70,6 +70,12 @@ import {
   useStreamedSourceSize,
 } from "./threadPreviewMiniPlayerState";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
+import { PluginSlot, definePluginComponent } from "~/plugins/features";
+
+export const CanvasMiniPlayer = definePluginComponent(
+  "component:components/canvas/CanvasMiniPlayer",
+  PluginOriginalCanvasMiniPlayer,
+);
 
 interface Props {
   readonly threadRef: ScopedThreadRef;
@@ -92,26 +98,79 @@ const RESIZE_HANDLES: ReadonlyArray<{
   { direction: "southeast", className: "-bottom-2 -right-2 size-4 cursor-nwse-resize" },
 ];
 
-export function ThreadPreviewMiniPlayer({ threadRef, miniPlayer }: Props) {
+const CANVAS_MINI_PLAYER_SOURCE_SIZE: PreviewMiniPlayerSize = { width: 1280, height: 800 };
+export function PluginOriginalThreadPreviewMiniPlayer({ threadRef, miniPlayer }: Props) {
   const { source } = miniPlayer;
-  return source.kind === "browser" ? (
-    <BrowserMiniPlayer
-      key={source.tabId}
+  switch (source.kind) {
+    case "browser":
+      return (
+        <BrowserMiniPlayer
+          key={source.tabId}
+          threadRef={threadRef}
+          tabId={source.tabId}
+          miniPlayer={miniPlayer}
+        />
+      );
+    case "canvas":
+      return (
+        <PluginSlot
+          key={source.documentId}
+          slot="canvas.mini-player"
+          props={{ threadRef, source, miniPlayer }}
+        />
+      );
+    case "device":
+      return (
+        <DeviceMiniPlayer
+          key={previewMiniPlayerSourceKey(source)}
+          threadRef={threadRef}
+          source={source}
+          miniPlayer={miniPlayer}
+        />
+      );
+  }
+}
+export const ThreadPreviewMiniPlayer = definePluginComponent(
+  "component:components/preview/ThreadPreviewMiniPlayer/ThreadPreviewMiniPlayer",
+  PluginOriginalThreadPreviewMiniPlayer,
+);
+
+function PluginOriginalCanvasMiniPlayer({
+  threadRef,
+  source,
+  miniPlayer,
+}: Props & { readonly source: Extract<PreviewMiniPlayerSource, { kind: "canvas" }> }) {
+  const gt = useGT();
+  const openInPanel = () => {
+    usePreviewMiniPlayerStore.getState().close(threadRef);
+    useRightPanelStore.getState().openCanvas(threadRef, source.documentId, source.name);
+  };
+  return (
+    <MiniPlayerShell
       threadRef={threadRef}
-      tabId={source.tabId}
       miniPlayer={miniPlayer}
-    />
-  ) : (
-    <DeviceMiniPlayer
-      key={previewMiniPlayerSourceKey(source)}
-      threadRef={threadRef}
-      source={source}
-      miniPlayer={miniPlayer}
-    />
+      sourceSize={CANVAS_MINI_PLAYER_SOURCE_SIZE}
+      label={gt`Floating canvas`}
+      onOpenInPanel={openInPanel}
+    >
+      {() => (
+        // The canvas is DOM, so it takes the band the browser's native webview would.
+        <div
+          className="pointer-events-auto absolute inset-0 flex overflow-hidden rounded-[inherit]"
+          style={{ zIndex: PREVIEW_MINI_PLAYER_WEBVIEW_Z_INDEX }}
+        >
+          <PluginSlot slot="canvas.floating" props={{ threadRef, documentId: source.documentId }} />
+        </div>
+      )}
+    </MiniPlayerShell>
   );
 }
 
-function BrowserMiniPlayer({ threadRef, tabId, miniPlayer }: Props & { readonly tabId: string }) {
+function PluginOriginalBrowserMiniPlayer({
+  threadRef,
+  tabId,
+  miniPlayer,
+}: Props & { readonly tabId: string }) {
   const gt = useGT();
   const httpBaseUrl = useEnvironmentHttpBaseUrl(threadRef.environmentId);
   const { serverEpoch, snapshot, desktopOverlay, serverTab, sourceSize } =
@@ -261,8 +320,12 @@ function BrowserMiniPlayer({ threadRef, tabId, miniPlayer }: Props & { readonly 
     </MiniPlayerShell>
   );
 }
+const BrowserMiniPlayer = definePluginComponent(
+  "component:components/preview/ThreadPreviewMiniPlayer/BrowserMiniPlayer",
+  PluginOriginalBrowserMiniPlayer,
+);
 
-function DeviceMiniPlayer({
+function PluginOriginalDeviceMiniPlayer({
   threadRef,
   source,
   miniPlayer,
@@ -320,9 +383,13 @@ function DeviceMiniPlayer({
     </MiniPlayerShell>
   );
 }
+const DeviceMiniPlayer = definePluginComponent(
+  "component:components/preview/ThreadPreviewMiniPlayer/DeviceMiniPlayer",
+  PluginOriginalDeviceMiniPlayer,
+);
 
 /** Match native clipping and DOM radii to align their separately composited edges. */
-function MiniPlayerShell({
+function PluginOriginalMiniPlayerShell({
   threadRef,
   miniPlayer,
   sourceSize,
@@ -591,3 +658,7 @@ function MiniPlayerShell({
     </div>
   );
 }
+const MiniPlayerShell = definePluginComponent(
+  "component:components/preview/ThreadPreviewMiniPlayer/MiniPlayerShell",
+  PluginOriginalMiniPlayerShell,
+);

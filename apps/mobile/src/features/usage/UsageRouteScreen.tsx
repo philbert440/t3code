@@ -60,6 +60,7 @@ import { useRefreshLimits } from "./UsageLimitsSection";
 import { UsageLimitsSection } from "./UsageLimitsPooled";
 import type { UsageChartMetric } from "./usageChartData";
 import { PROVIDER_LABEL, useProviderColors, useUsageMixColors } from "./usageProviders";
+import { defineNativePluginFeature } from "../../plugins/features";
 
 type UsageView = UsageChartMetric | "limits";
 const VIEW_OPTIONS = [
@@ -98,7 +99,7 @@ const WIDE_WIDTH = 600;
 const MAX_CONTENT_WIDTH = 1080;
 const providerLabel = (provider: UsageProviderKind) => PROVIDER_LABEL[provider];
 
-export function UsageRouteScreen(props: {
+function BuiltinUsageRouteScreen(props: {
   readonly workspace?: boolean;
   readonly headerTrailing?: ReactNode;
 }) {
@@ -111,6 +112,7 @@ export function UsageRouteScreen(props: {
     />
   );
 }
+export const UsageRouteScreen = defineNativePluginFeature("usage", BuiltinUsageRouteScreen);
 
 function UsageScreen(props: {
   readonly workspace?: boolean;
@@ -476,7 +478,7 @@ function UsageUpdating({
   );
 }
 
-function ChartCard(props: {
+function BuiltinChartCard(props: {
   readonly merged: MergedUsage;
   readonly days: readonly string[];
   readonly daily: readonly DailyTotals[];
@@ -560,6 +562,10 @@ function ChartCard(props: {
     </View>
   );
 }
+const ChartCard = defineNativePluginFeature(
+  "native.features.usage.usage-route-screen.chart-card",
+  BuiltinChartCard,
+);
 
 function UsageSummary(props: { readonly merged: MergedUsage; readonly metric: UsageChartMetric }) {
   const { merged, metric } = props;
@@ -590,7 +596,7 @@ function UsageSummary(props: { readonly merged: MergedUsage; readonly metric: Us
   );
 }
 
-function ProviderSection(props: {
+function BuiltinProviderSection(props: {
   readonly merged: MergedUsage;
   readonly metric: UsageChartMetric;
   /** Drops the share bar so the list fits beside the chart. */
@@ -671,8 +677,12 @@ function ProviderSection(props: {
     </SettingsSection>
   );
 }
+const ProviderSection = defineNativePluginFeature(
+  "native.features.usage.usage-route-screen.provider-section",
+  BuiltinProviderSection,
+);
 
-function TotalsSection(props: {
+function BuiltinTotalsSection(props: {
   readonly merged: MergedUsage;
   readonly isPast24Hours: boolean;
   readonly columns: number;
@@ -753,8 +763,12 @@ function TotalsSection(props: {
     </SettingsSection>
   );
 }
+const TotalsSection = defineNativePluginFeature(
+  "native.features.usage.usage-route-screen.totals-section",
+  BuiltinTotalsSection,
+);
 
-function CostSection(props: { readonly merged: MergedUsage; readonly wide: boolean }) {
+function BuiltinCostSection(props: { readonly merged: MergedUsage; readonly wide: boolean }) {
   const { categoryCost, speedCost } = props.merged;
   const colors = useUsageMixColors();
   const gt = useGT();
@@ -824,8 +838,12 @@ function CostSection(props: { readonly merged: MergedUsage; readonly wide: boole
     </SettingsSection>
   );
 }
+const CostSection = defineNativePluginFeature(
+  "native.features.usage.usage-route-screen.cost-section",
+  BuiltinCostSection,
+);
 
-function ShareBar(props: {
+function BuiltinShareBar(props: {
   readonly label: string;
   readonly segments: readonly { label: string; value: number; color: string }[];
   readonly aside?: string;
@@ -865,8 +883,12 @@ function ShareBar(props: {
     </View>
   );
 }
+const ShareBar = defineNativePluginFeature(
+  "native.features.usage.usage-route-screen.share-bar",
+  BuiltinShareBar,
+);
 
-function MetricCell(props: {
+function BuiltinMetricCell(props: {
   readonly label: string;
   readonly value: string;
   readonly detail: string;
@@ -880,8 +902,12 @@ function MetricCell(props: {
     </View>
   );
 }
+const MetricCell = defineNativePluginFeature(
+  "native.features.usage.usage-route-screen.metric-cell",
+  BuiltinMetricCell,
+);
 
-function ModelsSection(props: {
+function BuiltinModelsSection(props: {
   readonly merged: MergedUsage;
   readonly metric: UsageChartMetric;
   readonly columns: 1 | 2;
@@ -955,6 +981,10 @@ function ModelsSection(props: {
     </SettingsSection>
   );
 }
+const ModelsSection = defineNativePluginFeature(
+  "native.features.usage.usage-route-screen.models-section",
+  BuiltinModelsSection,
+);
 
 function usageEnvironmentStatus(
   environment: EnvironmentUsageStatus,

@@ -2,6 +2,7 @@ import { useGT } from "gt-react";
 import { memo } from "react";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { cn } from "~/lib/utils";
+import { definePluginComponent } from "~/plugins/features";
 
 function formatCompactDiffCount(value: number, decimal: Intl.NumberFormat): string {
   if (value < 1000) return String(value);
@@ -17,7 +18,7 @@ function formatCompactDiffCount(value: number, decimal: Intl.NumberFormat): stri
   return `${b < 10 ? decimal.format(Math.round(value / 100_000_000) / 10) : Math.round(b)}b`;
 }
 
-export const DiffStatLabel = memo(function DiffStatLabel(props: {
+const PluginOriginalDiffStatLabel = memo(function DiffStatLabel(props: {
   additions: number;
   deletions: number;
   className?: string;
@@ -46,3 +47,7 @@ export const DiffStatLabel = memo(function DiffStatLabel(props: {
     </span>
   );
 });
+export const DiffStatLabel = definePluginComponent(
+  "component:components/chat/DiffStatLabel/DiffStatLabel",
+  PluginOriginalDiffStatLabel,
+);

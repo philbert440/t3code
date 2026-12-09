@@ -1,3 +1,4 @@
+import { definePluginComponent } from "~/plugins/features";
 import { useNativeFileDrag } from "../../useNativeFileDrag";
 import { useFileMetadata } from "../../hooks/useFileMetadata";
 import { useAssetUrlState } from "../../assets/assetUrls";
@@ -59,7 +60,7 @@ interface MarkdownFileLinkProps {
 
 const MARKDOWN_FILE_LINK_CLASS_NAME = "chat-markdown-file-link";
 
-export const MarkdownFileLink = memo(function MarkdownFileLink({
+const PluginOriginalMarkdownFileLink = memo(function MarkdownFileLink({
   environmentId,
   href,
   targetPath,
@@ -489,3 +490,7 @@ function AppBundleIcon(props: { environmentId: EnvironmentId | null; path: strin
     </span>
   );
 }
+export const MarkdownFileLink = definePluginComponent(
+  "component:components/chat/MarkdownFileLink/MarkdownFileLink",
+  PluginOriginalMarkdownFileLink,
+);

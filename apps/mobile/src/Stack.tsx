@@ -13,7 +13,7 @@ import {
 } from "@react-navigation/native";
 import { createNativeStackScreen } from "@react-navigation/native-stack";
 import { msg, T, useGT, useMessages, type Msg } from "gt-react-native";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
 import { useResolveClassNames } from "uniwind";
 
@@ -165,6 +165,8 @@ import { deriveLayout } from "./lib/layout";
 import { useNativeLayoutMetrics } from "./native/native-layout-metrics";
 import { isPresentedRoute } from "./native/workspace-stack-projection";
 import { workspaceDetailRouter } from "./features/layout/workspace/workspace-detail-selection";
+import { defineNativePluginFeature } from "./plugins/features";
+import { SettingsPluginsRouteScreen } from "./features/settings/SettingsPluginsRouteScreen";
 
 const settingsPage = () => pageRoute({ itemStyle: "standard" });
 
@@ -195,6 +197,7 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   SettingsNavigation: msg("Navigation tabs"),
   SettingsThreadRows: msg("Thread rows"),
   SettingsAppearance: msg("Appearance"),
+  SettingsPlugins: msg`Plugins`,
   SettingsProjectGrouping: msg("General"),
   SettingsOrganization: msg("General"),
   SettingsLanguage: msg("Language"),
@@ -343,6 +346,11 @@ const SETTINGS_SCREENS = {
     linking: "settings/appearance",
     options: settingsPage(),
   }),
+  SettingsPlugins: createNativeStackScreen({
+    screen: () => <SettingsPluginsRouteScreen />,
+    linking: "settings/plugins",
+    options: settingsPage(),
+  }),
   SettingsProjectGrouping: createNativeStackScreen({
     screen: SettingsProjectGroupingRouteScreen,
     linking: "settings/project-grouping",
@@ -477,7 +485,7 @@ export function rootPathnameFromState(state: NavigationState): string {
   return path.startsWith("/") ? path : `/${path}`;
 }
 
-function RootStackLayout(props: {
+function BuiltinRootStackLayout(props: {
   readonly children: React.ReactNode;
   readonly state: NavigationState;
 }) {
@@ -527,8 +535,12 @@ function RootStackLayout(props: {
     </NewTaskFlowProvider>
   );
 }
+const RootStackLayout = defineNativePluginFeature(
+  "native.stack.root-stack-layout",
+  BuiltinRootStackLayout,
+);
 
-function NotFoundScreen() {
+function BuiltinNotFoundScreen() {
   const navigation = useNavigation();
   const screenBgStyle = StyleSheet.flatten(useResolveClassNames("bg-screen"));
   const primaryBgStyle = StyleSheet.flatten(useResolveClassNames("bg-primary"));
@@ -568,6 +580,10 @@ function NotFoundScreen() {
     </ScrollView>
   );
 }
+const NotFoundScreen = defineNativePluginFeature(
+  "native.stack.not-found-screen",
+  BuiltinNotFoundScreen,
+);
 
 const RootStackConfig = createWorkspaceStackNavigator({
   initialRouteName: "Home",
@@ -899,7 +915,7 @@ const RootStackConfig = createWorkspaceStackNavigator({
   },
 });
 
-function GuardedScreenLayout(props: {
+function BuiltinGuardedScreenLayout(props: {
   readonly children: ReactNode;
   readonly route: { readonly name: string; readonly params?: object | undefined };
 }) {
@@ -914,8 +930,12 @@ function GuardedScreenLayout(props: {
     </RenderErrorBoundary>
   );
 }
+const GuardedScreenLayout = defineNativePluginFeature(
+  "native.stack.guarded-screen-layout",
+  BuiltinGuardedScreenLayout,
+);
 
-function ScreenRenderFallback(props: RenderFailureProps & { readonly routeName: string }) {
+function BuiltinScreenRenderFallback(props: RenderFailureProps & { readonly routeName: string }) {
   const navigation = useNavigation();
   const gt = useGT();
   const exit = navigation.canGoBack()
@@ -933,6 +953,10 @@ function ScreenRenderFallback(props: RenderFailureProps & { readonly routeName: 
 
   return <RenderFailureView {...props} exit={exit} />;
 }
+const ScreenRenderFallback = defineNativePluginFeature(
+  "native.stack.screen-render-fallback",
+  BuiltinScreenRenderFallback,
+);
 
 registerPresentedRoutes(
   Object.entries(RootStackConfig.config.screens ?? {}).flatMap(([name, screen]) => {
@@ -941,44 +965,51 @@ registerPresentedRoutes(
   }),
 );
 
-export const RootStack = RootStackConfig.with(function AdaptiveRootStack({ Navigator }) {
-  const { width, height } = useWindowDimensions();
-  const nativeMetrics = useNativeLayoutMetrics();
-  const usesSplitView = deriveLayout({ width, height, nativeMetrics }).usesSplitView;
-  const resolve = useMessages();
+export const RootStack = RootStackConfig.with(
+  defineNativePluginFeature(
+    "native.navigation.root-stack",
+    function AdaptiveRootStack({
+      Navigator,
+    }: ComponentProps<Parameters<typeof RootStackConfig.with>[0]>) {
+      const { width, height } = useWindowDimensions();
+      const nativeMetrics = useNativeLayoutMetrics();
+      const usesSplitView = deriveLayout({ width, height, nativeMetrics }).usesSplitView;
+      const resolve = useMessages();
 
-  /* oxlint-disable react/no-unstable-nested-components -- React Navigation invokes screenLayout as a render callback. */
-  return (
-    <Navigator
-      screenLayout={(props) => <GuardedScreenLayout {...props} />}
-      screenOptions={({ route, navigation, theme }) => {
-        const title =
-          route.name === "Home"
-            ? getCompactBrandHeaderOptions(undefined, resolve).title
-            : ROUTE_TITLES[route.name] === undefined
-              ? undefined
-              : resolve(ROUTE_TITLES[route.name]);
-        return {
-          ...(title === undefined ? {} : { title }),
-          // In release builds react-native-screens decides the iOS status bar style, and its
-          // "auto" style can follow the phone's appearance instead of the app's theme.
-          ...(Platform.OS === "ios" ? { statusBarStyle: theme.dark ? "light" : "dark" } : {}),
-          ...(Platform.OS === "android"
-            ? {
-                animation: androidWorkspaceDestinationAnimation(
-                  route,
-                  navigation.getState().routes,
-                  usesSplitView,
-                ),
-              }
-            : {}),
-        };
-      }}
-    />
-  );
+      /* oxlint-disable react/no-unstable-nested-components -- React Navigation invokes screenLayout as a render callback. */
+      return (
+        <Navigator
+          screenLayout={(props) => <GuardedScreenLayout {...props} />}
+          screenOptions={({ route, navigation, theme }) => {
+            const title =
+              route.name === "Home"
+                ? getCompactBrandHeaderOptions(undefined, resolve).title
+                : ROUTE_TITLES[route.name] === undefined
+                  ? undefined
+                  : resolve(ROUTE_TITLES[route.name]);
+            return {
+              ...(title === undefined ? {} : { title }),
+              // In release builds react-native-screens decides the iOS status bar style, and its
+              // "auto" style can follow the phone's appearance instead of the app's theme.
+              ...(Platform.OS === "ios" ? { statusBarStyle: theme.dark ? "light" : "dark" } : {}),
+              ...(Platform.OS === "android"
+                ? {
+                    animation: androidWorkspaceDestinationAnimation(
+                      route,
+                      navigation.getState().routes,
+                      usesSplitView,
+                    ),
+                  }
+                : {}),
+            };
+          }}
+        />
+      );
 
-  /* oxlint-enable react/no-unstable-nested-components */
-});
+      /* oxlint-enable react/no-unstable-nested-components */
+    },
+  ),
+);
 
 type RootStackType = typeof RootStack;
 

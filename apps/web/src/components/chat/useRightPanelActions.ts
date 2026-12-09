@@ -50,7 +50,9 @@ import { openDeviceSetupDialog } from "./ChatOverlayHosts";
 import { previewEnvironment } from "../../state/preview";
 import { useAtomCommand } from "../../state/use-atom-command";
 import type { ChatShortcutCommands } from "./useChatShortcuts";
+import { CANVAS_STAGE_SELECTOR, eventPathContainsSelector } from "./composerFocusRedirect";
 interface RightPanelActionsInput {
+  readonly ownsChatInteraction: (target?: EventTarget | null) => boolean;
   readonly activeThreadRef: ScopedThreadRef | null;
   readonly activeProject: EnvironmentProject | null;
   readonly activeRightPanelSurface: RightPanelSurface | null;
@@ -92,6 +94,7 @@ export function needsDeviceSetup(
  */
 export function useRightPanelActions(input: RightPanelActionsInput) {
   const {
+    ownsChatInteraction,
     activeThreadRef,
     activeProject,
     activeRightPanelSurface,
@@ -348,9 +351,9 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
       embedded
         ? undefined
         : subscribePreviewAction((action) => {
-            if (action === "toggle-panel") togglePreviewPanelStable();
+            if (action === "toggle-panel" && ownsChatInteraction()) togglePreviewPanelStable();
           }),
-    [embedded, togglePreviewPanelStable],
+    [embedded, ownsChatInteraction, togglePreviewPanelStable],
   );
 
   const shortcuts = {
@@ -359,7 +362,11 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
       if (!event.repeat) toggleRightPanelMaximized();
     },
     "threadPanel.toggle": () => toggleThreadPanel(),
-    "diff.toggle": () => onToggleDiff(),
+    "diff.toggle": ({ event }) => {
+      // Mod+D duplicates the selection while the design canvas has focus.
+      if (eventPathContainsSelector(event, CANVAS_STAGE_SELECTOR)) return false;
+      onToggleDiff();
+    },
   } satisfies ChatShortcutCommands;
 
   return {

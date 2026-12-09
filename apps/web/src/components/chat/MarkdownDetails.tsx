@@ -12,6 +12,7 @@ import {
 
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import { findRevealRef, MarkdownFindContext } from "./markdownFindContext";
+import { definePluginComponent } from "~/plugins/features";
 
 const focusOnMount = (element: HTMLElement | null) => {
   if (element && element.ownerDocument.activeElement === element.ownerDocument.body)
@@ -21,7 +22,7 @@ const focusOnMount = (element: HTMLElement | null) => {
 const armMode = (target: HTMLElement) =>
   target.ownerDocument.activeElement === target ? "focus" : "hover";
 
-export function MarkdownDetails({
+function PluginOriginalMarkdownDetails({
   children,
   open = false,
   dir,
@@ -115,3 +116,7 @@ export function MarkdownDetails({
     </div>
   );
 }
+export const MarkdownDetails = definePluginComponent(
+  "component:components/chat/MarkdownDetails/MarkdownDetails",
+  PluginOriginalMarkdownDetails,
+);

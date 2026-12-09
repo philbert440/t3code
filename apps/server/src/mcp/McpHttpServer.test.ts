@@ -10,6 +10,8 @@ import {
   EnvironmentId,
   OrchestratorMcpEnvironmentTarget,
   OrchestratorMcpFailure,
+  PluginAuthoringGuide,
+  PluginManifest,
   PreviewTabId,
   ProjectId,
   ProviderInstanceId,
@@ -26,8 +28,8 @@ import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
+import * as TestClock from "effect/testing/TestClock";
 import * as Tracer from "effect/Tracer";
-import { TestClock } from "effect/testing";
 import { McpSchema, McpServer, Tool, Toolkit } from "effect/ai";
 import { HttpBody, HttpClient, HttpClientRequest, HttpRouter, HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
@@ -74,7 +76,15 @@ import { PreviewToolkit } from "./toolkits/preview/tools.ts";
 import { PreviewControlsToolkit } from "./toolkits/previewControls/tools.ts";
 import { ProjectToolkit } from "./toolkits/project/tools.ts";
 import { ThreadToolkit } from "./toolkits/thread/tools.ts";
+import { PluginService } from "../plugins/PluginService.ts";
+import { createPluginAuthoringGuide } from "../plugins/PluginAuthoring.ts";
+import { PluginsToolkit } from "./toolkits/plugins/tools.ts";
+import { PluginsHandlersLive } from "./toolkits/plugins/handlers.ts";
 
+const decodePluginAuthoringGuideJson = Schema.decodeEffect(
+  Schema.fromJsonString(PluginAuthoringGuide),
+);
+const decodePluginManifestJson = Schema.decodeEffect(Schema.fromJsonString(PluginManifest));
 const environmentId = EnvironmentId.make("environment-mcp-test");
 const threadId = ThreadId.make("thread-mcp-test");
 const alternateTabId = PreviewTabId.make("tab-mcp-alternate");
@@ -109,6 +119,71 @@ const layerTest = McpHttpServer.layerPreviewToolkit.pipe(
   Layer.provideMerge(PreviewAutomationBroker.layer),
   Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "t3-mcp-http-server-test-" })),
   Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+);
+
+it.effect("returns host-specific plugin starters through the authorized MCP tool", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const server = yield* McpServer.McpServer;
+      const result = yield* server
+        .callTool({
+          name: "plugins_authoring_guide",
+          arguments: { topic: "composer-banner", id: "local.test-banner" },
+        })
+        .pipe(
+          Effect.provideService(McpInvocationContext.McpInvocationContext, {
+            ...invocation,
+            thread: undefined,
+            capabilities: new Set(["orchestration"] as const),
+          }),
+          Effect.provideService(McpSchema.McpServerClient, client),
+        );
+      expect(result.isError).not.toBe(true);
+      const content = result.content.find((item) => item.type === "text");
+      if (content?.type !== "text") throw new Error("Missing guide response");
+      const guide = yield* decodePluginAuthoringGuideJson(content.text);
+      expect(guide.pluginDirectory).toBe("/isolated/userdata/plugins");
+      const manifestFile = guide.recipes[0]?.files.find((file) => file.path === "plugin.json");
+      if (!manifestFile) throw new Error("Missing plugin manifest");
+      const manifest = yield* decodePluginManifestJson(manifestFile.content);
+      expect(manifest).toMatchObject({
+        id: "local.test-banner",
+        permissions: ["ui"],
+        entries: { web: "web.tsx" },
+      });
+      expect(guide.recipes[0]?.files.map((file) => file.path)).toEqual(["plugin.json", "web.tsx"]);
+      const denied = yield* server
+        .callTool({ name: "plugins_authoring_guide", arguments: {} })
+        .pipe(
+          Effect.provideService(McpInvocationContext.McpInvocationContext, invocation),
+          Effect.provideService(McpSchema.McpServerClient, client),
+        );
+      expect(denied.isError).toBe(true);
+      const deniedText = denied.content.find((item) => item.type === "text");
+      if (deniedText?.type !== "text") throw new Error("Missing permission response");
+      expect(decodeJsonText(deniedText.text)).toMatchObject({
+        _tag: "OrchestratorMcpFailure",
+        code: "capability_denied",
+      });
+    }).pipe(
+      Effect.provide(
+        McpHttpServer.toolkitRegistration(PluginsToolkit, PluginsHandlersLive).pipe(
+          Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
+          Layer.provide(
+            Layer.mergeAll(
+              Layer.mock(PluginService)({
+                authoringGuide: (input) =>
+                  Effect.succeed(
+                    createPluginAuthoringGuide(input ?? {}, "/isolated/userdata/plugins", []),
+                  ),
+              }),
+              Layer.mock(ThreadManagementService.ThreadManagementService)({}),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
 );
 
 const snapshotResult = {

@@ -1,8 +1,7 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
-import { ExternalLinkIcon, PackagePlusIcon, PaletteIcon, SearchIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { PackagePlusIcon, PaletteIcon, SearchIcon } from "lucide-react";
+import { useState } from "react";
 import {
   importOpenVsxThemeExtension,
   searchOpenVsxThemes,
@@ -15,7 +14,11 @@ import {
   replaceCustomThemeCollection,
   type ThemeDefinition,
 } from "../../themePalette";
-import { sourceControlIcon } from "../../sourceControlPresentation";
+import {
+  ExtensionCard,
+  ExtensionIcon,
+  SourceLinkIcon as MarketplaceSourceLinkIcon,
+} from "./ExtensionMarketplace";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -30,54 +33,41 @@ import { Button } from "../ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Spinner } from "../ui/spinner";
-import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
+import { msg, T, useGT, useMessages, Var, plural, part, type Msg } from "gt-react";
 import { useFormattingLocale } from "../../i18n/I18nProvider";
 import { m } from "../../i18n/messages";
+import { definePluginComponent } from "~/plugins/features";
+
+const SourceLinkIcon = definePluginComponent(
+  "component:components/settings/ThemeSearchSection/SourceLinkIcon",
+  PluginOriginalSourceLinkIcon,
+);
 
 const SUGGESTED_SEARCHES = ["Dracula", "Catppuccin", "Nord", "Tokyo Night"];
-const SORT_OPTIONS: ReadonlyArray<{ value: OpenVsxThemeSort; label: string }> = [
-  { value: "downloadCount", label: msg("Most downloaded") },
-  { value: "rating", label: msg("Best rated") },
-  { value: "timestamp", label: msg("Newest") },
-  { value: "relevance", label: msg("Most relevant") },
+const SORT_OPTIONS: ReadonlyArray<{ value: OpenVsxThemeSort; label: string | Msg }> = [
+  { value: "downloadCount", label: msg`Most downloaded` },
+  { value: "rating", label: msg`Best rated` },
+  { value: "timestamp", label: msg`Newest` },
+  { value: "relevance", label: msg`Most relevant` },
 ];
 const SEARCH_DEBOUNCE_MS = 350;
 
-function sourceHost(url: string): string | null {
-  try {
-    return new URL(url).hostname.toLowerCase();
-  } catch {
-    return null;
-  }
+function PluginOriginalSourceLinkIcon({ url }: { url: string }) {
+  return <MarketplaceSourceLinkIcon url={url} />;
 }
 
-function sourceLinkIcon(url: string): ReactNode {
-  const host = sourceHost(url);
-  const definition = host === null ? undefined : sourceControlClients.findByPublicDomain(host);
-  const Icon = definition ? sourceControlIcon(definition) : ExternalLinkIcon;
-  return <Icon className="size-3.5" />;
-}
-
-function ThemeExtensionIcon({ extension }: { extension: OpenVsxThemeExtension }) {
-  const [failed, setFailed] = useState(false);
-
+function PluginOriginalThemeExtensionIcon({ extension }: { extension: OpenVsxThemeExtension }) {
   return (
-    <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
-      {extension.iconUrl && !failed ? (
-        <img
-          alt=""
-          className="size-full object-cover"
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          src={extension.iconUrl}
-          onError={() => setFailed(true)}
-        />
-      ) : (
-        <PaletteIcon className="size-4" />
-      )}
-    </div>
+    <ExtensionIcon
+      iconUrl={extension.iconUrl ?? undefined}
+      fallback={<PaletteIcon className="size-4" />}
+    />
   );
 }
+const ThemeExtensionIcon = definePluginComponent(
+  "component:components/settings/ThemeSearchSection/ThemeExtensionIcon",
+  PluginOriginalThemeExtensionIcon,
+);
 
 export interface ThemeSearchView {
   readonly setResults: (results: ReadonlyArray<OpenVsxThemeExtension> | null) => void;
@@ -137,7 +127,7 @@ export function createThemeSearch(
           view.setError(
             cause instanceof Error
               ? (thrownErrorMessage(cause, m) ?? cause.message)
-              : m(msg("Open VSX search failed.")),
+              : m(msg`Open VSX search failed.`),
           );
         },
       )
@@ -231,7 +221,7 @@ export function createThemeSearch(
   };
 }
 
-export function ThemeSearchSection({
+function PluginOriginalThemeSearchSection({
   signal,
   onInstalled,
 }: {
@@ -442,9 +432,19 @@ export function ThemeSearchSection({
               );
               const action = isInstalled ? gt`Update` : gt`Install`;
               return (
-                <article
-                  className="group flex min-w-0 flex-col gap-3 rounded-xl border border-border/70 bg-card/60 p-3 transition-colors hover:bg-accent/20"
+                <ExtensionCard
                   key={extension.id}
+                  name={extension.name}
+                  byline={
+                    <>
+                      {extension.publisher} ·{" "}
+                      {gt`{count, plural, one {${{ formatted: downloadFormat.format(extension.downloadCount) }} download} other {${{ formatted: downloadFormat.format(extension.downloadCount) }} downloads}}`}
+                    </>
+                  }
+                  description={
+                    extension.description || gt`A community color theme for your editor.`
+                  }
+                  icon={<ThemeExtensionIcon key={extension.iconUrl} extension={extension} />}
                 >
                   <div className="flex min-w-0 gap-3">
                     <ThemeExtensionIcon key={extension.iconUrl} extension={extension} />
@@ -474,7 +474,7 @@ export function ThemeSearchSection({
                           size="icon-micro"
                           variant="ghost-muted"
                         >
-                          {sourceLinkIcon(extension.sourceUrl)}
+                          <SourceLinkIcon url={extension.sourceUrl} />
                         </Button>
                       ) : null}
                     </div>
@@ -503,7 +503,7 @@ export function ThemeSearchSection({
                       {isInstalling ? (isInstalled ? gt`Updating...` : gt`Installing...`) : action}
                     </Button>
                   </div>
-                </article>
+                </ExtensionCard>
               );
             })}
           </div>
@@ -549,3 +549,7 @@ export function ThemeSearchSection({
     </section>
   );
 }
+export const ThemeSearchSection = definePluginComponent(
+  "component:components/settings/ThemeSearchSection/ThemeSearchSection",
+  PluginOriginalThemeSearchSection,
+);

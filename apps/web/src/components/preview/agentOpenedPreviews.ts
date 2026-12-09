@@ -273,6 +273,9 @@ export function panelSurfaceMiniPlayerSource(
     return browserMiniPlayerSource(surface.resourceId);
   }
   if (surface?.kind === "device" && surface.target) return { kind: "device", ...surface.target };
+  if (surface?.kind === "canvas" && surface.documentId !== null) {
+    return { kind: "canvas", documentId: surface.documentId, name: surface.title ?? "" };
+  }
   return null;
 }
 
@@ -302,6 +305,8 @@ export function floatPanelSurfaceOnClose(
   if (!options.autoShowFloatingPreview) return;
   if (source.kind === "browser") {
     floatBrowserSurface(threadRef, source.tabId, options.previewState);
+  } else if (source.kind === "canvas") {
+    usePreviewMiniPlayerStore.getState().open(threadRef, source);
   } else {
     floatDeviceSurface(threadRef, source, options.deviceState);
   }

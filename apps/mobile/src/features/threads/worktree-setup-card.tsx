@@ -19,6 +19,7 @@ import { Sheet } from "../../components/ui/Sheet";
 import { ShimmeringWorkContent } from "./thread-work-log";
 import { useVisibleSecondClock } from "./use-visible-second-clock";
 import { worktreeSetupCardMode } from "./worktree-setup-state";
+import { defineNativePluginFeature } from "../../plugins/features";
 
 export interface WorktreeSetupCardProps {
   snapshot: WorktreeSetupSnapshot;
@@ -64,7 +65,7 @@ interface SetupDetailsControl {
   readonly onOpenDetails: () => void;
 }
 
-export function WorktreeSetupCard(
+function BuiltinWorktreeSetupCard(
   props: WorktreeSetupCardProps & SetupDetailsControl & { readonly chipCarried: boolean },
 ) {
   const mode = worktreeSetupCardMode(
@@ -75,6 +76,10 @@ export function WorktreeSetupCard(
   if (mode === "summary") return <WorktreeSetupSummaryRow {...props} />;
   return mode === "card" ? <WorktreeSetupHeaderCard {...props} /> : null;
 }
+export const WorktreeSetupCard = defineNativePluginFeature(
+  "native.features.threads.worktree-setup-card",
+  BuiltinWorktreeSetupCard,
+);
 
 function WorktreeSetupHeaderCard(props: WorktreeSetupCardProps & SetupDetailsControl) {
   const { snapshot, detailsOpen } = props;
@@ -255,7 +260,7 @@ export function WorktreePreparingHeader() {
   );
 }
 
-function HeaderLabel({
+function BuiltinHeaderLabel({
   label,
   active,
   failed = false,
@@ -285,8 +290,12 @@ function HeaderLabel({
     </Text>
   );
 }
+const HeaderLabel = defineNativePluginFeature(
+  "native.features.threads.worktree-setup-card.header-label",
+  BuiltinHeaderLabel,
+);
 
-function SetupDetailsSheet({
+function BuiltinSetupDetailsSheet({
   snapshot,
   turnStarted,
   onCancel,
@@ -351,8 +360,12 @@ function SetupDetailsSheet({
     </Sheet>
   );
 }
+const SetupDetailsSheet = defineNativePluginFeature(
+  "native.features.threads.worktree-setup-card.setup-details-sheet",
+  BuiltinSetupDetailsSheet,
+);
 
-function StageRow({
+function BuiltinStageRow({
   stage,
   scriptName,
   now,
@@ -441,10 +454,14 @@ function StageRow({
     </View>
   );
 }
+const StageRow = defineNativePluginFeature(
+  "native.features.threads.worktree-setup-card.stage-row",
+  BuiltinStageRow,
+);
 
 const OUTPUT_TAIL_SLOTS = [0, 1, 2, 3] as const;
 
-function OutputTail({ lines, failed }: { lines: ReadonlyArray<string>; failed: boolean }) {
+function BuiltinOutputTail({ lines, failed }: { lines: ReadonlyArray<string>; failed: boolean }) {
   const gt = useGT();
   return (
     <View
@@ -472,3 +489,7 @@ function OutputTail({ lines, failed }: { lines: ReadonlyArray<string>; failed: b
     </View>
   );
 }
+const OutputTail = defineNativePluginFeature(
+  "native.features.threads.worktree-setup-card.output-tail",
+  BuiltinOutputTail,
+);

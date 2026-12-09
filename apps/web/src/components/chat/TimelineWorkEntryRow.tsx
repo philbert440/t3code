@@ -90,6 +90,7 @@ import {
   thoughtPreviewMarkdown,
 } from "./TimelineWorkEntryRow.logic";
 import { inspectorHasDetail, inspectorRepeatsLabel } from "./V2ItemInspector.logic";
+import { definePluginComponent } from "~/plugins/features";
 
 const NO_TARGET_ENVIRONMENT = Atom.make(null);
 const readThreadTitles = (result: AsyncResult.AsyncResult<Record<ThreadId, string>, unknown>) =>
@@ -323,7 +324,11 @@ function ReasoningTraceEntry({
   );
 }
 
-export function ReasoningTraceContent({ entries }: { entries: ReadonlyArray<TimelineWorkEntry> }) {
+function PluginOriginalReasoningTraceContent({
+  entries,
+}: {
+  entries: ReadonlyArray<TimelineWorkEntry>;
+}) {
   const { isWorking, latestRunId } = use(TimelineRowActivityCtx);
   const isStreaming = (entry: TimelineWorkEntry) =>
     isWorking && entry.runId === latestRunId && entry.toolLifecycleStatus === "inProgress";
@@ -335,6 +340,10 @@ export function ReasoningTraceContent({ entries }: { entries: ReadonlyArray<Time
     </WorkLogDetails>
   );
 }
+export const ReasoningTraceContent = definePluginComponent(
+  "component:components/chat/TimelineWorkEntryRow/ReasoningTraceContent",
+  PluginOriginalReasoningTraceContent,
+);
 
 type WorkEntryRowProps = {
   workEntry: TimelineWorkEntry;
@@ -343,7 +352,9 @@ type WorkEntryRowProps = {
   groupAnchorKey?: string;
 };
 
-export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEntryRowProps) {
+const PluginOriginalSimpleWorkEntryRow = memo(function SimpleWorkEntryRow(
+  props: WorkEntryRowProps,
+) {
   const item = props.workEntry.projectedItem?.item;
   const childThreadId =
     item?.type === "notification" ? notificationChildThreadId(item.source) : undefined;
@@ -364,6 +375,10 @@ export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEn
     />
   );
 });
+export const SimpleWorkEntryRow = definePluginComponent(
+  "component:components/chat/TimelineWorkEntryRow/SimpleWorkEntryRow",
+  PluginOriginalSimpleWorkEntryRow,
+);
 
 export function ViewedImagesTimelineRow({
   row,
@@ -397,7 +412,7 @@ export function ViewedImagesTimelineRow({
   );
 }
 
-function WorkEntryLogRow(props: WorkEntryRowProps) {
+function PluginOriginalWorkEntryLogRow(props: WorkEntryRowProps) {
   const { workEntry, workspaceRoot, displayLabel, groupAnchorKey } = props;
   const ctx = use(TimelineRowCtx);
   const serverIcon = useMcpServerIcon(workEntry.toolSource?.key);
@@ -900,8 +915,12 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     </WorkLogRow>
   );
 }
+const WorkEntryLogRow = definePluginComponent(
+  "component:components/chat/TimelineWorkEntryRow/WorkEntryLogRow",
+  PluginOriginalWorkEntryLogRow,
+);
 
-function QuestionAnswerHistory({
+function PluginOriginalQuestionAnswerHistory({
   answer,
   questions,
 }: {
@@ -968,3 +987,7 @@ function QuestionAnswerHistory({
     </div>
   );
 }
+const QuestionAnswerHistory = definePluginComponent(
+  "component:components/chat/TimelineWorkEntryRow/QuestionAnswerHistory",
+  PluginOriginalQuestionAnswerHistory,
+);

@@ -15,6 +15,7 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { ListChoiceRow as SettingsChoiceRow } from "../../components/ui/ListChoiceRow";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { SettingsSection } from "./components/SettingsSection";
+import { defineNativePluginFeature } from "../../plugins/features";
 
 const SEND_MODIFIER = Platform.OS === "android" ? "Ctrl" : "Command";
 
@@ -35,7 +36,7 @@ const ENTER_BEHAVIOR_OPTIONS: ReadonlyArray<{
   },
 ];
 
-export function SettingsKeyboardRouteScreen() {
+function BuiltinSettingsKeyboardRouteScreen() {
   const gt = useGT();
   const m = useMessages();
   const insets = useSafeAreaInsets();
@@ -77,3 +78,7 @@ export function SettingsKeyboardRouteScreen() {
     </SettingsScreen>
   );
 }
+export const SettingsKeyboardRouteScreen = defineNativePluginFeature(
+  "settings.keybindings",
+  BuiltinSettingsKeyboardRouteScreen,
+);

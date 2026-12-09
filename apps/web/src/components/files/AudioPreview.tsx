@@ -1,16 +1,18 @@
 import { LoaderCircleIcon, PauseIcon, PlayIcon, TriangleAlertIcon } from "lucide-react";
 import { useGT } from "gt-react";
-import { createContext, useContext, useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { audioMimeTypeFromExtension } from "@t3tools/shared/mediaPreview";
 
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { ContextChip, ContextChipAction, ContextChipLabel } from "../ContextChip";
 import { middleTruncateAttachmentName } from "../composerInlineChip";
 import { Spinner } from "../ui/spinner";
+import { createPluginContext } from "~/plugins/features";
+import { definePluginComponent } from "~/plugins/features";
 
-export const AudioPreviewUnmountContext = createContext<((audio: HTMLAudioElement) => void) | null>(
-  null,
-);
+export const AudioPreviewUnmountContext = createPluginContext<
+  ((audio: HTMLAudioElement) => void) | null
+>("components/files/AudioPreview/AudioPreviewUnmountContext", null);
 
 /** Chromium has no AIFF demuxer, so a known audio extension does not make a file playable. */
 export function browserCanPlayAudio(file: { readonly name: string; readonly mimeType?: string }) {
@@ -33,15 +35,19 @@ type AudioPreviewProps = {
   readonly onRetry?: () => void;
 };
 
-export function AudioPreview(props: AudioPreviewProps) {
+function PluginOriginalAudioPreview(props: AudioPreviewProps) {
   return props.compact ? (
     <AudioChip key={`${props.revision ?? props.src}:${!!props.failed}`} {...props} />
   ) : (
     <StandardAudioPreview {...props} />
   );
 }
+export const AudioPreview = definePluginComponent(
+  "component:components/files/AudioPreview/AudioPreview",
+  PluginOriginalAudioPreview,
+);
 
-function StandardAudioPreview(props: AudioPreviewProps) {
+function PluginOriginalStandardAudioPreview(props: AudioPreviewProps) {
   const onUnmount = useContext(AudioPreviewUnmountContext);
   const audioRef = useStableCallback((audio: HTMLAudioElement | null) => {
     if (audio) return () => onUnmount?.(audio);
@@ -78,12 +84,16 @@ function StandardAudioPreview(props: AudioPreviewProps) {
     </div>
   );
 }
+const StandardAudioPreview = definePluginComponent(
+  "component:components/files/AudioPreview/StandardAudioPreview",
+  PluginOriginalStandardAudioPreview,
+);
 
 function audioTime(seconds: number) {
   return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 }
 
-function AudioChip(props: AudioPreviewProps) {
+function PluginOriginalAudioChip(props: AudioPreviewProps) {
   const gt = useGT();
   const audio = useRef<HTMLAudioElement | null>(null);
   const onUnmount = useContext(AudioPreviewUnmountContext);
@@ -220,3 +230,7 @@ function AudioChip(props: AudioPreviewProps) {
     </ContextChip>
   );
 }
+const AudioChip = definePluginComponent(
+  "component:components/files/AudioPreview/AudioChip",
+  PluginOriginalAudioChip,
+);

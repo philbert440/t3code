@@ -1065,8 +1065,8 @@ export function summarizeT3ToolCalls(
       const count = selected.length;
       if (count === 1) {
         label = done
-          ? resolve(msg("Checked linked issues"))
-          : resolve(msg("Tried to check linked issues"));
+          ? resolve(msg`Checked linked issues`)
+          : resolve(msg`Tried to check linked issues`);
       } else {
         label = done
           ? resolve(
@@ -1711,6 +1711,17 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "canvas": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`{count, plural, one {Used canvas ${{ count }} time} other {Used canvas ${{ count }} times}}`,
+          )
+        : resolve(
+            msg`{count, plural, one {Tried to use canvas ${{ count }} time} other {Tried to use canvas ${{ count }} times}}`,
+          );
+      break;
+    }
     case "capabilities": {
       const count = selected.length;
       label = done
@@ -2107,8 +2118,8 @@ export function summarizeT3ToolCalls(
       const count = pullRequestCount(selected, "linkedCount");
       if (count === null) {
         label = done
-          ? resolve(msg("Linked pull requests"))
-          : resolve(msg("Tried to link pull requests"));
+          ? resolve(msg`Linked pull requests`)
+          : resolve(msg`Tried to link pull requests`);
       } else {
         label = done
           ? resolve(
@@ -2136,8 +2147,8 @@ export function summarizeT3ToolCalls(
       const count = pullRequestCount(selected, "unlinkedCount");
       if (count === null) {
         label = done
-          ? resolve(msg("Unlinked pull requests"))
-          : resolve(msg("Tried to unlink pull requests"));
+          ? resolve(msg`Unlinked pull requests`)
+          : resolve(msg`Tried to unlink pull requests`);
       } else {
         label = done
           ? resolve(
@@ -2165,8 +2176,8 @@ export function summarizeT3ToolCalls(
       const count = selected.length;
       if (count === 1) {
         label = done
-          ? resolve(msg("Checked linked pull requests"))
-          : resolve(msg("Tried to check linked pull requests"));
+          ? resolve(msg`Checked linked pull requests`)
+          : resolve(msg`Tried to check linked pull requests`);
       } else {
         label = done
           ? resolve(
@@ -2205,8 +2216,8 @@ export function summarizeT3ToolCalls(
         label =
           count === 1
             ? done
-              ? resolve(msg("Started writing review guides"))
-              : resolve(msg("Tried to start writing review guides"))
+              ? resolve(msg`Started writing review guides`)
+              : resolve(msg`Tried to start writing review guides`)
             : done
               ? resolve(
                   msg`${plural(
@@ -2534,7 +2545,7 @@ export function summarizeT3ToolCalls(
       } else if (outcomes.length === 0) {
         // An empty list means no check had failed, so nothing was asked of the host.
         label = selected.some((call) => Array.isArray(call.output?.checks))
-          ? resolve(msg("Found no failed checks to re-run"))
+          ? resolve(msg`Found no failed checks to re-run`)
           : resolve(
               msg`${plural(
                 { count: selected.length },

@@ -35,6 +35,7 @@ import {
 } from "./toast.logic";
 import { useThreadRouteTarget } from "~/hooks/useThreadRouteTarget";
 import { SharedTooltipTrigger } from "./shared-tooltip";
+import { definePluginComponent } from "~/plugins/features";
 
 export type ThreadToastData = {
   threadRef?: ScopedThreadRef | null;
@@ -149,7 +150,7 @@ function handleToastDismissClick(
   manager.close(toastId);
 }
 
-function CopyErrorButton({ text }: { text: string }) {
+function PluginOriginalCopyErrorButton({ text }: { text: string }) {
   const { copyToClipboard, isCopied } = useCopyToClipboard({
     target: {
       target: "error-message",
@@ -177,11 +178,15 @@ function CopyErrorButton({ text }: { text: string }) {
     </SharedTooltipTrigger>
   );
 }
+const CopyErrorButton = definePluginComponent(
+  "component:components/ui/toast/CopyErrorButton",
+  PluginOriginalCopyErrorButton,
+);
 
 const toastExpandablePanelClassName =
   "mt-2 max-h-40 min-h-0 overflow-y-auto overscroll-contain pr-0.5 select-text";
 
-function ToastExpandableSection({
+function PluginOriginalToastExpandableSection({
   children,
   labels,
 }: {
@@ -212,8 +217,12 @@ function ToastExpandableSection({
     </div>
   );
 }
+const ToastExpandableSection = definePluginComponent(
+  "component:components/ui/toast/ToastExpandableSection",
+  PluginOriginalToastExpandableSection,
+);
 
-function ToastDescriptionAndExpandable({
+function PluginOriginalToastDescriptionAndExpandable({
   toastData,
   toastDescription,
   toastType,
@@ -304,6 +313,10 @@ function ToastDescriptionAndExpandable({
     </>
   );
 }
+const ToastDescriptionAndExpandable = definePluginComponent(
+  "component:components/ui/toast/ToastDescriptionAndExpandable",
+  PluginOriginalToastDescriptionAndExpandable,
+);
 
 type ToastIconComponent = (typeof TOAST_ICONS)[keyof typeof TOAST_ICONS];
 
@@ -360,7 +373,7 @@ interface ToastBodyContentProps extends ToastBodyDescriptor {
   readonly toastType: unknown;
 }
 
-function ToastBodyContent({
+function PluginOriginalToastBodyContent({
   stackedActionLayout,
   Icon,
   copyErrorText,
@@ -455,6 +468,10 @@ function ToastBodyContent({
     </>
   );
 }
+const ToastBodyContent = definePluginComponent(
+  "component:components/ui/toast/ToastBodyContent",
+  PluginOriginalToastBodyContent,
+);
 
 type ToastPosition =
   | "top-left"
@@ -486,7 +503,7 @@ function useActiveThreadRefFromRoute(): ScopedThreadRef | null {
   return null;
 }
 
-function ThreadToastVisibleAutoDismiss({
+function PluginOriginalThreadToastVisibleAutoDismiss({
   toastId,
   dismissAfterVisibleMs,
 }: {
@@ -564,6 +581,10 @@ function ThreadToastVisibleAutoDismiss({
 
   return null;
 }
+const ThreadToastVisibleAutoDismiss = definePluginComponent(
+  "component:components/ui/toast/ThreadToastVisibleAutoDismiss",
+  PluginOriginalThreadToastVisibleAutoDismiss,
+);
 
 const consumeToastEscape: NonNullable<Toast.Root.Props["onKeyDown"]> = (event) => {
   if (event.key !== "Escape" || !event.currentTarget.contains(document.activeElement)) return;
@@ -573,7 +594,11 @@ const consumeToastEscape: NonNullable<Toast.Root.Props["onKeyDown"]> = (event) =
   event.nativeEvent.stopPropagation();
 };
 
-function ToastProvider({ children, position = "top-right", ...props }: ToastProviderProps) {
+function PluginOriginalToastProvider({
+  children,
+  position = "top-right",
+  ...props
+}: ToastProviderProps) {
   return (
     <Toast.Provider toastManager={toastManager} {...props}>
       {children}
@@ -581,8 +606,12 @@ function ToastProvider({ children, position = "top-right", ...props }: ToastProv
     </Toast.Provider>
   );
 }
+const ToastProvider = definePluginComponent(
+  "component:components/ui/toast/ToastProvider",
+  PluginOriginalToastProvider,
+);
 
-function Toasts({ position }: { position: ToastPosition }) {
+function PluginOriginalToasts({ position }: { position: ToastPosition }) {
   const { toasts } = Toast.useToastManager<ThreadToastData>();
   const activeThreadRef = useActiveThreadRefFromRoute();
   const gt = useGT();
@@ -733,8 +762,9 @@ function Toasts({ position }: { position: ToastPosition }) {
     </Toast.Portal>
   );
 }
+const Toasts = definePluginComponent("component:components/ui/toast/Toasts", PluginOriginalToasts);
 
-function AnchoredToastProvider({ children, ...props }: Toast.Provider.Props) {
+function PluginOriginalAnchoredToastProvider({ children, ...props }: Toast.Provider.Props) {
   return (
     <Toast.Provider toastManager={anchoredToastManager} {...props}>
       {children}
@@ -742,8 +772,12 @@ function AnchoredToastProvider({ children, ...props }: Toast.Provider.Props) {
     </Toast.Provider>
   );
 }
+const AnchoredToastProvider = definePluginComponent(
+  "component:components/ui/toast/AnchoredToastProvider",
+  PluginOriginalAnchoredToastProvider,
+);
 
-function AnchoredToasts() {
+function PluginOriginalAnchoredToasts() {
   const { toasts } = Toast.useToastManager<ThreadToastData>();
   const activeThreadRef = useActiveThreadRefFromRoute();
   const gt = useGT();
@@ -838,6 +872,10 @@ function AnchoredToasts() {
     </Toast.Portal>
   );
 }
+const AnchoredToasts = definePluginComponent(
+  "component:components/ui/toast/AnchoredToasts",
+  PluginOriginalAnchoredToasts,
+);
 
 export { stackedThreadToast } from "./toastHelpers";
 export type { StackedThreadToastOptions } from "./toastHelpers";

@@ -3,9 +3,9 @@ import {
   type TraceRecord,
   type TraceSink,
 } from "@t3tools/shared/observability";
+import { builtinSucceedLayer } from "../plugins/PluginKernel.ts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 
 export class BrowserTraceCollector extends Context.Service<
   BrowserTraceCollector,
@@ -37,4 +37,4 @@ export const make = (
   });
 
 export const layer = (sink: TraceSink, options: { readonly sampleRoutineSpans: boolean }) =>
-  Layer.succeed(BrowserTraceCollector, make(sink, options));
+  builtinSucceedLayer("t3.server")(BrowserTraceCollector, make(sink, options));

@@ -42,6 +42,16 @@ import {
   type PullRequestCompletionScope,
 } from "./PullRequestMarkdownTextarea";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { definePluginComponent } from "~/plugins/features";
+
+export const PendingReviewCommentCard = definePluginComponent(
+  "component:components/pullRequest/PullRequestReviewAnnotation/PendingReviewCommentCard",
+  PluginOriginalPendingReviewCommentCard,
+);
+export const ReviewThreadCard = definePluginComponent(
+  "component:components/pullRequest/PullRequestReviewAnnotation/ReviewThreadCard",
+  PluginOriginalReviewThreadCard,
+);
 
 interface UnsentReply {
   readonly text: string;
@@ -115,7 +125,7 @@ export function getReviewPositionAnchor(position: PullRequestReviewPosition): {
   }
 }
 
-export function PendingReviewCommentCard({
+function PluginOriginalPendingReviewCommentCard({
   comment,
   onRemove,
 }: {
@@ -210,7 +220,7 @@ export function InlineReviewThreads({
   );
 }
 
-export function ReviewThreadCard({
+function PluginOriginalReviewThreadCard({
   thread,
   workspaceRoot,
   canReply,

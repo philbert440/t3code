@@ -77,6 +77,7 @@ import { PullRequestSpeedActions, PullRequestSpeedModeContext } from "./PullRequ
 
 import { changeRequestTermKind } from "./changeRequestTerm";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { definePluginComponent, definePluginFeature } from "~/plugins/features";
 
 const SOURCE_LABELS: Record<ThreadPullRequestLink["source"], string | Msg> = {
   manual: msg("Linked by you"),
@@ -86,7 +87,7 @@ const SOURCE_LABELS: Record<ThreadPullRequestLink["source"], string | Msg> = {
   "stack-dismissed": msg({ context: "pull request link source" })`Dismissed`,
 };
 
-function ChecksGlyph({
+function PluginOriginalChecksGlyph({
   state,
 }: {
   state: NonNullable<ThreadPullRequestLink["snapshot"]>["checksState"] & string;
@@ -106,6 +107,10 @@ function ChecksGlyph({
     </SharedTooltipTrigger>
   );
 }
+const ChecksGlyph = definePluginComponent(
+  "component:components/pullRequest/ThreadPullRequestsPanel/ChecksGlyph",
+  PluginOriginalChecksGlyph,
+);
 
 function LinkRowImpl({
   line,
@@ -408,7 +413,11 @@ function LinkRowImpl({
   );
 }
 
-const LinkRow = memo(LinkRowImpl);
+const PluginOriginalLinkRow = memo(LinkRowImpl);
+const LinkRow = definePluginComponent(
+  "component:components/pullRequest/ThreadPullRequestsPanel/LinkRow",
+  PluginOriginalLinkRow,
+);
 
 function latestSyncedAt(links: ReadonlyArray<ThreadPullRequestLink>): string | null {
   let latest: string | null = null;
@@ -422,7 +431,7 @@ function latestSyncedAt(links: ReadonlyArray<ThreadPullRequestLink>): string | n
 const lineKey = (line: PullRequestListLine) =>
   `${line.link.host}/${line.link.repository}#${line.link.number}`;
 
-export function ThreadPullRequestsPanel({ threadRef }: { threadRef: ScopedThreadRef }) {
+export function BuiltinThreadPullRequestsPanel({ threadRef }: { threadRef: ScopedThreadRef }) {
   const gt = useGT();
   const configs = useServerConfigs();
   if (configs.get(threadRef.environmentId) === undefined) {
@@ -435,6 +444,10 @@ export function ThreadPullRequestsPanel({ threadRef }: { threadRef: ScopedThread
   }
   return <EnabledThreadPullRequestsPanel threadRef={threadRef} />;
 }
+export const ThreadPullRequestsPanel = definePluginFeature(
+  "pull-request.thread",
+  BuiltinThreadPullRequestsPanel,
+);
 
 const linkedOpenCountAtom = Atom.family((key: string) => {
   const [environmentId, entries] = JSON.parse(key) as [
@@ -451,7 +464,11 @@ const linkedOpenCountAtom = Atom.family((key: string) => {
   );
 });
 
-function EnabledThreadPullRequestsPanel({ threadRef }: { threadRef: ScopedThreadRef }) {
+function PluginOriginalEnabledThreadPullRequestsPanel({
+  threadRef,
+}: {
+  threadRef: ScopedThreadRef;
+}) {
   const gt = useGT();
   const thread = useThreadShell(threadRef);
   const issues = thread?.issues ?? [];
@@ -664,3 +681,7 @@ function EnabledThreadPullRequestsPanel({ threadRef }: { threadRef: ScopedThread
     </PullRequestSpeedModeContext>
   );
 }
+const EnabledThreadPullRequestsPanel = definePluginComponent(
+  "component:components/pullRequest/ThreadPullRequestsPanel/EnabledThreadPullRequestsPanel",
+  PluginOriginalEnabledThreadPullRequestsPanel,
+);

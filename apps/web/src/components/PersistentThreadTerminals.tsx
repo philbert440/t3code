@@ -27,6 +27,7 @@ import { useKnownTerminalSessions, useTerminalDrawerSessions } from "../state/te
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
 import { useThreadTerminalActions } from "./terminal/useThreadTerminalActions";
 import { resolveTerminalWorktreePath } from "./ChatView.logic";
+import { definePluginComponent, definePluginFeature } from "~/plugins/features";
 
 const loadThreadTerminalDrawer = () => import("./ThreadTerminalDrawer");
 
@@ -62,7 +63,7 @@ interface PersistentThreadTerminalDrawerProps {
   onAddTerminalContext: (selection: TerminalContextSelection) => void;
 }
 
-export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerminalDrawer({
+const PluginOriginalPersistentThreadTerminalDrawer = memo(function PersistentThreadTerminalDrawer({
   threadRef,
   threadId,
   active,
@@ -254,6 +255,10 @@ export const PersistentThreadTerminalDrawer = memo(function PersistentThreadTerm
     </Suspense>
   );
 });
+export const PersistentThreadTerminalDrawer = definePluginComponent(
+  "component:components/PersistentThreadTerminals/PersistentThreadTerminalDrawer",
+  PluginOriginalPersistentThreadTerminalDrawer,
+);
 
 export interface PersistentThreadTerminalPanelProps {
   visible: boolean;
@@ -273,7 +278,7 @@ export interface PersistentThreadTerminalPanelProps {
   closeShortcutLabel?: string | undefined;
 }
 
-export const PersistentThreadTerminalPanel = memo(function PersistentThreadTerminalPanel({
+export const BuiltinPersistentThreadTerminalPanel = memo(function PersistentThreadTerminalPanel({
   visible,
   threadRef,
   surface,
@@ -391,6 +396,10 @@ export const PersistentThreadTerminalPanel = memo(function PersistentThreadTermi
     </Suspense>
   );
 });
+export const PersistentThreadTerminalPanel = definePluginFeature(
+  "chat.terminal",
+  BuiltinPersistentThreadTerminalPanel,
+);
 
 /**
  * Panel terminals behind another tab have no viewport to see their session end,

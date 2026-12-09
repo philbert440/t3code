@@ -1,3 +1,4 @@
+import { builtinServiceLayer } from "./plugins/PluginKernel.ts";
 import {
   DEFAULT_SERVER_SETTINGS,
   type McpServerName,
@@ -35,7 +36,6 @@ import * as Effect from "effect/Effect";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Predicate from "effect/Predicate";
@@ -464,7 +464,7 @@ const makeTest = Effect.fn("serverSettings.makeTest")(function* (
 export const layerTest = (
   overrides: DeepPartial<ServerSettings> = {},
   managedPolicy?: ManagedPolicySummary,
-) => Layer.effect(ServerSettingsService, makeTest(overrides, managedPolicy));
+) => builtinServiceLayer("t3.server")(ServerSettingsService, makeTest(overrides, managedPolicy));
 
 // Accept retired token delivery only on load so one old value cannot reset all settings.
 const PersistedResponseStreamingMode = Schema.Union([
@@ -511,6 +511,22 @@ export const readServerSettingsFromDisk = Effect.gen(function* () {
     Option.isNone(raw) ? managed.defaults : decodeSettingsFile(raw.value, managed).settings,
   );
 }).pipe(Effect.withSpan("ServerSettings.readServerSettingsFromDisk"));
+
+/** Why the server rejects the settings file on disk and runs on defaults, if it does. */
+export const readServerSettingsFileFailure = Effect.gen(function* () {
+  const { settingsPath } = yield* ServerConfig.ServerConfig;
+  const fs = yield* FileSystem.FileSystem;
+  const { settings: managed } = yield* ManagedPolicy.ManagedPolicy;
+  const raw = yield* fs.readFileString(settingsPath).pipe(Effect.option);
+  if (Option.isNone(raw)) return Option.none<{ settingsPath: string; reason: string }>();
+  const { failure } = decodeSettingsFile(raw.value, managed);
+  if (failure === undefined) return Option.none();
+  const squashed = Cause.squash(failure);
+  return Option.some({
+    settingsPath,
+    reason: squashed instanceof Error ? squashed.message : String(squashed),
+  });
+}).pipe(Effect.withSpan("ServerSettings.readServerSettingsFileFailure"));
 const LegacyProviderSettingsJson = fromLenientJson(
   Schema.Struct({
     providers: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
@@ -1760,4 +1776,5 @@ const make = Effect.gen(function* () {
   } satisfies ServerSettingsService["Service"];
 });
 
-export const layer = Layer.effect(ServerSettingsService, make);
+// Runtime configuration remains available when the settings interface is disabled.
+export const layer = builtinServiceLayer("t3.server")(ServerSettingsService, make);

@@ -66,6 +66,7 @@ import { PullRequestActorAvatar } from "./pullRequestPresentation";
 import { PullRequestGlyph } from "./pullRequestIcons";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import type { Unresolved } from "~/i18n/messages";
+import { definePluginComponent } from "~/plugins/features";
 
 export interface PullRequestFilterOption<Value extends string> {
   readonly value: Value;
@@ -75,7 +76,7 @@ export interface PullRequestFilterOption<Value extends string> {
   readonly unavailable?: string | undefined;
 }
 
-export function PullRequestFilterOptionIcon<Value extends string>({
+function PluginOriginalPullRequestFilterOptionIcon<Value extends string>({
   option,
 }: {
   option: PullRequestFilterOption<Value>;
@@ -86,6 +87,10 @@ export function PullRequestFilterOptionIcon<Value extends string>({
     <option.Icon aria-hidden className="size-3.5" />
   );
 }
+export const PullRequestFilterOptionIcon = definePluginComponent(
+  "component:components/pullRequest/PullRequestListFilters/PullRequestFilterOptionIcon",
+  PluginOriginalPullRequestFilterOptionIcon,
+);
 
 export interface PullRequestExpectedHost {
   readonly host: string;
@@ -102,7 +107,7 @@ export function pullRequestHostLabel(
     : getSourceControlPresentationForKind(entry.kind).providerName;
 }
 
-export function PullRequestSearchInput({
+function PluginOriginalPullRequestSearchInput({
   value,
   busy,
   label,
@@ -155,6 +160,10 @@ export function PullRequestSearchInput({
     </InputGroup>
   );
 }
+export const PullRequestSearchInput = definePluginComponent(
+  "component:components/pullRequest/PullRequestListFilters/PullRequestSearchInput",
+  PluginOriginalPullRequestSearchInput,
+);
 
 const ALL_PROJECTS_VALUE = "all";
 const ALL_HOSTS_VALUE = "";
@@ -202,7 +211,7 @@ const CHECKS_OPTIONS = [
   { value: "failing", label: msg({ context: "checks filter" })`Failing`, Icon: CircleXIcon },
 ] as const satisfies ReadonlyArray<Unresolved<PullRequestFilterOption<string>>>;
 
-function PullRequestFilterRadioGroup<Value extends string>({
+function PluginOriginalPullRequestFilterRadioGroup<Value extends string>({
   label,
   value,
   options,
@@ -246,8 +255,12 @@ function PullRequestFilterRadioGroup<Value extends string>({
     </MenuRadioGroup>
   );
 }
+const PullRequestFilterRadioGroup = definePluginComponent(
+  "component:components/pullRequest/PullRequestListFilters/PullRequestFilterRadioGroup",
+  PluginOriginalPullRequestFilterRadioGroup,
+);
 
-export function PullRequestFilterRadioSubmenu<Value extends string>({
+function PluginOriginalPullRequestFilterRadioSubmenu<Value extends string>({
   label,
   value,
   options,
@@ -280,6 +293,10 @@ export function PullRequestFilterRadioSubmenu<Value extends string>({
     </MenuSub>
   );
 }
+export const PullRequestFilterRadioSubmenu = definePluginComponent(
+  "component:components/pullRequest/PullRequestListFilters/PullRequestFilterRadioSubmenu",
+  PluginOriginalPullRequestFilterRadioSubmenu,
+);
 
 /** The listing's own scope, which the pickers search the host within. */
 export type PullRequestFilterOptionScope = EnvironmentQueryTarget<
@@ -382,7 +399,7 @@ function PullRequestAuthorChoices({
   );
 }
 
-function PullRequestAuthorFilter({
+function PluginOriginalPullRequestAuthorFilter({
   value,
   options,
   scope,
@@ -418,6 +435,10 @@ function PullRequestAuthorFilter({
     </MenuPrimitive.FilterProvider>
   );
 }
+const PullRequestAuthorFilter = definePluginComponent(
+  "component:components/pullRequest/PullRequestListFilters/PullRequestAuthorFilter",
+  PluginOriginalPullRequestAuthorFilter,
+);
 
 function PullRequestLabelChoices({
   value,
@@ -497,7 +518,7 @@ function PullRequestLabelChoices({
   );
 }
 
-function PullRequestLabelFilter({
+function PluginOriginalPullRequestLabelFilter({
   value,
   options,
   scope,
@@ -541,8 +562,12 @@ function PullRequestLabelFilter({
     </MenuPrimitive.FilterProvider>
   );
 }
+const PullRequestLabelFilter = definePluginComponent(
+  "component:components/pullRequest/PullRequestListFilters/PullRequestLabelFilter",
+  PluginOriginalPullRequestLabelFilter,
+);
 
-export function PullRequestFiltersMenu({
+function PluginOriginalPullRequestFiltersMenu({
   onOpenChange,
   state,
   stateOptions,
@@ -738,3 +763,7 @@ export function PullRequestFiltersMenu({
     </Menu>
   );
 }
+export const PullRequestFiltersMenu = definePluginComponent(
+  "component:components/pullRequest/PullRequestListFilters/PullRequestFiltersMenu",
+  PluginOriginalPullRequestFiltersMenu,
+);

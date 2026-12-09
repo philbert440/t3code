@@ -6,6 +6,7 @@ import { useAndroidControlSizing } from "../../components/ui/useAndroidControlSi
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { Menu } from "../../components/ui/Menu";
 import type { ComposerMediaSource } from "../../lib/composerImages";
+import { defineNativePluginFeature } from "../../plugins/features";
 
 const MEDIA_MENU_ACTIONS: MenuAction[] = [
   { id: "camera", title: msg("Take Photo"), image: "camera" },
@@ -13,7 +14,7 @@ const MEDIA_MENU_ACTIONS: MenuAction[] = [
 ];
 const FILES_MENU_ACTION: MenuAction = { id: "files", title: msg("Choose Files"), image: "folder" };
 
-export function ComposerAttachmentButton(props: {
+function BuiltinComposerAttachmentButton(props: {
   readonly disabled?: boolean;
   readonly size?: "regular" | "large";
   readonly supportsFiles: boolean;
@@ -68,3 +69,7 @@ export function ComposerAttachmentButton(props: {
     </Menu>
   );
 }
+export const ComposerAttachmentButton = defineNativePluginFeature(
+  "native.features.threads.composer-attachment-button",
+  BuiltinComposerAttachmentButton,
+);

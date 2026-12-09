@@ -125,6 +125,7 @@ import {
   type SidebarRowLayout,
   type SidebarRowToken,
 } from "@t3tools/client-runtime/thread-row-layout";
+import { defineNativePluginFeature } from "../../plugins/features";
 
 interface StatusLabel {
   // Null when the icon and timer carry the status on their own.
@@ -381,7 +382,7 @@ const LEGACY_MENU_ACTIONS: UnresolvedMenuAction[] = [
   },
 ];
 
-function ThreadListV2Section(props: {
+function BuiltinThreadListV2Section(props: {
   readonly label: string;
   readonly pane?: "screen" | "sidebar";
 }) {
@@ -402,13 +403,21 @@ function ThreadListV2Section(props: {
     </View>
   );
 }
+const ThreadListV2Section = defineNativePluginFeature(
+  "native.features.threads.thread-list-v2-items.thread-list-v2-section",
+  BuiltinThreadListV2Section,
+);
 
-const ThreadListV2SectionDivider = memo(function ThreadListV2SectionDivider(props: {
+const BuiltinThreadListV2SectionDivider = memo(function ThreadListV2SectionDivider(props: {
   readonly label: string;
   readonly pane?: "screen" | "sidebar";
 }) {
   return <ThreadListV2Section {...props} />;
 });
+const ThreadListV2SectionDivider = defineNativePluginFeature(
+  "native.features.threads.thread-list-v2-items.thread-list-v2-section-divider",
+  BuiltinThreadListV2SectionDivider,
+);
 
 type ThreadListV2ShelfHeaderProps = {
   readonly count: number;
@@ -462,7 +471,7 @@ const SHELF_COPY = {
   },
 } as const;
 
-function ThreadListV2ShelfHeader(
+function BuiltinThreadListV2ShelfHeader(
   props: ThreadListV2ShelfHeaderProps & { readonly kind: keyof typeof SHELF_COPY },
 ) {
   const m = useMessages();
@@ -502,24 +511,40 @@ function ThreadListV2ShelfHeader(
     </Pressable>
   );
 }
+const ThreadListV2ShelfHeader = defineNativePluginFeature(
+  "native.features.threads.thread-list-v2-items.thread-list-v2-shelf-header",
+  BuiltinThreadListV2ShelfHeader,
+);
 
-export const ThreadListV2WorkingShelfHeader = memo(function ThreadListV2WorkingShelfHeader(
+const BuiltinThreadListV2WorkingShelfHeader = memo(function ThreadListV2WorkingShelfHeader(
   props: ThreadListV2ShelfHeaderProps,
 ) {
   return <ThreadListV2ShelfHeader {...props} kind="working" />;
 });
+export const ThreadListV2WorkingShelfHeader = defineNativePluginFeature(
+  "native.features.threads.thread-list-v2-items.thread-list-v2-working-shelf-header",
+  BuiltinThreadListV2WorkingShelfHeader,
+);
 
-export const ThreadListV2SnoozedShelfHeader = memo(function ThreadListV2SnoozedShelfHeader(
+const BuiltinThreadListV2SnoozedShelfHeader = memo(function ThreadListV2SnoozedShelfHeader(
   props: ThreadListV2ShelfHeaderProps,
 ) {
   return <ThreadListV2ShelfHeader {...props} kind="snoozed" />;
 });
+export const ThreadListV2SnoozedShelfHeader = defineNativePluginFeature(
+  "native.features.threads.thread-list-v2-items.thread-list-v2-snoozed-shelf-header",
+  BuiltinThreadListV2SnoozedShelfHeader,
+);
 
-export const ThreadListV2SettledShelfHeader = memo(function ThreadListV2SettledShelfHeader(
+const BuiltinThreadListV2SettledShelfHeader = memo(function ThreadListV2SettledShelfHeader(
   props: ThreadListV2ShelfHeaderProps,
 ) {
   return <ThreadListV2ShelfHeader {...props} kind="settled" />;
 });
+export const ThreadListV2SettledShelfHeader = defineNativePluginFeature(
+  "native.features.threads.thread-list-v2-items.thread-list-v2-settled-shelf-header",
+  BuiltinThreadListV2SettledShelfHeader,
+);
 
 const FOLDER_DOT_CLASS_NAME: Record<ProjectFolderDot, string> = {
   attention: "bg-warning-foreground",
@@ -706,7 +731,7 @@ export function renderThreadListV2ProjectFolderRow(input: {
   );
 }
 
-export const ThreadListV2ShowMoreRow = memo(function ThreadListV2ShowMoreRow(props: {
+const BuiltinThreadListV2ShowMoreRow = memo(function ThreadListV2ShowMoreRow(props: {
   readonly pane?: "screen" | "sidebar";
   readonly hiddenCount: number;
   /** Older settled threads are loading, or their last read failed. */
@@ -761,6 +786,10 @@ export const ThreadListV2ShowMoreRow = memo(function ThreadListV2ShowMoreRow(pro
     </Pressable>
   );
 });
+export const ThreadListV2ShowMoreRow = defineNativePluginFeature(
+  "native.features.threads.thread-list-v2-items.thread-list-v2-show-more-row",
+  BuiltinThreadListV2ShowMoreRow,
+);
 
 const PENDING_TASK_MENU_ACTIONS: UnresolvedMenuAction[] = [
   {
@@ -780,7 +809,7 @@ const DRAFT_TASK_MENU_ACTIONS: UnresolvedMenuAction[] = [
   },
 ];
 
-export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props: {
+const BuiltinThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props: {
   readonly pendingTask: PendingNewTask;
   readonly selected?: boolean;
   readonly project: EnvironmentProject | null;
@@ -1069,8 +1098,12 @@ export const ThreadListV2PendingRow = memo(function ThreadListV2PendingRow(props
     </>
   );
 });
+export const ThreadListV2PendingRow = defineNativePluginFeature(
+  "native.features.threads.thread-list-v2-items.thread-list-v2-pending-row",
+  BuiltinThreadListV2PendingRow,
+);
 
-export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
+const BuiltinThreadListV2Row = memo(function ThreadListV2Row(props: {
   readonly outline?: ThreadGroupRow | undefined;
   readonly thread: EnvironmentThreadShell;
   readonly variant: ThreadListV2Variant;
@@ -2343,6 +2376,10 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     </View>
   );
 });
+export const ThreadListV2Row = defineNativePluginFeature(
+  "native.features.threads.thread-list-v2-items.thread-list-v2-row",
+  BuiltinThreadListV2Row,
+);
 
 export type ThreadRowMetrics = ReturnType<typeof useThreadRowMetrics>;
 

@@ -33,8 +33,14 @@ import { mergeHeadPin, readableFailure } from "./pullRequestDetail.logic";
 
 import { changeRequestTermKind } from "./changeRequestTerm";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { definePluginComponent } from "~/plugins/features";
 
-export function PullRequestStackMenu({
+export const PullRequestStackMenu = definePluginComponent(
+  "component:components/pullRequest/PullRequestStackMenu/PullRequestStackMenu",
+  PluginOriginalPullRequestStackMenu,
+);
+
+function PluginOriginalPullRequestStackMenu({
   hostLabel,
   terminology,
   stack,

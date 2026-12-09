@@ -25,6 +25,7 @@ import { Button } from "../ui/button";
 import { SettingsRow } from "./settingsLayout";
 import { ProviderAuthenticationSection } from "./ProviderAuthenticationSection";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { definePluginComponent } from "~/plugins/features";
 
 interface ProviderSetupSectionProps {
   readonly environmentId: EnvironmentId;
@@ -53,7 +54,7 @@ export function readAntigravityAuthMethod(config: unknown): AntigravityAuthMetho
 }
 
 /** Install and sign-in for a provider that reports it can install itself, as Antigravity does. */
-export function ProviderSetupSection(props: ProviderSetupSectionProps) {
+function PluginOriginalProviderSetupSection(props: ProviderSetupSectionProps) {
   const gt = useGT();
   const name = props.displayName;
   return (
@@ -102,8 +103,12 @@ export function ProviderSetupSection(props: ProviderSetupSectionProps) {
     </section>
   );
 }
+export const ProviderSetupSection = definePluginComponent(
+  "component:components/settings/ProviderSetupSection/ProviderSetupSection",
+  PluginOriginalProviderSetupSection,
+);
 
-function ProviderSetupActions({
+function PluginOriginalProviderSetupActions({
   environmentId,
   environmentLabel,
   instanceId,
@@ -371,3 +376,7 @@ function ProviderSetupActions({
     </div>
   );
 }
+const ProviderSetupActions = definePluginComponent(
+  "component:components/settings/ProviderSetupSection/ProviderSetupActions",
+  PluginOriginalProviderSetupActions,
+);

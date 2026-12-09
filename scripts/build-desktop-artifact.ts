@@ -2858,6 +2858,8 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       : {
           asarUnpack: [
             "**/node_modules/@transcribe-cpp/**/*.{dylib,so,so.*}",
+            "**/node_modules/@esbuild/**/bin/*",
+            "**/node_modules/esbuild/bin/*",
             // Independent ZIP entries let the Mac updater reuse these assets across ASAR changes.
             ...(platform === "mac"
               ? ["apps/server/dist/client/assets/*.{otf,ttf,woff,woff2,glb}"]

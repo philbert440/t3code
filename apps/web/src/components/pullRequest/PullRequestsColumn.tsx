@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from "rea
 
 import { isElectron } from "~/env";
 import { cn } from "~/lib/utils";
+
 import { Button } from "../ui/button";
 import { RefreshIcon } from "../ui/refresh-icon";
 import {
@@ -18,8 +19,9 @@ import { workspaceAreaProps } from "../../lib/workspaceFocus";
 import { PullRequestCompactFilterMenu } from "./PullRequestCompactFilterMenu";
 import type { PullRequestFilterOption } from "./PullRequestListFilters";
 import { INVOLVEMENT_TABS, resolveFilterOptions, STATE_TABS } from "./pullRequestListOptions";
+import { definePluginComponent } from "~/plugins/features";
 
-function ExpandableSearch({
+function PluginOriginalExpandableSearch({
   searchInput,
   searchValue,
   open,
@@ -73,11 +75,15 @@ function ExpandableSearch({
     </Button>
   );
 }
+const ExpandableSearch = definePluginComponent(
+  "component:components/pullRequest/PullRequestsColumn/ExpandableSearch",
+  PluginOriginalExpandableSearch,
+);
 
 const FIND_BLOCKER_SELECTOR =
   '[role="dialog"], [role="alertdialog"], [role="menu"], [aria-modal="true"], dialog[open], [data-keybinding-capture]';
 
-export function PullRequestsColumn({
+function PluginOriginalPullRequestsColumn({
   refreshing,
   onRefresh,
   searchValue,
@@ -283,8 +289,12 @@ export function PullRequestsColumn({
     </div>
   );
 }
+export const PullRequestsColumn = definePluginComponent(
+  "component:components/pullRequest/PullRequestsColumn/PullRequestsColumn",
+  PluginOriginalPullRequestsColumn,
+);
 
-function PullRequestRefreshControl({
+function PluginOriginalPullRequestRefreshControl({
   compact = false,
   refreshing,
   onRefresh,
@@ -306,3 +316,7 @@ function PullRequestRefreshControl({
     </Button>
   );
 }
+const PullRequestRefreshControl = definePluginComponent(
+  "component:components/pullRequest/PullRequestsColumn/PullRequestRefreshControl",
+  PluginOriginalPullRequestRefreshControl,
+);

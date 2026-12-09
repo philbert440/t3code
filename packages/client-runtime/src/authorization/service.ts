@@ -1,3 +1,4 @@
+import { builtinServiceLayer } from "@t3tools/shared/pluginKernel";
 import { msg } from "gt-i18n";
 import { translatableDetail } from "../errors/translatable.ts";
 import {
@@ -42,7 +43,6 @@ import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Scope from "effect/Scope";
@@ -841,6 +841,6 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
 export const make = makeWithOptions();
 
 export const layerWithOptions = (options: RemoteEnvironmentAuthorizationOptions = {}) =>
-  Layer.effect(RemoteEnvironmentAuthorization, makeWithOptions(options));
+  builtinServiceLayer("t3.client")(RemoteEnvironmentAuthorization, makeWithOptions(options));
 
 export const layer = layerWithOptions();

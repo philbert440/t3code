@@ -31,6 +31,7 @@ import {
 import { useProjectEntriesQuery } from "./projectFilesQueryState";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { TooltipPath } from "~/components/ui/tooltip";
+import { definePluginComponent } from "~/plugins/features";
 
 interface FileBreadcrumbsProps {
   readonly cwd: string;
@@ -50,7 +51,7 @@ function pathLabel(path: string, projectName: string): string {
   return path.slice(path.lastIndexOf("/") + 1) || projectName;
 }
 
-function BreadcrumbLabel(props: {
+function PluginOriginalBreadcrumbLabel(props: {
   readonly current?: boolean;
   readonly label: string;
   readonly pathLabel: string;
@@ -71,8 +72,12 @@ function BreadcrumbLabel(props: {
     </SharedTooltipTrigger>
   );
 }
+const BreadcrumbLabel = definePluginComponent(
+  "component:components/files/FileBreadcrumbs/BreadcrumbLabel",
+  PluginOriginalBreadcrumbLabel,
+);
 
-function BreadcrumbMenuContent(props: {
+function PluginOriginalBreadcrumbMenuContent(props: {
   readonly cwd: string;
   readonly currentFilePath: string;
   readonly directoryPath: string;
@@ -225,8 +230,14 @@ function BreadcrumbMenuContent(props: {
     </MenuPopup>
   );
 }
+const BreadcrumbMenuContent = definePluginComponent(
+  "component:components/files/FileBreadcrumbs/BreadcrumbMenuContent",
+  PluginOriginalBreadcrumbMenuContent,
+);
 
-function FolderContentsMenu(props: FileBreadcrumbsProps & { readonly crumb: FileBreadcrumb }) {
+function PluginOriginalFolderContentsMenu(
+  props: FileBreadcrumbsProps & { readonly crumb: FileBreadcrumb },
+) {
   const gt = useGT();
   const [open, setOpen] = useState(false);
   const [directoryPath, setDirectoryPath] = useState(props.crumb.path);
@@ -275,8 +286,12 @@ function FolderContentsMenu(props: FileBreadcrumbsProps & { readonly crumb: File
     </Menu>
   );
 }
+const FolderContentsMenu = definePluginComponent(
+  "component:components/files/FileBreadcrumbs/FolderContentsMenu",
+  PluginOriginalFolderContentsMenu,
+);
 
-function FolderBreadcrumb(props: {
+function PluginOriginalFolderBreadcrumb(props: {
   readonly crumb: FileBreadcrumb;
   /** Whether this crumb is below the current folder. */
   readonly descendant: boolean;
@@ -301,9 +316,13 @@ function FolderBreadcrumb(props: {
     </SharedTooltipTrigger>
   );
 }
+const FolderBreadcrumb = definePluginComponent(
+  "component:components/files/FileBreadcrumbs/FolderBreadcrumb",
+  PluginOriginalFolderBreadcrumb,
+);
 
 /** Host paths outside the workspace omit contents menus; the browser already lists their destination. */
-export function FileBreadcrumbs(props: FileBreadcrumbsProps) {
+function PluginOriginalFileBreadcrumbs(props: FileBreadcrumbsProps) {
   const hostPath = isHostPath(props.relativePath);
   const breadcrumbs = fileBreadcrumbs(props.projectName, props.trail);
   const currentPath = breadcrumbPathOf(props.relativePath);
@@ -355,3 +374,7 @@ export function FileBreadcrumbs(props: FileBreadcrumbsProps) {
     </nav>
   );
 }
+export const FileBreadcrumbs = definePluginComponent(
+  "component:components/files/FileBreadcrumbs/FileBreadcrumbs",
+  PluginOriginalFileBreadcrumbs,
+);

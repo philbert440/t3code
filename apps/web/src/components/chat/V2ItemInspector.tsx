@@ -46,6 +46,7 @@ import {
   fileReadNotFoundText,
   fileSearchInspectorShowsPattern,
 } from "./V2ItemInspector.logic";
+import { definePluginComponent } from "~/plugins/features";
 
 interface V2ItemInspectorProps {
   readonly projectedItem: OrchestrationV2ProjectedTurnItem;
@@ -70,7 +71,7 @@ function jsonWithWrapPoints(text: string): ReactNode {
   return parts;
 }
 
-function SyntaxTokens({
+function PluginOriginalSyntaxTokens({
   text,
   language,
 }: {
@@ -92,11 +93,15 @@ function SyntaxTokens({
     )),
   ]);
 }
+const SyntaxTokens = definePluginComponent(
+  "component:components/chat/V2ItemInspector/SyntaxTokens",
+  PluginOriginalSyntaxTokens,
+);
 
 const monoClassName =
   "font-mono text-(length:--font-size-code,var(--text-2xs)) leading-relaxed whitespace-pre-wrap break-words select-text";
 
-function StructuredValue({
+function PluginOriginalStructuredValue({
   value,
   highlightJson = false,
   language,
@@ -130,6 +135,10 @@ function StructuredValue({
     </Tag>
   );
 }
+const StructuredValue = definePluginComponent(
+  "component:components/chat/V2ItemInspector/StructuredValue",
+  PluginOriginalStructuredValue,
+);
 
 function useFetchedTurnItem(
   projectedItem: OrchestrationV2ProjectedTurnItem,
@@ -227,7 +236,7 @@ export function TurnItemDetailStatus(props: {
   return null;
 }
 
-function ToolOutput(props: ToolOutputState) {
+function PluginOriginalToolOutput(props: ToolOutputState) {
   return props.output ? (
     <StructuredValue value={props.output} highlightJson />
   ) : props.pending ? (
@@ -246,8 +255,12 @@ function ToolOutput(props: ToolOutputState) {
     </div>
   ) : null;
 }
+const ToolOutput = definePluginComponent(
+  "component:components/chat/V2ItemInspector/ToolOutput",
+  PluginOriginalToolOutput,
+);
 
-export function FetchedToolOutput(props: {
+function PluginOriginalFetchedToolOutput(props: {
   readonly projectedItem: OrchestrationV2ProjectedTurnItem;
   readonly environmentId: EnvironmentId;
   readonly fileRead: boolean;
@@ -289,6 +302,10 @@ export function FetchedToolOutput(props: {
     </>
   );
 }
+export const FetchedToolOutput = definePluginComponent(
+  "component:components/chat/V2ItemInspector/FetchedToolOutput",
+  PluginOriginalFetchedToolOutput,
+);
 
 function WebSearchResultLink(props: {
   readonly href: string;
@@ -327,7 +344,7 @@ function WebSearchResultLink(props: {
   );
 }
 
-function ToolCallBody(
+function PluginOriginalToolCallBody(
   props: ToolOutputState & {
     readonly command?: string;
     readonly args?: unknown;
@@ -372,8 +389,12 @@ function ToolCallBody(
     </div>
   );
 }
+const ToolCallBody = definePluginComponent(
+  "component:components/chat/V2ItemInspector/ToolCallBody",
+  PluginOriginalToolCallBody,
+);
 
-export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspectorProps) {
+const PluginOriginalV2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspectorProps) {
   const gt = useGT();
   // Command rows stream their output, including the final output, from the server.
   const environmentStreamsOutput = useCommandOutputStreaming(props.environmentId);
@@ -579,3 +600,7 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
     </div>
   );
 });
+export const V2ItemInspector = definePluginComponent(
+  "component:components/chat/V2ItemInspector/V2ItemInspector",
+  PluginOriginalV2ItemInspector,
+);

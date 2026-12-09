@@ -4,6 +4,7 @@ import type {
   CodeViewItem,
   DiffLineAnnotation,
   FileDiffMetadata,
+  LineAnnotation,
   SelectedLineRange,
 } from "@pierre/diffs";
 import type { CodeViewHandle, CodeViewProps } from "@pierre/diffs/react";
@@ -14,6 +15,7 @@ import { type DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { fnv1a32, resolveFileDiffPath, resolveFileDiffPreviousPath } from "~/lib/diffRendering";
 import {
   buildDiffReviewComment,
+  relocateDiffReviewComment,
   restoreDiffReviewCommentRange,
   type ReviewCommentContext,
 } from "~/reviewCommentContext";
@@ -21,6 +23,64 @@ import {
 import { nextFileCommentId } from "../files/fileCommentAnnotations";
 import { DiffCommentAnnotation } from "./DiffCommentAnnotation";
 import { StyledDiffCodeView, type StyledDiffCodeViewOptions } from "./StyledDiffCodeView";
+import { definePluginComponent } from "~/plugins/features";
+
+export const AnnotatableCodeView = definePluginComponent(
+  "component:components/diffs/AnnotatableCodeView/AnnotatableCodeView",
+  PluginOriginalAnnotatableCodeView,
+);
+
+const DiffHeaderMetadata = definePluginComponent(
+  "diff.header.metadata",
+  ({
+    fileDiff,
+    render,
+  }: {
+    fileDiff: FileDiffMetadata;
+    render: (fileDiff: FileDiffMetadata) => ReactNode;
+  }) => render(fileDiff),
+);
+const DiffHeaderFilenameSuffix = definePluginComponent(
+  "diff.header.filename-suffix",
+  ({
+    fileDiff,
+    render,
+  }: {
+    fileDiff: FileDiffMetadata;
+    render: (fileDiff: FileDiffMetadata) => ReactNode;
+  }) => render(fileDiff),
+);
+const DiffHeaderPrefix = definePluginComponent(
+  "diff.header.prefix",
+  ({
+    fileDiff,
+    fileKey,
+    collapsed,
+    render,
+  }: {
+    fileDiff: FileDiffMetadata;
+    fileKey: string;
+    collapsed: boolean;
+    render: (fileDiff: FileDiffMetadata, fileKey: string, collapsed: boolean) => ReactNode;
+  }) => render(fileDiff, fileKey, collapsed),
+);
+const DiffFooter = definePluginComponent("diff.footer", ({ render }: { render: () => ReactNode }) =>
+  render(),
+);
+const DiffAnnotationGroup = definePluginComponent(
+  "diff.annotation",
+  (props: {
+    hasDraft: boolean;
+    annotation: LineAnnotation<DiffCommentAnnotationGroup>;
+    children: ReactNode;
+  }) => (
+    <div
+      className={props.hasDraft ? "py-1" : "divide-y divide-border/30 border-y border-border/30"}
+    >
+      {props.children}
+    </div>
+  ),
+);
 
 interface DiffCommentAnnotationEntry {
   id: string;
@@ -41,6 +101,18 @@ const EMPTY_REVIEW_COMMENTS: ReadonlyArray<ReviewCommentContext> = [];
 
 function annotationSide(range: SelectedLineRange): AnnotationSide {
   return (range.endSide ?? range.side) === "deletions" ? "deletions" : "additions";
+}
+
+function draftAnnotation(comment: ReviewCommentContext): DiffCommentLineAnnotation | null {
+  const range = comment.selection;
+  if (!range) return null;
+  return {
+    side: annotationSide(range),
+    lineNumber: range.end,
+    metadata: {
+      entries: [{ id: comment.id, kind: "draft", range, rangeLabel: comment.rangeLabel, text: "" }],
+    },
+  };
 }
 
 function appendAnnotationEntry(
@@ -110,7 +182,7 @@ interface DiffSelectionContext {
   item: CodeViewItem<DiffCommentAnnotationGroup>;
 }
 
-export function AnnotatableCodeView({
+function PluginOriginalAnnotatableCodeView({
   environmentId,
   projectId,
   codeViewKey,
@@ -145,9 +217,12 @@ export function AnnotatableCodeView({
     fileKey: string;
     filePath: string;
     previousFilePath: string;
-    annotation: DiffCommentLineAnnotation;
+    fileVersion: number;
+    comment: ReviewCommentContext;
   } | null>(null);
   const [draftText, setDraftText] = useState("");
+  const renderPluginFooter = () =>
+    renderCodeViewFooter ? <DiffFooter render={renderCodeViewFooter} /> : null;
 
   const filesByKey = new Map(files.map((file) => [file.fileKey, file]));
   if (
@@ -164,6 +239,16 @@ export function AnnotatableCodeView({
     setDraftText("");
     setSelectedLines(null);
   }
+  const draftFile = draft ? filesByKey.get(draft.fileKey) : undefined;
+  if (draft && draftFile && draftFile.fileVersion !== draft.fileVersion) {
+    // A refresh can move the quoted lines; keep the draft on them, not on their old line numbers.
+    const moved = relocateDiffReviewComment(draftFile.fileDiff, draft.comment);
+    setDraft({ ...draft, fileVersion: draftFile.fileVersion, comment: moved ?? draft.comment });
+    if (moved?.selection && selectedLines?.id === draft.fileKey) {
+      setSelectedLines({ id: draft.fileKey, range: moved.selection });
+    }
+  }
+  const draftEntry = draft ? draftAnnotation(draft.comment) : null;
   const items: CodeViewDiffItem<DiffCommentAnnotationGroup>[] = files.map(
     ({ fileDiff, filePath, fileKey, fileVersion, collapsed }) => {
       const persisted = reviewComments
@@ -187,7 +272,7 @@ export function AnnotatableCodeView({
       const imagePath = imagePreviewPath?.(fileDiff) ?? null;
       const annotations = [
         ...persisted,
-        ...(draft?.fileKey === fileKey ? [draft.annotation] : []),
+        ...(draftEntry && draft?.fileKey === fileKey ? [draftEntry] : []),
         ...(imagePath === null
           ? []
           : [{ side: "additions" as const, lineNumber: 0, metadata: { entries: [], imagePath } }]),
@@ -213,7 +298,7 @@ export function AnnotatableCodeView({
 
   const removeEntry = (entryId: string) => {
     setSelectedLines(null);
-    if (draft?.annotation.metadata.entries.some((entry) => entry.id === entryId)) {
+    if (draft?.comment.id === entryId) {
       setDraft(null);
       setDraftText("");
     } else {
@@ -222,19 +307,8 @@ export function AnnotatableCodeView({
   };
 
   const submitEntry = (entryId: string, text: string) => {
-    const entry = draft?.annotation.metadata.entries.find((candidate) => candidate.id === entryId);
-    const file = draft ? filesByKey.get(draft.fileKey) : undefined;
-    if (!entry || !file) return;
-    const comment = buildDiffReviewComment({
-      id: entry.id,
-      sectionId,
-      sectionTitle,
-      filePath: file.filePath,
-      fileDiff: file.fileDiff,
-      range: entry.range,
-      text,
-    });
-    if (comment) addReviewComment(composerDraftTarget, comment);
+    if (draft?.comment.id !== entryId) return;
+    addReviewComment(composerDraftTarget, { ...draft.comment, text: text.trim() });
     setSelectedLines(null);
     setDraft(null);
     setDraftText("");
@@ -243,7 +317,8 @@ export function AnnotatableCodeView({
   const beginComment = (range: SelectedLineRange | null, context: DiffSelectionContext) => {
     if (!range) return;
     const item = context.item;
-    if (item.type !== "diff") return;
+    const file = filesByKey.get(item.id);
+    if (item.type !== "diff" || !file) return;
     const id = nextFileCommentId();
     const filePath = resolveFileDiffPath(item.fileDiff);
     const comment = buildDiffReviewComment({
@@ -256,21 +331,13 @@ export function AnnotatableCodeView({
       text: "",
     });
     if (!comment) return;
-    const selection = comment.selection ?? range;
     setDraftText("");
     setDraft({
       fileKey: item.id,
       filePath,
       previousFilePath: resolveFileDiffPreviousPath(item.fileDiff),
-      annotation: {
-        side: annotationSide(selection),
-        lineNumber: selection.end,
-        metadata: {
-          entries: [
-            { id, kind: "draft", range: selection, rangeLabel: comment.rangeLabel, text: "" },
-          ],
-        },
-      },
+      fileVersion: file.fileVersion,
+      comment,
     });
   };
 
@@ -284,10 +351,12 @@ export function AnnotatableCodeView({
       {...(renderHeaderMetadata
         ? {
             renderHeaderMetadata: (item: CodeViewItem<DiffCommentAnnotationGroup>) =>
-              item.type === "diff" ? renderHeaderMetadata(item.fileDiff) : null,
+              item.type === "diff" ? (
+                <DiffHeaderMetadata fileDiff={item.fileDiff} render={renderHeaderMetadata} />
+              ) : null,
           }
         : {})}
-      {...(renderCodeViewFooter ? { renderCodeViewFooter } : {})}
+      {...(renderCodeViewFooter ? { renderCodeViewFooter: renderPluginFooter } : {})}
       items={items}
       selectedLines={selectedLines}
       onSelectedLinesChange={setSelectedLines}
@@ -300,12 +369,19 @@ export function AnnotatableCodeView({
           onFileCollapsedChange(nextItem.id, nextItem.collapsed === true),
       }}
       renderHeaderFilenameSuffix={(item) =>
-        item.type === "diff" ? renderHeaderFilenameSuffix(item.fileDiff) : null
+        item.type === "diff" ? (
+          <DiffHeaderFilenameSuffix fileDiff={item.fileDiff} render={renderHeaderFilenameSuffix} />
+        ) : null
       }
       renderHeaderPrefix={(item) =>
-        item.type === "diff"
-          ? renderHeaderPrefix(item.fileDiff, item.id, item.collapsed === true)
-          : null
+        item.type === "diff" ? (
+          <DiffHeaderPrefix
+            fileDiff={item.fileDiff}
+            fileKey={item.id}
+            collapsed={item.collapsed === true}
+            render={renderHeaderPrefix}
+          />
+        ) : null
       }
       renderAnnotation={(...[annotation]) => {
         if (annotation.metadata.imagePath !== undefined) {
@@ -313,9 +389,7 @@ export function AnnotatableCodeView({
         }
         const hasDraft = annotation.metadata.entries.some((entry) => entry.kind === "draft");
         return (
-          <div
-            className={hasDraft ? "py-1" : "divide-y divide-border/30 border-y border-border/30"}
-          >
+          <DiffAnnotationGroup hasDraft={hasDraft} annotation={annotation}>
             {annotation.metadata.entries.map((entry) => (
               <DiffCommentAnnotation
                 key={entry.id}
@@ -336,7 +410,7 @@ export function AnnotatableCodeView({
                 onDelete={() => removeEntry(entry.id)}
               />
             ))}
-          </div>
+          </DiffAnnotationGroup>
         );
       }}
     />

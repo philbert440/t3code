@@ -1,4 +1,5 @@
 import { resolveProviderProbeTimeoutMs } from "@t3tools/provider-core/server/snapshotProbe";
+import { builtinSucceedLayer } from "@t3tools/shared/pluginKernel";
 import {
   ACP_REGISTRY_LEGACY_SESSION_CURSOR_MAX_LENGTH,
   ACP_REGISTRY_SESSION_CURSOR_MAX_LENGTH,
@@ -579,8 +580,11 @@ export const probeAcpRegistryConfiguration = Effect.fn("AcpRegistryProbe.probeCo
         }).pipe(
           Layer.provide(
             Layer.mergeAll(
-              Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, childProcessSpawner),
-              Layer.succeed(SecureRandom.SecureRandom, random),
+              builtinSucceedLayer("t3.providers")(
+                ChildProcessSpawner.ChildProcessSpawner,
+                childProcessSpawner,
+              ),
+              builtinSucceedLayer("t3.providers")(SecureRandom.SecureRandom, random),
             ),
           ),
         ),
@@ -771,8 +775,11 @@ export const makeAcpRegistryManagementRuntime = Effect.fn("AcpRegistryProbe.make
       }).pipe(
         Layer.provide(
           Layer.mergeAll(
-            Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, childProcessSpawner),
-            Layer.succeed(SecureRandom.SecureRandom, random),
+            builtinSucceedLayer("t3.providers")(
+              ChildProcessSpawner.ChildProcessSpawner,
+              childProcessSpawner,
+            ),
+            builtinSucceedLayer("t3.providers")(SecureRandom.SecureRandom, random),
           ),
         ),
       ),

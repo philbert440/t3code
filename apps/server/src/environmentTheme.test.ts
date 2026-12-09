@@ -8,6 +8,7 @@ import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
@@ -17,6 +18,7 @@ import * as Stream from "effect/Stream";
 import * as ServerConfig from "./config.ts";
 import * as EnvironmentTheme from "./environmentTheme.ts";
 import { ServerSettingsService } from "./serverSettings.ts";
+import { PluginKernel, layerWithEnabled } from "@t3tools/shared/pluginKernel";
 
 const encodeThemeFile = Schema.encodeSync(Schema.fromJsonString(EnvironmentThemeFile));
 
@@ -47,6 +49,7 @@ const withEnvironmentThemes = <A, E>(
     | FileSystem.FileSystem
     | Path.Path
     | Scope.Scope
+    | PluginKernel
   >,
   options: {
     /** Receives each theme and appearance the service makes the environment default. */
@@ -89,6 +92,7 @@ const withEnvironmentThemes = <A, E>(
                     }),
             }),
           ),
+          Layer.provideMerge(layerWithEnabled({ "t3.ui": false })),
           Layer.provide(Layer.succeed(FileSystem.FileSystem, options.wrapFileSystem?.(fs) ?? fs)),
         ),
       ),
@@ -101,6 +105,29 @@ const currentThemes = Effect.gen(function* () {
 });
 
 describe("environment theme", () => {
+  it.effect("keeps published themes subscribable while the interface is disabled", () =>
+    withEnvironmentThemes(
+      { "nightfall.json": encodeThemeFile(NIGHTFALL_THEME) },
+      Effect.gen(function* () {
+        const kernel = yield* PluginKernel;
+        const environmentTheme = yield* EnvironmentTheme.EnvironmentThemeService;
+        const expected = [{ id: "nightfall", ...NIGHTFALL_THEME }];
+        assert.deepEqual(yield* environmentTheme.current, expected);
+        assert.deepEqual(
+          Option.getOrNull(yield* environmentTheme.streamChanges.pipe(Stream.runHead)),
+          expected,
+        );
+        yield* kernel.setEnabled("t3.ui", true);
+        yield* kernel.setEnabled("t3.ui", false);
+        assert.deepEqual(yield* environmentTheme.current, expected);
+        assert.deepEqual(
+          Option.getOrNull(yield* environmentTheme.streamChanges.pipe(Stream.runHead)),
+          expected,
+        );
+      }),
+    ),
+  );
+
   it.effect("follows the directory rather than the set read at start", () =>
     withEnvironmentThemes(
       { "nightfall.json": encodeThemeFile(NIGHTFALL_THEME) },

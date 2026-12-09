@@ -1,4 +1,5 @@
 import { T, useGT, useMessages, Var, plural, part } from "gt-react";
+import { definePluginFeature } from "~/plugins/features";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import type { FileDiffContentsLoader, FileDiffMetadata } from "@pierre/diffs";
@@ -273,7 +274,7 @@ interface DiffPanelProps {
   visible: boolean;
 }
 
-export default function DiffPanel({
+export function BuiltinDiffPanel({
   mode = "inline",
   composerDraftTarget,
   workspaceMutationId,
@@ -1929,6 +1930,10 @@ export default function DiffPanel({
                 <div
                   className="min-h-0 min-w-0 flex-1"
                   aria-keyshortcuts="Space Shift+Space"
+                  onWheelCapture={codeViewReveal.cancel}
+                  onTouchStartCapture={codeViewReveal.cancel}
+                  onPointerDownCapture={codeViewReveal.cancel}
+                  onKeyDownCapture={codeViewReveal.cancel}
                   onClickCapture={(event) => {
                     const action = getDiffHeaderClickAction(event.nativeEvent);
                     if (action?.type === "open") openDiffFile(action.filePath);
@@ -2081,3 +2086,5 @@ export default function DiffPanel({
     </DiffPanelShell>
   );
 }
+
+export default definePluginFeature("diff", BuiltinDiffPanel);

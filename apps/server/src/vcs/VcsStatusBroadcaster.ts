@@ -1,6 +1,7 @@
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- A synchronous digest of the ref snapshot already in memory.
 import * as NodeCrypto from "node:crypto";
 
+import { builtinServiceLayer } from "../plugins/PluginKernel.ts";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
@@ -9,7 +10,6 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as PubSub from "effect/PubSub";
@@ -235,7 +235,7 @@ export class VcsAutoPullPolicy extends Context.Reference<{
   defaultValue: () => ({ isEnabled: () => Effect.succeed(false) }),
 }) {}
 
-export const layerAutoPullPolicy = Layer.effect(
+export const layerAutoPullPolicy = builtinServiceLayer("t3.git")(
   VcsAutoPullPolicy,
   Effect.gen(function* () {
     const projects = yield* ProjectStore.ProjectStoreV2;
@@ -1624,4 +1624,4 @@ export const make = Effect.gen(function* () {
   });
 });
 
-export const layer = Layer.effect(VcsStatusBroadcaster, make);
+export const layer = builtinServiceLayer("t3.git")(VcsStatusBroadcaster, make);

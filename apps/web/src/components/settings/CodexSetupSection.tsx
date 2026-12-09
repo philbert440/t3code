@@ -46,6 +46,7 @@ import {
   settleHandoffAuthorizationPage,
   settleProviderInstall,
 } from "./CodexSetupSection.logic";
+import { definePluginComponent } from "~/plugins/features";
 
 const noop = () => undefined;
 
@@ -62,7 +63,7 @@ interface CodexSetupSectionProps {
   readonly onSignInCancelled?: (() => void) | undefined;
 }
 
-export function CodexSetupSection(props: CodexSetupSectionProps) {
+function PluginOriginalCodexSetupSection(props: CodexSetupSectionProps) {
   const gt = useGT();
   const content =
     props.mode === "existing" ? null : !props.provider?.setup?.canAuthenticate ? (
@@ -77,8 +78,12 @@ export function CodexSetupSection(props: CodexSetupSectionProps) {
     );
   return content;
 }
+export const CodexSetupSection = definePluginComponent(
+  "component:components/settings/CodexSetupSection/CodexSetupSection",
+  PluginOriginalCodexSetupSection,
+);
 
-export function AddManagedCodexAccountDialog({
+function PluginOriginalAddManagedCodexAccountDialog({
   environmentId,
   onClose,
   onAccountCreated,
@@ -114,8 +119,12 @@ export function AddManagedCodexAccountDialog({
     />
   );
 }
+export const AddManagedCodexAccountDialog = definePluginComponent(
+  "component:components/settings/CodexSetupSection/AddManagedCodexAccountDialog",
+  PluginOriginalAddManagedCodexAccountDialog,
+);
 
-function ManagedCodexSetup({
+function PluginOriginalManagedCodexSetup({
   environmentId,
   instanceId,
   provider,
@@ -821,8 +830,12 @@ function ManagedCodexSetup({
     </section>
   );
 }
+const ManagedCodexSetup = definePluginComponent(
+  "component:components/settings/CodexSetupSection/ManagedCodexSetup",
+  PluginOriginalManagedCodexSetup,
+);
 
-export function CodexManagedRuntimeFields({
+function PluginOriginalCodexManagedRuntimeFields({
   environmentId,
   instanceId,
   provider,
@@ -898,8 +911,12 @@ export function CodexManagedRuntimeFields({
     </>
   );
 }
+export const CodexManagedRuntimeFields = definePluginComponent(
+  "component:components/settings/CodexSetupSection/CodexManagedRuntimeFields",
+  PluginOriginalCodexManagedRuntimeFields,
+);
 
-function CodexSignInDescription({
+function PluginOriginalCodexSignInDescription({
   label: labelOverride,
   expanded = false,
   controls,
@@ -927,3 +944,7 @@ function CodexSignInDescription({
     </button>
   );
 }
+const CodexSignInDescription = definePluginComponent(
+  "component:components/settings/CodexSetupSection/CodexSignInDescription",
+  PluginOriginalCodexSignInDescription,
+);

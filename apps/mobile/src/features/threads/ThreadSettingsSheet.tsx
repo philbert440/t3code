@@ -130,6 +130,7 @@ import {
 } from "./thread-settings-sheet-state";
 import { formatProviderUpdateRequiredNotice } from "@t3tools/client-runtime/providerUpdateRequiredModels";
 import type { MessageResolver } from "../../i18n/messages";
+import { defineNativePluginFeature } from "../../plugins/features";
 
 const PRIMARY_PROVIDER_DRIVERS: ReadonlySet<string> = new Set([
   "claudeAgent",
@@ -152,7 +153,7 @@ const EMPTY_MODEL_FAVORITES: ReadonlyArray<{
 const FAVORITES_SECTION_KEY = "section:favorites";
 // Servers that predate `migrateModelPreferences` drop it and keep reporting null favorites.
 const attemptedMigrationGenerations = new Map<EnvironmentId, number>();
-function ProviderHeader(props: {
+function BuiltinProviderHeader(props: {
   readonly icon?: ReactNode;
   readonly driver?: string | undefined;
   readonly iconUrl?: string | undefined;
@@ -231,8 +232,12 @@ function ProviderHeader(props: {
     </View>
   );
 }
+const ProviderHeader = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.provider-header",
+  BuiltinProviderHeader,
+);
 
-function DisclosureRow(props: {
+function BuiltinDisclosureRow(props: {
   readonly label: string;
   readonly value: string | undefined;
   readonly onPress: () => void;
@@ -264,8 +269,12 @@ function DisclosureRow(props: {
     </Pressable>
   );
 }
+const DisclosureRow = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.disclosure-row",
+  BuiltinDisclosureRow,
+);
 
-function SwitchRow(props: {
+function BuiltinSwitchRow(props: {
   readonly label: string;
   readonly value: boolean;
   readonly onValueChange: (value: boolean) => void;
@@ -287,6 +296,10 @@ function SwitchRow(props: {
     </View>
   );
 }
+const SwitchRow = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.switch-row",
+  BuiltinSwitchRow,
+);
 
 type ThreadSettingsSubmenuPage =
   | { readonly kind: "descriptor"; readonly id: string }
@@ -359,7 +372,7 @@ type ThreadSettingsSessionValue = {
 
 const ThreadSettingsSessionContext = createContext<ThreadSettingsSessionValue | null>(null);
 
-function ThreadSettingsSessionProvider(
+function BuiltinThreadSettingsSessionProvider(
   props: ThreadSettingsSessionProps & { readonly children: ReactNode },
 ) {
   const gt = useGT();
@@ -728,6 +741,10 @@ function ThreadSettingsSessionProvider(
     </ThreadSettingsSessionContext.Provider>
   );
 }
+const ThreadSettingsSessionProvider = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.thread-settings-session-provider",
+  BuiltinThreadSettingsSessionProvider,
+);
 
 /** A project's own provider config can add models only its workspace scan lists. */
 function ProviderWorkspaceSnapshotScan(props: {
@@ -802,7 +819,7 @@ type ThreadSettingsCatalogItem =
       readonly key: "options";
     };
 
-function ThreadSettingsModelListRow(props: {
+function BuiltinThreadSettingsModelListRow(props: {
   readonly option: ModelOption;
   readonly showProvider?: boolean | undefined;
   readonly isFirst: boolean;
@@ -831,6 +848,10 @@ function ThreadSettingsModelListRow(props: {
     />
   );
 }
+const ThreadSettingsModelListRow = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.thread-settings-model-list-row",
+  BuiltinThreadSettingsModelListRow,
+);
 
 function ThreadSettingsFavoritesListHeader(props: {
   readonly item: Extract<ThreadSettingsCatalogItem, { kind: "favorites" }>;
@@ -853,7 +874,7 @@ function ThreadSettingsFavoritesListHeader(props: {
   );
 }
 
-function ThreadSettingsProviderListHeader(props: {
+function BuiltinThreadSettingsProviderListHeader(props: {
   readonly provider: ThreadSettingsProviderCatalog;
 }) {
   const session = useThreadSettingsSession();
@@ -871,6 +892,10 @@ function ThreadSettingsProviderListHeader(props: {
     />
   );
 }
+const ThreadSettingsProviderListHeader = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.thread-settings-provider-list-header",
+  BuiltinThreadSettingsProviderListHeader,
+);
 
 function ThreadSettingsSubProviderListHeader(props: {
   readonly item: Extract<ThreadSettingsCatalogItem, { kind: "subProvider" }>;
@@ -1066,7 +1091,7 @@ function buildThreadSettingsCatalogItems(
   ];
 }
 
-function ThreadSettingsOptionsItem(props: {
+function BuiltinThreadSettingsOptionsItem(props: {
   readonly animationsReady: boolean;
   readonly bottomInset: number;
   readonly onOpenSubmenu: (submenu: ThreadSettingsSubmenuPage) => void;
@@ -1164,8 +1189,12 @@ function ThreadSettingsOptionsItem(props: {
     </View>
   );
 }
+const ThreadSettingsOptionsItem = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.thread-settings-options-item",
+  BuiltinThreadSettingsOptionsItem,
+);
 
-function ThreadSettingsMainContent(props: {
+function BuiltinThreadSettingsMainContent(props: {
   readonly bottomInset: number;
   readonly onOpenSubmenu: (submenu: ThreadSettingsSubmenuPage) => void;
 }) {
@@ -1310,8 +1339,12 @@ function ThreadSettingsMainContent(props: {
     />
   );
 }
+const ThreadSettingsMainContent = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.thread-settings-main-content",
+  BuiltinThreadSettingsMainContent,
+);
 
-function ThreadSettingsChoiceContent(props: {
+function BuiltinThreadSettingsChoiceContent(props: {
   readonly submenu: ThreadSettingsSubmenuPage;
   readonly onSelected: () => void;
 }) {
@@ -1412,6 +1445,10 @@ function ThreadSettingsChoiceContent(props: {
     </ScrollView>
   );
 }
+const ThreadSettingsChoiceContent = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.thread-settings-choice-content",
+  BuiltinThreadSettingsChoiceContent,
+);
 
 type ThreadSettingsPickerStackParams = {
   ThreadSettingsModels: undefined;
@@ -1436,7 +1473,7 @@ function useThreadSettingsPickerPresentation() {
   return value;
 }
 
-function ThreadSettingsModelsScreen() {
+function BuiltinThreadSettingsModelsScreen() {
   const gt = useGT();
   const session = useThreadSettingsSession();
   const presentation = useThreadSettingsPickerPresentation();
@@ -1540,8 +1577,12 @@ function ThreadSettingsModelsScreen() {
     </>
   );
 }
+const ThreadSettingsModelsScreen = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.thread-settings-models-screen",
+  BuiltinThreadSettingsModelsScreen,
+);
 
-function ThreadSettingsChoiceScreen() {
+function BuiltinThreadSettingsChoiceScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<ThreadSettingsPickerStackParams>>();
   const route = useRoute<RouteProp<ThreadSettingsPickerStackParams, "ThreadSettingsChoice">>();
 
@@ -1557,8 +1598,12 @@ function ThreadSettingsChoiceScreen() {
     </>
   );
 }
+const ThreadSettingsChoiceScreen = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.thread-settings-choice-screen",
+  BuiltinThreadSettingsChoiceScreen,
+);
 
-function ThreadSettingsPickerNavigator(props: ThreadSettingsPickerPresentation) {
+function BuiltinThreadSettingsPickerNavigator(props: ThreadSettingsPickerPresentation) {
   const screenOptions = useSheetStackOptions();
   const gt = useGT();
   const presentation = {
@@ -1585,8 +1630,12 @@ function ThreadSettingsPickerNavigator(props: ThreadSettingsPickerPresentation) 
     </ThreadSettingsPickerPresentationContext.Provider>
   );
 }
+const ThreadSettingsPickerNavigator = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.thread-settings-picker-navigator",
+  BuiltinThreadSettingsPickerNavigator,
+);
 
-export function ThreadSettingsPickerScreen(
+function BuiltinThreadSettingsPickerScreen(
   props: ThreadSettingsSessionProps & { readonly onClose: () => void },
 ) {
   return (
@@ -1595,8 +1644,12 @@ export function ThreadSettingsPickerScreen(
     </ThreadSettingsSessionProvider>
   );
 }
+export const ThreadSettingsPickerScreen = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.thread-settings-picker-screen",
+  BuiltinThreadSettingsPickerScreen,
+);
 
-export function ExistingThreadSettingsRouteScreen({
+function BuiltinExistingThreadSettingsRouteScreen({
   route,
 }: StaticScreenProps<ExistingThreadSettingsRouteParams>) {
   const navigation = useNavigation<NativeStackNavigationProp<Record<string, object | undefined>>>();
@@ -1682,9 +1735,13 @@ export function ExistingThreadSettingsRouteScreen({
     />
   );
 }
+export const ExistingThreadSettingsRouteScreen = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.existing-thread-settings-route-screen",
+  BuiltinExistingThreadSettingsRouteScreen,
+);
 
 /** RNS owns nested sheet dismissal; Reasoning and Runtime remain ordinary pushes. */
-export function NewTaskThreadSettingsRouteScreen() {
+function BuiltinNewTaskThreadSettingsRouteScreen() {
   const flow = useNewTaskFlow();
   const navigation = useNavigation<NativeStackNavigationProp<Record<string, object | undefined>>>();
   const optionDescriptors = resolveProviderOptionDescriptors({
@@ -1712,3 +1769,7 @@ export function NewTaskThreadSettingsRouteScreen() {
     />
   );
 }
+export const NewTaskThreadSettingsRouteScreen = defineNativePluginFeature(
+  "native.features.threads.thread-settings-sheet.new-task-thread-settings-route-screen",
+  BuiltinNewTaskThreadSettingsRouteScreen,
+);

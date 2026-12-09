@@ -33,6 +33,7 @@ import {
   type MessageId,
   type OrchestrationV2TurnItem,
   type RunAttemptId,
+  type ScopedThreadRef,
   type ServerProviderSkill,
   type RunId,
   ThreadId,
@@ -163,6 +164,7 @@ import { useStableHandoffRuns, useIncrementalTimelineRows, useStableRows } from 
 import { useClientSettings } from "../../hooks/useSettings";
 import { useAtomValue } from "@effect/atom-react";
 import { serverEnvironment } from "../../state/server";
+import { definePluginComponent, definePluginFeature } from "~/plugins/features";
 
 function timelineListStateFor(identity: string): {
   readonly identity: string;
@@ -184,7 +186,7 @@ const TIMELINE_LIST_HEADER = <div className="h-3 sm:h-4" />;
 const TIMELINE_LIST_FADE_HEADER = (
   <div className="h-[var(--workspace-titlebar-scroll-fade-height)]" />
 );
-function TimelineListFooter({
+function PluginOriginalTimelineListFooter({
   composerInset,
   onGrow,
   status,
@@ -220,6 +222,10 @@ function TimelineListFooter({
     </div>
   );
 }
+const TimelineListFooter = definePluginComponent(
+  "component:components/chat/MessagesTimeline/TimelineListFooter",
+  PluginOriginalTimelineListFooter,
+);
 
 const EMPTY_TIMELINE_SKILLS: ReadonlyArray<ServerProviderSkill> = [];
 const TIMELINE_MAINTAIN_SCROLL_AT_END = {
@@ -250,6 +256,8 @@ export interface MessagesTimelineHistoryControls {
 }
 
 interface MessagesTimelineProps {
+  /** A separate plugin conversation has no durable thread to cite or mutate. */
+  threadRef?: ScopedThreadRef | null;
   pendingApprovals?: ReadonlyArray<PendingApproval>;
   heldApprovalRequestIds?: ReadonlySet<string> | undefined;
   respondingRequestIds?: TimelineRowSharedState["respondingRequestIds"];
@@ -261,7 +269,7 @@ interface MessagesTimelineProps {
     citation: AssistantCitation,
     sourceAnchor: AssistantCitationSourceAnchor,
   ) => boolean;
-  onAskAssistantTextInSideChat?: (citation: AssistantCitation) => void;
+  onAskAssistantTextInSideChat?: (citation: AssistantCitation) => boolean;
   onReplyToResponse?: TimelineRowSharedState["onReplyToResponse"];
   isWorking: boolean;
   /** The thread is catching up from a cached copy, whose working state may be stale. */
@@ -368,7 +376,7 @@ interface MessagesTimelineProps {
   findNavigationId?: number;
 }
 
-export function MessagesTimeline(props: MessagesTimelineProps) {
+export function BuiltinMessagesTimeline(props: MessagesTimelineProps) {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Speech follows the displayed thread rather than the lifetime of virtualized message rows.
   useEffect(
     () => () => {
@@ -389,8 +397,10 @@ export function MessagesTimeline(props: MessagesTimelineProps) {
     </McpServerIconsProvider>
   );
 }
+export const MessagesTimeline = definePluginFeature("chat.timeline", BuiltinMessagesTimeline);
 
 const ConversationTimeline = memo(function ConversationTimeline({
+  threadRef,
   pendingApprovals = EMPTY_PENDING_APPROVALS,
   heldApprovalRequestIds,
   respondingRequestIds = EMPTY_RESPONDING_REQUEST_IDS,
@@ -539,7 +549,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
     setExpandedWorkGroupIds(paintedExpandedWorkGroupIds);
     setExpandedAttemptIds(paintedExpandedAttemptIds);
   }
-  const citationThreadRef = parseScopedThreadKey(routeThreadKey);
+  const citationThreadRef =
+    threadRef === undefined ? parseScopedThreadKey(routeThreadKey) : threadRef;
   const openPullRequest = useOpenPrLink(citationThreadRef ?? undefined);
   const [minimapStripMap] = useState(() => new Map<string, HTMLSpanElement>());
   const normalizedFindQuery = findQuery.trim();
@@ -1801,7 +1812,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   );
 });
 
-function TimelineHistoryControl(props: MessagesTimelineHistoryControls) {
+function PluginOriginalTimelineHistoryControl(props: MessagesTimelineHistoryControls) {
   const gt = useGT();
   const messages = useMessages();
   if (!props.hasMoreHistory && props.error === null) {
@@ -1828,6 +1839,10 @@ function TimelineHistoryControl(props: MessagesTimelineHistoryControls) {
     </div>
   );
 }
+const TimelineHistoryControl = definePluginComponent(
+  "component:components/chat/MessagesTimeline/TimelineHistoryControl",
+  PluginOriginalTimelineHistoryControl,
+);
 
 function TimelineHistoryGap({
   loading = false,
@@ -1946,7 +1961,11 @@ function getItemType(item: MessagesTimelineRow) {
     : `message:${item.message.id}`;
 }
 
-const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: TimelineRow }) {
+const PluginOriginalTimelineRowContent = memo(function TimelineRowContent({
+  row,
+}: {
+  row: TimelineRow;
+}) {
   const isExpandedToolGroup = row.kind === "work" && row.isExpandedToolGroup;
   const isSubagentGroup = row.kind === "event" && row.projectedItem.item.type === "subagent";
   const isWorkLogRow =
@@ -2034,8 +2053,12 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
     </div>
   );
 });
+const TimelineRowContent = definePluginComponent(
+  "component:components/chat/MessagesTimeline/TimelineRowContent",
+  PluginOriginalTimelineRowContent,
+);
 
-function WorktreeSetupTimelineRow({
+function PluginOriginalWorktreeSetupTimelineRow({
   row,
 }: {
   row: Extract<TimelineRow, { kind: "worktree-setup" }>;
@@ -2056,8 +2079,12 @@ function WorktreeSetupTimelineRow({
     />
   );
 }
+const WorktreeSetupTimelineRow = definePluginComponent(
+  "component:components/chat/MessagesTimeline/WorktreeSetupTimelineRow",
+  PluginOriginalWorktreeSetupTimelineRow,
+);
 
-function ContextCompactionTimelineRow({
+function PluginOriginalContextCompactionTimelineRow({
   row,
 }: {
   row: Extract<TimelineRow, { kind: "context-compaction" }>;
@@ -2124,6 +2151,10 @@ function ContextCompactionTimelineRow({
     </div>
   );
 }
+const ContextCompactionTimelineRow = definePluginComponent(
+  "component:components/chat/MessagesTimeline/ContextCompactionTimelineRow",
+  PluginOriginalContextCompactionTimelineRow,
+);
 
 function useDeferredWorkLoading(
   row: { expanded: boolean; deferredWorkItemIds?: ReadonlyArray<string> },
@@ -2182,7 +2213,11 @@ function WorkHistorySkeleton() {
   );
 }
 
-function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-fold" }> }) {
+function PluginOriginalTurnFoldTimelineRow({
+  row,
+}: {
+  row: Extract<TimelineRow, { kind: "turn-fold" }>;
+}) {
   const ctx = use(TimelineRowCtx);
   const { loading, error, toggle } = useDeferredWorkLoading(row, () =>
     ctx.onToggleTurnFold(row.runId),
@@ -2219,8 +2254,16 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
     </div>
   );
 }
+const TurnFoldTimelineRow = definePluginComponent(
+  "component:components/chat/MessagesTimeline/TurnFoldTimelineRow",
+  PluginOriginalTurnFoldTimelineRow,
+);
 
-function AttemptFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "attempt-fold" }> }) {
+function PluginOriginalAttemptFoldTimelineRow({
+  row,
+}: {
+  row: Extract<TimelineRow, { kind: "attempt-fold" }>;
+}) {
   const ctx = use(TimelineRowCtx);
   const { loading, error, toggle } = useDeferredWorkLoading(row, () =>
     ctx.onToggleAttemptFold(row.attemptId),
@@ -2254,3 +2297,7 @@ function AttemptFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "at
     </div>
   );
 }
+const AttemptFoldTimelineRow = definePluginComponent(
+  "component:components/chat/MessagesTimeline/AttemptFoldTimelineRow",
+  PluginOriginalAttemptFoldTimelineRow,
+);

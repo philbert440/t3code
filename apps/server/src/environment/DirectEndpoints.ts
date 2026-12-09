@@ -1,3 +1,4 @@
+import { builtinServiceLayer } from "../plugins/PluginKernel.ts";
 import type { ServerDirectEndpoint } from "@t3tools/contracts";
 import {
   buildTailscaleHttpsBaseUrl,
@@ -9,7 +10,6 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import { HttpClient } from "effect/http";
@@ -255,7 +255,7 @@ export const make = Effect.gen(function* () {
   });
 });
 
-export const layer = Layer.effect(DirectEndpoints, make);
+export const layer = builtinServiceLayer("t3.connections")(DirectEndpoints, make);
 
 /**
  * Starts one full discovery in the caller's scope for a config subscription.

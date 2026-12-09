@@ -1,3 +1,6 @@
+import { registerBuiltinRoute, definePluginRouteRenderer } from "~/plugins/routing";
+import { definePluginFeature } from "~/plugins/features";
+import { EnvironmentPluginHost } from "~/plugins/PluginHost";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { Outlet, createFileRoute, redirect, useLocation, useRouter } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
@@ -28,8 +31,9 @@ import {
   isSettingsSearchScopeAvailable,
   movedSettingsPath,
 } from "../components/settings/settingsSearch";
+import { definePluginComponent } from "~/plugins/features";
 
-function RestoreDeviceDefaultsButton({ onRestored }: { onRestored: () => void }) {
+function PluginOriginalRestoreDeviceDefaultsButton({ onRestored }: { onRestored: () => void }) {
   const { changedSettingLabels, restoreDefaults } = useSettingsRestore(onRestored);
   return (
     <Button
@@ -45,8 +49,18 @@ function RestoreDeviceDefaultsButton({ onRestored }: { onRestored: () => void })
     </Button>
   );
 }
+const RestoreDeviceDefaultsButton = definePluginComponent(
+  "component:routes/_chat.settings/RestoreDeviceDefaultsButton",
+  PluginOriginalRestoreDeviceDefaultsButton,
+);
 
-function SettingsScopeBoundary({ pathname, children }: { pathname: string; children: ReactNode }) {
+function PluginOriginalSettingsScopeBoundary({
+  pathname,
+  children,
+}: {
+  pathname: string;
+  children: ReactNode;
+}) {
   const { scope, connectedEnvironments } = useSettingsScope();
   const { environments } = useEnvironments();
   const gt = useGT();
@@ -113,7 +127,12 @@ function SettingsScopeBoundary({ pathname, children }: { pathname: string; child
       </SettingsScopeNotice>
     );
   }
-  if (SETTINGS_DEVICE_ONLY_PATHS.has(pathname) || pathname === "/settings/projects") {
+  // Scheduled tasks shows disconnected machines itself and must keep an open editor's draft.
+  if (
+    SETTINGS_DEVICE_ONLY_PATHS.has(pathname) ||
+    pathname === "/settings/projects" ||
+    pathname === "/settings/scheduled-tasks"
+  ) {
     return children;
   }
   if (scope.kind === "unavailable")
@@ -135,8 +154,12 @@ function SettingsScopeBoundary({ pathname, children }: { pathname: string; child
   }
   return children;
 }
+const SettingsScopeBoundary = definePluginComponent(
+  "component:routes/_chat.settings/SettingsScopeBoundary",
+  PluginOriginalSettingsScopeBoundary,
+);
 
-function SettingsContentLayout() {
+export function BuiltinSettingsContentLayout() {
   const gt = useGT();
   const contentArea = workspaceAreaProps("settings", 1, gt`Settings content`);
   const navPathname = useLocation({ select: (location) => location.pathname });
@@ -177,7 +200,22 @@ function SettingsContentLayout() {
   );
 }
 
-function SettingsRouteLayout() {
+const SettingsContentFeature = definePluginFeature("settings.layout", BuiltinSettingsContentLayout);
+
+function PluginOriginalSettingsContentLayout() {
+  const { environment } = useSettingsScope();
+  return (
+    <EnvironmentPluginHost environmentId={environment?.environmentId ?? null}>
+      <SettingsContentFeature />
+    </EnvironmentPluginHost>
+  );
+}
+const SettingsContentLayout = definePluginComponent(
+  "component:routes/_chat.settings/SettingsContentLayout",
+  PluginOriginalSettingsContentLayout,
+);
+
+function PluginOriginalSettingsRouteLayout() {
   const rawSearch = Route.useSearch();
   const navigate = Route.useNavigate();
   const router = useRouter();
@@ -188,6 +226,7 @@ function SettingsRouteLayout() {
       singleEnvironment={
         pathname === "/settings/providers" ||
         pathname === "/settings/secrets" ||
+        pathname === "/settings/plugins" ||
         pathname === "/settings/tools"
       }
       deviceOnly={SETTINGS_DEVICE_ONLY_PATHS.has(pathname)}
@@ -211,6 +250,10 @@ function SettingsRouteLayout() {
     </SettingsScopeProvider>
   );
 }
+const SettingsRouteLayout = definePluginComponent(
+  "component:routes/_chat.settings/SettingsRouteLayout",
+  PluginOriginalSettingsRouteLayout,
+);
 
 export const Route = createFileRoute("/_chat/settings")({
   validateSearch: validateSettingsRouteSearch,
@@ -222,5 +265,7 @@ export const Route = createFileRoute("/_chat/settings")({
     const moved = movedSettingsPath(location.pathname, location.hash);
     if (moved) throw redirect({ to: moved, search: true, hash: true, replace: true });
   },
-  component: SettingsRouteLayout,
+  component: definePluginRouteRenderer("/settings", "component", SettingsRouteLayout),
 });
+
+registerBuiltinRoute("/settings", Route);

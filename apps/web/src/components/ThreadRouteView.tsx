@@ -27,6 +27,9 @@ import {
   type ThreadRouteRenderState,
   type ThreadRouteTarget,
 } from "../threadRoutes";
+import { definePluginFeature } from "~/plugins/features";
+
+export const ThreadRouteView = definePluginFeature("chat.route", BuiltinThreadRouteView);
 
 /**
  * Keeps the family of an open thread the shell leaves out (an older settled thread) in the shell
@@ -75,7 +78,7 @@ export function useThreadLoadFailure(
  * promotion runs in the draft store; this only follows the redirect it leaves behind.
  * `background` keeps the thread mounted, inert and in place under Settings or Usage.
  */
-export function ThreadRouteView({
+export function BuiltinThreadRouteView({
   target,
   background = false,
 }: {

@@ -114,6 +114,7 @@ import { NativeScrollView } from "../../native/NativeScrollViewMarker";
 import { useThreadSearchHistory } from "../home/useThreadSearchHistory";
 import { NativeWorkspaceTabActivityContext } from "../../native/v5-workspace-context";
 import { useThreadListSelection } from "./ThreadListSelectionBar";
+import { defineNativePluginFeature } from "../../plugins/features";
 
 type SidebarListItem =
   | ThreadListV2ListItem
@@ -146,7 +147,7 @@ interface ThreadNavigationSidebarProps {
   readonly searchQuery: string;
 }
 
-export function ThreadNavigationSidebar(props: ThreadNavigationSidebarProps) {
+function BuiltinThreadNavigationSidebar(props: ThreadNavigationSidebarProps) {
   return (
     <ThreadPrDemandProvider visible={props.visible}>
       <WorkspaceSidebarColumn width={props.width}>
@@ -155,8 +156,12 @@ export function ThreadNavigationSidebar(props: ThreadNavigationSidebarProps) {
     </ThreadPrDemandProvider>
   );
 }
+export const ThreadNavigationSidebar = defineNativePluginFeature(
+  "sidebar",
+  BuiltinThreadNavigationSidebar,
+);
 
-function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
+function BuiltinThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const gt = useGT();
   const searchHistory = useThreadSearchHistory(props.onSearchQueryChange);
   const rowLayout = useThreadRowLayout();
@@ -918,6 +923,10 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     </View>
   );
 }
+const ThreadNavigationSidebarPane = defineNativePluginFeature(
+  "native.features.threads.thread-navigation-sidebar.thread-navigation-sidebar-pane",
+  BuiltinThreadNavigationSidebarPane,
+);
 
 const styles = StyleSheet.create({
   threadList: {

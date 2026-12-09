@@ -55,6 +55,7 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { TelemetryExportSettings } from "./TelemetryExportSettings";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { definePluginComponent } from "~/plugins/features";
 
 const NUMBER_FORMAT = new Intl.NumberFormat();
 
@@ -77,7 +78,7 @@ function isStaleProcessSignalMessage(message: string | undefined): boolean {
   return message?.includes("not a live descendant") ?? false;
 }
 
-export function StatBlock({
+function PluginOriginalStatBlock({
   label,
   value,
   tooltip,
@@ -120,8 +121,12 @@ export function StatBlock({
     </div>
   );
 }
+export const StatBlock = definePluginComponent(
+  "component:components/settings/DiagnosticsSettings/StatBlock",
+  PluginOriginalStatBlock,
+);
 
-function StatsGrid({ children }: { children: ReactNode }) {
+function PluginOriginalStatsGrid({ children }: { children: ReactNode }) {
   return (
     <div className="relative grid grid-cols-2 sm:grid-cols-4">
       <span
@@ -144,12 +149,20 @@ function StatsGrid({ children }: { children: ReactNode }) {
     </div>
   );
 }
+const StatsGrid = definePluginComponent(
+  "component:components/settings/DiagnosticsSettings/StatsGrid",
+  PluginOriginalStatsGrid,
+);
 
-function EmptyRows({ label }: { label: string }) {
+function PluginOriginalEmptyRows({ label }: { label: string }) {
   return <div className="px-4 py-4 text-xs text-muted-foreground sm:px-5">{label}</div>;
 }
+const EmptyRows = definePluginComponent(
+  "component:components/settings/DiagnosticsSettings/EmptyRows",
+  PluginOriginalEmptyRows,
+);
 
-function DiagnosticsTable({
+function PluginOriginalDiagnosticsTable({
   headers,
   children,
   minTableWidth = "min-w-[640px]",
@@ -198,8 +211,12 @@ function DiagnosticsTable({
     </ScrollArea>
   );
 }
+const DiagnosticsTable = definePluginComponent(
+  "component:components/settings/DiagnosticsSettings/DiagnosticsTable",
+  PluginOriginalDiagnosticsTable,
+);
 
-function TraceIdCell({ traceId }: { traceId: string }) {
+function PluginOriginalTraceIdCell({ traceId }: { traceId: string }) {
   const gt = useGT();
   const { copyToClipboard, isCopied: copied } = useCopyToClipboard({
     target: {
@@ -237,6 +254,10 @@ function TraceIdCell({ traceId }: { traceId: string }) {
     </div>
   );
 }
+const TraceIdCell = definePluginComponent(
+  "component:components/settings/DiagnosticsSettings/TraceIdCell",
+  PluginOriginalTraceIdCell,
+);
 
 function formatProcessType(
   process: ServerProcessDiagnosticsEntry,
@@ -248,7 +269,7 @@ function formatProcessType(
   return resolve(msg({ context: "process type" })`Process`);
 }
 
-function ProcessNameCell({
+function PluginOriginalProcessNameCell({
   process,
   isExpanded,
   onToggle,
@@ -291,6 +312,10 @@ function ProcessNameCell({
     </div>
   );
 }
+const ProcessNameCell = definePluginComponent(
+  "component:components/settings/DiagnosticsSettings/ProcessNameCell",
+  PluginOriginalProcessNameCell,
+);
 
 function visibleProcessTree(
   processes: ReadonlyArray<ServerProcessDiagnosticsEntry>,
@@ -314,7 +339,7 @@ function visibleProcessTree(
   return visible;
 }
 
-function ProcessDiagnosticsTable({
+function PluginOriginalProcessDiagnosticsTable({
   processes,
   canMaintainEnvironment,
   signalingPid,
@@ -438,6 +463,10 @@ function ProcessDiagnosticsTable({
     </div>
   );
 }
+const ProcessDiagnosticsTable = definePluginComponent(
+  "component:components/settings/DiagnosticsSettings/ProcessDiagnosticsTable",
+  PluginOriginalProcessDiagnosticsTable,
+);
 
 const RESOURCE_HISTORY_WINDOWS = [
   { windowMs: 5 * 60_000, bucketMs: 30_000 },
@@ -446,7 +475,7 @@ const RESOURCE_HISTORY_WINDOWS = [
   { windowMs: 60 * 60_000, bucketMs: 5 * 60_000 },
 ] as const;
 
-function ResourceHistoryProcessNameCell({
+function PluginOriginalResourceHistoryProcessNameCell({
   process,
   visualDepth,
 }: {
@@ -479,8 +508,12 @@ function ResourceHistoryProcessNameCell({
     </div>
   );
 }
+const ResourceHistoryProcessNameCell = definePluginComponent(
+  "component:components/settings/DiagnosticsSettings/ResourceHistoryProcessNameCell",
+  PluginOriginalResourceHistoryProcessNameCell,
+);
 
-function ProcessResourceHistoryChart({
+function PluginOriginalProcessResourceHistoryChart({
   buckets,
 }: {
   buckets: ReadonlyArray<{
@@ -526,8 +559,12 @@ function ProcessResourceHistoryChart({
     </div>
   );
 }
+const ProcessResourceHistoryChart = definePluginComponent(
+  "component:components/settings/DiagnosticsSettings/ProcessResourceHistoryChart",
+  PluginOriginalProcessResourceHistoryChart,
+);
 
-function ResourceHistoryWindowSelector({
+function PluginOriginalResourceHistoryWindowSelector({
   selectedWindowMs,
   onSelect,
 }: {
@@ -556,8 +593,12 @@ function ResourceHistoryWindowSelector({
     </ToggleGroup>
   );
 }
+const ResourceHistoryWindowSelector = definePluginComponent(
+  "component:components/settings/DiagnosticsSettings/ResourceHistoryWindowSelector",
+  PluginOriginalResourceHistoryWindowSelector,
+);
 
-function ProcessResourceHistoryTable({
+function PluginOriginalProcessResourceHistoryTable({
   processes,
   emptyLabel,
 }: {
@@ -670,8 +711,12 @@ function ProcessResourceHistoryTable({
     </div>
   );
 }
+const ProcessResourceHistoryTable = definePluginComponent(
+  "component:components/settings/DiagnosticsSettings/ProcessResourceHistoryTable",
+  PluginOriginalProcessResourceHistoryTable,
+);
 
-function DiagnosticsLastChecked({ checkedAt }: { checkedAt: DateTime.Utc | null }) {
+function PluginOriginalDiagnosticsLastChecked({ checkedAt }: { checkedAt: DateTime.Utc | null }) {
   const gt = useGT();
   const relative = useRelativeTimeState(checkedAt ? DateTime.formatIso(checkedAt) : null);
 
@@ -707,8 +752,12 @@ function DiagnosticsLastChecked({ checkedAt }: { checkedAt: DateTime.Utc | null 
     </span>
   );
 }
+const DiagnosticsLastChecked = definePluginComponent(
+  "component:components/settings/DiagnosticsSettings/DiagnosticsLastChecked",
+  PluginOriginalDiagnosticsLastChecked,
+);
 
-function DiagnosticsRefreshButton({
+function PluginOriginalDiagnosticsRefreshButton({
   isPending,
   label,
   onClick,
@@ -734,12 +783,20 @@ function DiagnosticsRefreshButton({
     />
   );
 }
+const DiagnosticsRefreshButton = definePluginComponent(
+  "component:components/settings/DiagnosticsSettings/DiagnosticsRefreshButton",
+  PluginOriginalDiagnosticsRefreshButton,
+);
 
-export function DiagnosticsSettingsPanel() {
+export function PluginOriginalDiagnosticsSettingsPanel() {
   const { environment } = useSettingsScope();
   // Signals and pending UI state belong to one environment, so a scope switch starts fresh.
   return <DiagnosticsSettingsBody key={environment?.environmentId ?? ""} />;
 }
+export const DiagnosticsSettingsPanel = definePluginComponent(
+  "component:components/settings/DiagnosticsSettings/DiagnosticsSettingsPanel",
+  PluginOriginalDiagnosticsSettingsPanel,
+);
 
 function DiagnosticsSettingsBody() {
   const gt = useGT();

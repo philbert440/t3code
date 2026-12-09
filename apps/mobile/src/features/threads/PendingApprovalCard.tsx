@@ -18,6 +18,7 @@ import { Pressable, ScrollView, View } from "react-native";
 
 import { AppText as Text } from "../../components/ui/AppText";
 import type { PendingApproval } from "@t3tools/client-runtime/work-log/thread-feed";
+import { defineNativePluginFeature } from "../../plugins/features";
 
 export interface PendingApprovalCardProps {
   readonly canOperateThread: boolean;
@@ -29,7 +30,7 @@ export interface PendingApprovalCardProps {
   ) => Promise<unknown>;
 }
 
-export function PendingApprovalCard(props: PendingApprovalCardProps) {
+function BuiltinPendingApprovalCard(props: PendingApprovalCardProps) {
   const gt = useGT();
   const m = useMessages();
   const options: ReadonlyArray<ProviderApprovalOption> = props.approval.options ?? [
@@ -150,6 +151,10 @@ export function PendingApprovalCard(props: PendingApprovalCardProps) {
     </View>
   );
 }
+export const PendingApprovalCard = defineNativePluginFeature(
+  "native.features.threads.pending-approval-card",
+  BuiltinPendingApprovalCard,
+);
 
 /**
  * One end of text too long to show in full, in a box that scrolls on its own, so the note, the

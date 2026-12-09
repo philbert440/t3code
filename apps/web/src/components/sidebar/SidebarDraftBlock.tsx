@@ -38,6 +38,7 @@ import {
 } from "./SidebarThreadRow";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { resolveSidebarRowLines, type SidebarRowLayout } from "./sidebarRowLayout";
+import { definePluginComponent } from "~/plugins/features";
 
 /**
  * As tall as a thread card with something for every item on the layout, but never shorter than the
@@ -122,7 +123,7 @@ export function draftTerminalLabel(
   return terminalLabels.get(`${session.environmentId}:${session.threadId}`) ?? null;
 }
 
-const SidebarDraftRow = memo(function SidebarDraftRow(props: {
+const PluginOriginalSidebarDraftRow = memo(function SidebarDraftRow(props: {
   draftId: DraftId;
   composer: ComposerThreadDraftState | null;
   terminalLabel: string | null;
@@ -279,6 +280,10 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
     </li>
   );
 });
+const SidebarDraftRow = definePluginComponent(
+  "component:components/sidebar/SidebarDraftBlock/SidebarDraftRow",
+  PluginOriginalSidebarDraftRow,
+);
 
 function listedDraftComposer(draftId: string | null): ComposerThreadDraftState | null {
   if (draftId === null) return null;
@@ -334,7 +339,7 @@ export function useSidebarDrafts(
   return { draftIds, routeDraftComposer };
 }
 
-export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
+const PluginOriginalSidebarDraftBlock = memo(function SidebarDraftBlock(props: {
   draftIds: readonly DraftId[];
   routeDraftComposer: ComposerThreadDraftState | null;
   terminalLabels: ReadonlyMap<string, string>;
@@ -403,3 +408,7 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
     </>
   );
 });
+export const SidebarDraftBlock = definePluginComponent(
+  "component:components/sidebar/SidebarDraftBlock/SidebarDraftBlock",
+  PluginOriginalSidebarDraftBlock,
+);

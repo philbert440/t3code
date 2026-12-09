@@ -113,12 +113,13 @@ import { sectionCollapseAnchorScrollTop } from "./pullRequestSummaryScroll.logic
 
 import { changeRequestTermKind } from "./changeRequestTerm";
 import { WorkflowRunsAbout } from "../workflows/WorkflowRunsAbout";
+import { definePluginComponent } from "~/plugins/features";
 
 function reviewerKey(login: string): string {
   return login.toLowerCase();
 }
 
-function CommentIdentity({
+function PluginOriginalCommentIdentity({
   comment,
   detail,
   threadRef,
@@ -174,8 +175,12 @@ function CommentIdentity({
     </h2>
   );
 }
+const CommentIdentity = definePluginComponent(
+  "component:components/pullRequest/PullRequestSummaryTab/CommentIdentity",
+  PluginOriginalCommentIdentity,
+);
 
-function CommentLocation({
+function PluginOriginalCommentLocation({
   comment,
   thread,
 }: {
@@ -198,6 +203,10 @@ function CommentLocation({
     </div>
   );
 }
+const CommentLocation = definePluginComponent(
+  "component:components/pullRequest/PullRequestSummaryTab/CommentLocation",
+  PluginOriginalCommentLocation,
+);
 
 const REVIEW_STATE_LABELS: Partial<Record<string, string | Msg>> = {
   commented: msg({ context: "review state" })`Commented`,
@@ -224,7 +233,7 @@ interface CommentEditing {
   readonly onSave: (comment: PullRequestComment, body: string) => void;
 }
 
-function CommentBody({
+function PluginOriginalCommentBody({
   comment,
   editing,
   className,
@@ -270,6 +279,10 @@ function CommentBody({
     </div>
   );
 }
+const CommentBody = definePluginComponent(
+  "component:components/pullRequest/PullRequestSummaryTab/CommentBody",
+  PluginOriginalCommentBody,
+);
 
 /**
  * What Add to chat hands over for a remark: a remark on a line goes as its whole conversation,
@@ -305,7 +318,7 @@ function AddToChatButton({ onClick }: { onClick: () => void }) {
 // Right-panel tabs unmount when switched away, so an opened card outlives the component.
 const openConversations = new LRUCache<boolean>(256, 64 * 1024);
 
-function CollapsedComment({
+function PluginOriginalCollapsedComment({
   comment,
   editing,
   label,
@@ -399,8 +412,12 @@ function CollapsedComment({
     </Collapsible>
   );
 }
+const CollapsedComment = definePluginComponent(
+  "component:components/pullRequest/PullRequestSummaryTab/CollapsedComment",
+  PluginOriginalCollapsedComment,
+);
 
-export function PullRequestMetaRow({
+function PluginOriginalPullRequestMetaRow({
   icon,
   label,
   children,
@@ -419,11 +436,15 @@ export function PullRequestMetaRow({
     </div>
   );
 }
+export const PullRequestMetaRow = definePluginComponent(
+  "component:components/pullRequest/PullRequestSummaryTab/PullRequestMetaRow",
+  PluginOriginalPullRequestMetaRow,
+);
 
 // Right-panel tabs unmount when switched away, so section open state outlives the component.
 const openSections = new LRUCache<boolean>(256, 64 * 1024);
 
-export function PullRequestSection({
+function PluginOriginalPullRequestSection({
   title,
   name,
   openKey,
@@ -505,6 +526,10 @@ export function PullRequestSection({
     </Collapsible>
   );
 }
+export const PullRequestSection = definePluginComponent(
+  "component:components/pullRequest/PullRequestSummaryTab/PullRequestSection",
+  PluginOriginalPullRequestSection,
+);
 
 const COMMENT_PAGE = 10;
 
@@ -521,7 +546,7 @@ const CommentFilterSchema = Schema.Struct({ bots: Schema.Boolean, resolved: Sche
 const DEFAULT_COMMENT_FILTER: typeof CommentFilterSchema.Type = { bots: false, resolved: false };
 
 // Memoized: it renders every comment, and the panel re-renders on each query state change.
-export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
+const PluginOriginalPullRequestSummaryTab = memo(function PullRequestSummaryTab({
   revealUrl,
   onRevealSettled,
   scrollerRef,
@@ -1364,3 +1389,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
     </div>
   );
 });
+export const PullRequestSummaryTab = definePluginComponent(
+  "component:components/pullRequest/PullRequestSummaryTab/PullRequestSummaryTab",
+  PluginOriginalPullRequestSummaryTab,
+);

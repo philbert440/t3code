@@ -14,6 +14,7 @@ import { SidebarInput, SidebarMenuButton } from "../ui/sidebar";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Menu, MenuTrigger, MenuPopup, MenuItem, MenuItemLabel, MenuSeparator } from "../ui/menu";
 import { useSearchQueryHistoryStore } from "../../searchQueryHistoryStore";
+import { definePluginComponent } from "~/plugins/features";
 
 export interface SidebarThreadHeaderProps {
   hasProjects: boolean;
@@ -33,7 +34,7 @@ export interface SidebarThreadHeaderProps {
   onClearSearch: () => void;
 }
 
-export function SidebarThreadHeader({
+function PluginOriginalSidebarThreadHeader({
   hasProjects,
   projectScope,
   onNewThread,
@@ -153,8 +154,12 @@ export function SidebarThreadHeader({
     </div>
   );
 }
+export const SidebarThreadHeader = definePluginComponent(
+  "component:components/sidebar/SidebarThreadHeader/SidebarThreadHeader",
+  PluginOriginalSidebarThreadHeader,
+);
 
-export function SidebarHeaderIconButton({
+function PluginOriginalSidebarHeaderIconButton({
   label,
   tooltip = label,
   className,
@@ -190,3 +195,7 @@ export function SidebarHeaderIconButton({
     </SharedTooltipTrigger>
   );
 }
+export const SidebarHeaderIconButton = definePluginComponent(
+  "component:components/sidebar/SidebarThreadHeader/SidebarHeaderIconButton",
+  PluginOriginalSidebarHeaderIconButton,
+);

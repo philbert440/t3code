@@ -1,4 +1,4 @@
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { CommonActions, useNavigation, useRoute } from "@react-navigation/native";
 import { use, type ComponentProps } from "react";
 import { Platform } from "react-native";
 
@@ -9,8 +9,9 @@ import { cn } from "../../../lib/cn";
 import type { SettingsLegalDocumentTarget, SettingsPageTarget } from "./settings-page-targets";
 import { SettingsSidebarContext } from "./SettingsSection";
 import { openSettings } from "../settings-navigation";
+import { defineNativePluginFeature } from "../../../plugins/features";
 
-export function SettingsRow(props: {
+function BuiltinSettingsRow(props: {
   readonly disabled?: boolean;
   readonly icon: ComponentProps<typeof ListRow>["icon"];
   readonly label: string;
@@ -37,7 +38,7 @@ export function SettingsRow(props: {
   const onPress = () => {
     if (props.target) {
       if (inList) openSettings(navigation, props.target);
-      else navigation.navigate(props.target);
+      else navigation.dispatch(CommonActions.navigate(props.target));
     } else if (props.fullScreenTarget) {
       navigation.navigate(props.fullScreenTarget);
     } else {
@@ -61,3 +62,8 @@ export function SettingsRow(props: {
   }
   return <ListRow {...content} onPress={onPress} />;
 }
+
+export const SettingsRow = defineNativePluginFeature(
+  "native.features.settings.components.settings-row",
+  BuiltinSettingsRow,
+);

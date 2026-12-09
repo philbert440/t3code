@@ -1,21 +1,19 @@
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
-import {
-  createContext,
-  use,
-  useEffect,
-  useRef,
-  useState,
-  type ComponentProps,
-  type RefObject,
-} from "react";
+import { use, useEffect, useRef, useState, type ComponentProps, type RefObject } from "react";
 
 import { cn } from "~/lib/utils";
 import { useNativeTitlebarHeight } from "~/lib/windowControlsOverlay";
+import { createPluginContext } from "~/plugins/features";
+import { definePluginComponent } from "~/plugins/features";
 
 // Base UI's default, restated because a padding object zeroes the sides it omits.
 const COLLISION_PADDING = 5;
 
-const TooltipProvider = TooltipPrimitive.Provider;
+const PluginOriginalTooltipProvider = TooltipPrimitive.Provider;
+const TooltipProvider = definePluginComponent(
+  "component:components/ui/tooltip/TooltipProvider",
+  PluginOriginalTooltipProvider,
+);
 
 export type TooltipVariant = "default" | "glass" | "code" | "path";
 
@@ -45,13 +43,16 @@ function createTooltipHoverTracker() {
 }
 
 type TooltipHoverTracker = ReturnType<typeof createTooltipHoverTracker>;
-const TooltipHoverContext = createContext<TooltipActionsRef | null>(null);
-const TooltipScrollContext = createContext<{
+const TooltipHoverContext = createPluginContext<TooltipActionsRef | null>(
+  "components/ui/tooltip/TooltipHoverContext",
+  null,
+);
+const TooltipScrollContext = createPluginContext<{
   tracker: TooltipHoverTracker;
   holdPositionOnExit: boolean;
-} | null>(null);
+} | null>("components/ui/tooltip/TooltipScrollContext", null);
 
-function TooltipScrollDismissArea({
+function PluginOriginalTooltipScrollDismissArea({
   holdPositionOnExit = false,
   onScrollCapture,
   ...props
@@ -69,8 +70,12 @@ function TooltipScrollDismissArea({
     </TooltipScrollContext>
   );
 }
+const TooltipScrollDismissArea = definePluginComponent(
+  "component:components/ui/tooltip/TooltipScrollDismissArea",
+  PluginOriginalTooltipScrollDismissArea,
+);
 
-function Tooltip<Payload>(props: TooltipPrimitive.Root.Props<Payload>) {
+function PluginOriginalTooltip<Payload>(props: TooltipPrimitive.Root.Props<Payload>) {
   const tracker = useTooltipScrollTracker();
   const localActionsRef = useRef<TooltipPrimitive.Root.Actions | null>(null);
   const actionsRef = props.actionsRef ?? localActionsRef;
@@ -91,8 +96,12 @@ function Tooltip<Payload>(props: TooltipPrimitive.Root.Props<Payload>) {
     </TooltipHoverContext>
   );
 }
+const Tooltip = definePluginComponent(
+  "component:components/ui/tooltip/Tooltip",
+  PluginOriginalTooltip,
+);
 
-function TooltipTrigger(props: TooltipPrimitive.Trigger.Props) {
+function PluginOriginalTooltipTrigger(props: TooltipPrimitive.Trigger.Props) {
   const tracker = useTooltipScrollTracker();
   const actionsRef = use(TooltipHoverContext);
   if (!tracker || !actionsRef) {
@@ -110,6 +119,10 @@ function TooltipTrigger(props: TooltipPrimitive.Trigger.Props) {
     />
   );
 }
+const TooltipTrigger = definePluginComponent(
+  "component:components/ui/tooltip/TooltipTrigger",
+  PluginOriginalTooltipTrigger,
+);
 
 function TooltipPositioner({
   instantPosition = false,
@@ -149,7 +162,7 @@ function TooltipPath({ children }: { children: string }) {
   );
 }
 
-function TooltipPopup({
+function PluginOriginalTooltipPopup({
   className,
   align = "center",
   sideOffset = 4,
@@ -206,6 +219,10 @@ function TooltipPopup({
     </TooltipPrimitive.Portal>
   );
 }
+const TooltipPopup = definePluginComponent(
+  "component:components/ui/tooltip/TooltipPopup",
+  PluginOriginalTooltipPopup,
+);
 
 /** The enclosing TooltipScrollDismissArea's tracker, for triggers that bypass TooltipTrigger. */
 const useTooltipScrollTracker = () => use(TooltipScrollContext)?.tracker ?? null;

@@ -1,5 +1,6 @@
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- Effect has no free-space query.
 import * as NodeFSP from "node:fs/promises";
+import { builtinServiceLayer } from "../plugins/PluginKernel.ts";
 import * as NodeOS from "node:os";
 import type {
   HostDiskSnapshot,
@@ -21,7 +22,6 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
-import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
 import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
@@ -1195,4 +1195,4 @@ const make = Effect.fn("makeHostResources")(function* () {
   return HostResources.of({ read: Cache.get(cache, "host"), pressure, readPressure });
 });
 
-export const layer = Layer.effect(HostResources, make());
+export const layer = builtinServiceLayer("t3.server")(HostResources, make());

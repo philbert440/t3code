@@ -5,6 +5,7 @@ import { useClientSettings } from "../hooks/useSettings";
 import { m } from "../i18n/messages";
 import { type SlowRpcAckRequest, subscribeSlowRpcAckRequests } from "../rpc/requestLatencyState";
 import { toastManager } from "./ui/toast";
+import { definePluginComponent } from "~/plugins/features";
 
 function describeSlowRequests(requests: ReadonlyArray<SlowRpcAckRequest>): string {
   const count = requests.length;
@@ -30,7 +31,11 @@ function formatStartedAt(startedAt: string, timestampFormat: TimestampFormat): s
   );
 }
 
-function SlowRequestDetails({ requests }: { requests: ReadonlyArray<SlowRpcAckRequest> }) {
+function PluginOriginalSlowRequestDetails({
+  requests,
+}: {
+  requests: ReadonlyArray<SlowRpcAckRequest>;
+}) {
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
   return (
     <ul className="space-y-2.5 text-xs text-muted-foreground">
@@ -50,6 +55,10 @@ function SlowRequestDetails({ requests }: { requests: ReadonlyArray<SlowRpcAckRe
     </ul>
   );
 }
+const SlowRequestDetails = definePluginComponent(
+  "component:components/SlowRpcRequestToastCoordinator/SlowRequestDetails",
+  PluginOriginalSlowRequestDetails,
+);
 
 /** One warning toast that tracks the set of slow requests while any are outstanding. */
 export function startSlowRpcRequestToasts(): () => void {

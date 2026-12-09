@@ -155,6 +155,7 @@ import { subscribePullRequestFileJump } from "./pullRequestFileJump";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { changeRequestTermKind } from "../../lib/changeRequestTerm";
 import { WorkflowRunsAbout } from "../workflows/WorkflowRunsAbout";
+import { defineNativePluginFeature } from "../../plugins/features";
 
 function usePullRequestActivityRows(params: PullRequestParams, filter: ActivityFilter) {
   const navigation = useNavigation();
@@ -424,7 +425,7 @@ function usePullRequestToolbarHeight(bottomInset: number) {
   return useState(() => (Platform.OS === "android" ? bottomInset + buttonSize + 40 : 0));
 }
 
-export function PullRequestRouteScreen({ route }: StaticScreenProps<PullRequestParams>) {
+function BuiltinPullRequestRouteScreen({ route }: StaticScreenProps<PullRequestParams>) {
   const returnToList = useAndroidWorkspaceBack();
   const { layout } = useAdaptiveWorkspaceLayout();
   const navigation = useNavigation();
@@ -1015,6 +1016,10 @@ export function PullRequestRouteScreen({ route }: StaticScreenProps<PullRequestP
     </PullRequestMarkdownRepository>
   );
 }
+export const PullRequestRouteScreen = defineNativePluginFeature(
+  "native.features.pull-requests.pull-request-route-screen",
+  BuiltinPullRequestRouteScreen,
+);
 
 type PullRequestFileRouteProps = StaticScreenProps<
   PullRequestDiffParams & {
@@ -1024,7 +1029,7 @@ type PullRequestFileRouteProps = StaticScreenProps<
   }
 >;
 
-export function PullRequestFileRouteScreen(props: PullRequestFileRouteProps) {
+function BuiltinPullRequestFileRouteScreen(props: PullRequestFileRouteProps) {
   const navigation =
     useNavigation<NativeStackNavigationProp<ReactNavigation.RootParamList, "PullRequestFile">>();
   const ready = usePullRequestDiffEntry(navigation);
@@ -1040,6 +1045,10 @@ export function PullRequestFileRouteScreen(props: PullRequestFileRouteProps) {
     </View>
   );
 }
+export const PullRequestFileRouteScreen = defineNativePluginFeature(
+  "native.features.pull-requests.pull-request-file-route-screen",
+  BuiltinPullRequestFileRouteScreen,
+);
 
 function PullRequestFileRouteContent({ route }: PullRequestFileRouteProps) {
   const navigation = useNavigation();

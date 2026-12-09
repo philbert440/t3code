@@ -15,6 +15,8 @@ import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { lazy, Suspense } from "react";
 import { LinkedThreadPane } from "./LinkedThreadPane";
 import SideThreadPane from "./SideThreadPane";
+
+import { PluginPanel } from "~/plugins/panels";
 import type { ComposerImageAttachment, DraftId } from "../../composerDraftStore";
 import type { ShortcutMatchContext } from "../../keybindings";
 import { trackRequiredChunkLoad } from "../../lib/chunkReloadGuard";
@@ -37,15 +39,36 @@ import {
   loadPullRequestDetailPanel,
   loadThreadPullRequestsPanel,
 } from "./rightPanelSurfacePreload";
+import { definePluginComponent } from "~/plugins/features";
 
-const PreviewPanel = lazy(() =>
+const PluginOriginalPreviewPanel = lazy(() =>
   import("../preview/PreviewPanel").then((module) => ({ default: module.PreviewPanel })),
 );
-const DiffPanel = lazy(() => import("../DiffPanel"));
-const DevicePanel = lazy(() =>
+const PreviewPanel = definePluginComponent(
+  "component:components/chat/RightPanelSurfaceContent/PreviewPanel",
+  PluginOriginalPreviewPanel,
+);
+
+const PluginOriginalDiffPanel = lazy(() => import("../DiffPanel"));
+const DiffPanel = definePluginComponent(
+  "component:components/chat/RightPanelSurfaceContent/DiffPanel",
+  PluginOriginalDiffPanel,
+);
+
+const PluginOriginalDevicePanel = lazy(() =>
   import("../device/DevicePanel").then((module) => ({ default: module.DevicePanel })),
 );
-const FilePreviewPanel = lazy(() => import("../files/FilePreviewPanel"));
+const DevicePanel = definePluginComponent(
+  "component:components/chat/RightPanelSurfaceContent/DevicePanel",
+  PluginOriginalDevicePanel,
+);
+
+const PluginOriginalFilePreviewPanel = lazy(() => import("../files/FilePreviewPanel"));
+const FilePreviewPanel = definePluginComponent(
+  "component:components/chat/RightPanelSurfaceContent/FilePreviewPanel",
+  PluginOriginalFilePreviewPanel,
+);
+
 const PullRequestDetailPanel = lazy(() => trackRequiredChunkLoad(loadPullRequestDetailPanel));
 const IssueDetailPanel = lazy(() => trackRequiredChunkLoad(loadIssueDetailPanel));
 const ThreadPullRequestsPanel = lazy(() => trackRequiredChunkLoad(loadThreadPullRequestsPanel));
@@ -76,10 +99,11 @@ interface RightPanelFileProps {
   readonly onPendingChange: (relativePath: string, pending: boolean) => void;
 }
 
-export function RightPanelSurfaceContent(props: {
+function PluginOriginalRightPanelSurfaceContent(props: {
   readonly surface: RightPanelSurface | null;
   readonly activeSurfaceId: string | null;
   readonly threadRef: ScopedThreadRef;
+  readonly projectId: ProjectId | null;
   readonly environmentId: EnvironmentId;
   readonly visible: boolean;
   readonly composerDraftTarget: ScopedThreadRef | DraftId;
@@ -104,6 +128,8 @@ export function RightPanelSurfaceContent(props: {
   const gt = useGT();
   if (surface === null) return null;
   switch (surface.kind) {
+    case "plugin":
+      return <PluginPanel surface={surface} threadRef={threadRef} />;
     case "preview":
       return (
         <Suspense fallback={null}>
@@ -275,6 +301,18 @@ export function RightPanelSurfaceContent(props: {
           visible={visible && props.activeSurfaceId === surface.id}
         />
       );
+    case "canvas":
+      return (
+        <Suspense fallback={null}>
+          <PluginPanel
+            mode="embedded"
+            visible={visible}
+            threadRef={threadRef}
+            projectId={props.projectId}
+            surface={surface}
+          />
+        </Suspense>
+      );
     case "device":
       return (
         <Suspense fallback={null}>
@@ -332,3 +370,7 @@ export function RightPanelSurfaceContent(props: {
     }
   }
 }
+export const RightPanelSurfaceContent = definePluginComponent(
+  "component:components/chat/RightPanelSurfaceContent/RightPanelSurfaceContent",
+  PluginOriginalRightPanelSurfaceContent,
+);

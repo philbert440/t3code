@@ -34,11 +34,16 @@ import { useSettingsEnvironmentFilter } from "./settings-environment-filter";
 import { filterSettingsSections } from "./settings-search";
 import { usePaneRole } from "../../components/ui/Pane";
 import { useGT, useMessages } from "gt-react-native";
+import { defineNativePluginFeature } from "../../plugins/features";
 
-export function SettingsRouteScreen() {
+function BuiltinSettingsRouteScreen() {
   const list = useSettingsListPlacement();
   return <SettingsListScreen sidebar={list.sidebar} selected={list.selected} />;
 }
+export const SettingsRouteScreen = defineNativePluginFeature(
+  "settings",
+  BuiltinSettingsRouteScreen,
+);
 
 /** The Settings list inside a workspace shell that draws its bar, title and search itself. */
 export function WorkspaceSettingsList() {
@@ -110,7 +115,7 @@ interface SettingsListSection {
   readonly rows: readonly SettingsListRow[];
 }
 
-function ConfiguredSettingsRouteScreen() {
+function BuiltinConfiguredSettingsRouteScreen() {
   const gt = useGT();
   const navigation = useNavigation();
   const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
@@ -144,8 +149,12 @@ function ConfiguredSettingsRouteScreen() {
     />
   );
 }
+const ConfiguredSettingsRouteScreen = defineNativePluginFeature(
+  "native.features.settings.settings-route-screen.configured-settings-route-screen",
+  BuiltinConfiguredSettingsRouteScreen,
+);
 
-function LocalSettingsRouteScreen() {
+function BuiltinLocalSettingsRouteScreen() {
   const gt = useGT();
   const { savedConnectionsById } = useSavedRemoteConnections();
   return (
@@ -154,6 +163,10 @@ function LocalSettingsRouteScreen() {
     />
   );
 }
+const LocalSettingsRouteScreen = defineNativePluginFeature(
+  "native.features.settings.settings-route-screen.local-settings-route-screen",
+  BuiltinLocalSettingsRouteScreen,
+);
 
 function environmentsRow(label: string, count: number): SettingsListRow {
   return {
@@ -257,6 +270,7 @@ function useSettingsIndexSections(): SettingsListSection[] {
         page("SettingsOrganization", "gearshape", gt`General`),
         page("SettingsAppearance", "paintbrush", gt`Appearance`),
         page("SettingsThreadRows", "text.alignleft", gt`Thread rows`),
+        page("SettingsPlugins", "square.grid.2x2", gt`Plugins`),
         page("SettingsFollowUp", "bubble.left.and.bubble.right", gt`Chat`),
         page("SettingsNavigation", "line.3.horizontal", gt`Navigation tabs`),
         page("SettingsKeyboard", "keyboard", gt`Keyboard`),

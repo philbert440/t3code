@@ -6,6 +6,7 @@ import { openCommandPalette } from "../../commandPaletteBus";
 import { Button } from "../ui/button";
 import { PullRequestListGhost } from "./PullRequestGhosts";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "../ui/empty";
+import { definePluginComponent } from "~/plugins/features";
 
 const queryGraphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
@@ -20,7 +21,7 @@ function shortQuery(query: string): string {
   return `${shown.trimEnd()}…`;
 }
 
-function BranchMark({ joined }: { joined: boolean }) {
+function PluginOriginalBranchMark({ joined }: { joined: boolean }) {
   return (
     <svg
       aria-hidden
@@ -58,8 +59,12 @@ function BranchMark({ joined }: { joined: boolean }) {
     </svg>
   );
 }
+const BranchMark = definePluginComponent(
+  "component:components/pullRequest/PullRequestListEmptyState/BranchMark",
+  PluginOriginalBranchMark,
+);
 
-export function PullRequestListEmptyState({
+function PluginOriginalPullRequestListEmptyState({
   query,
   filtered,
   searching,
@@ -171,3 +176,7 @@ export function PullRequestListEmptyState({
     </Empty>
   );
 }
+export const PullRequestListEmptyState = definePluginComponent(
+  "component:components/pullRequest/PullRequestListEmptyState/PullRequestListEmptyState",
+  PluginOriginalPullRequestListEmptyState,
+);

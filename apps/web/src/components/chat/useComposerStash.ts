@@ -101,6 +101,7 @@ export function useComposerStash(input: {
   readonly readAttachmentDraft: () => Pick<ComposerThreadDraftState, "images" | "files">;
   readonly readTerminalContexts: () => ComposerThreadDraftState["terminalContexts"];
   readonly routeThreadRef: ChatComposerProps["routeThreadRef"];
+  readonly ownsGlobalInput?: ChatComposerProps["ownsGlobalInput"];
   readonly projectSelectionRequired: boolean;
   readonly pendingUserInputs: ReadonlyArray<PendingUserInput>;
   readonly activePendingProgress: PendingUserInputProgress | null;
@@ -141,6 +142,7 @@ export function useComposerStash(input: {
     readAttachmentDraft,
     readTerminalContexts,
     routeThreadRef,
+    ownsGlobalInput,
     projectSelectionRequired,
     pendingUserInputs,
     activePendingProgress,
@@ -921,10 +923,12 @@ export function useComposerStash(input: {
         capture: true,
         context: readShortcutContext,
         // A side chat's composer claims the keys pressed in its pane or its popups; the main one takes the rest.
-        when: (event) => isSideChatShortcutTarget(event.target) === embedded,
+        when: (event) =>
+          isSideChatShortcutTarget(event.target) === embedded &&
+          (ownsGlobalInput === undefined || ownsGlobalInput(event.target)),
       },
     );
-  }, [embedded, hiddenThread, handleStashShortcut, readShortcutContext]);
+  }, [embedded, hiddenThread, handleStashShortcut, ownsGlobalInput, readShortcutContext]);
 
   return {
     stashQueue,

@@ -18,13 +18,18 @@ import { useSelectedThreadWorktree } from "../../../state/use-selected-thread-wo
 import { vcsEnvironment } from "../../../state/vcs";
 import { useRefreshBranchesOnFocus } from "../use-refresh-branches-on-focus";
 import { SheetActionButton } from "./gitSheetComponents";
+import { defineNativePluginFeature } from "../../../plugins/features";
+export const GitBranchesSheet = defineNativePluginFeature(
+  "native.features.threads.git.git-branches-sheet",
+  BuiltinGitBranchesSheet,
+);
 
 type GitBranchesSheetProps = StaticScreenProps<{
   readonly environmentId: string;
   readonly threadId: string;
 }>;
 
-export function GitBranchesSheet(_props: GitBranchesSheetProps) {
+function BuiltinGitBranchesSheet(_props: GitBranchesSheetProps) {
   const gt = useGT();
   const navigation = useNavigation();
   const { selectedThread } = useThreadSelection();

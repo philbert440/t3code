@@ -1,3 +1,4 @@
+import { definePluginComponent } from "~/plugins/features";
 import { useGT } from "gt-react";
 import { CodeIcon, WorkflowIcon } from "lucide-react";
 import { Suspense, use, useState, type ReactNode } from "react";
@@ -9,7 +10,7 @@ import { findRevealRef, MarkdownFindContext } from "./markdownFindContext";
 import { MermaidDiagram } from "./MermaidDiagram";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
-export function MarkdownMermaidCodeBlock({
+function PluginOriginalMarkdownMermaidCodeBlock({
   code,
   fenceTitle,
   theme,
@@ -82,3 +83,8 @@ export function MarkdownMermaidCodeBlock({
     </MarkdownCodeBlock>
   );
 }
+
+export const MarkdownMermaidCodeBlock = definePluginComponent(
+  "component:components/chat/MarkdownMermaidCodeBlock/MarkdownMermaidCodeBlock",
+  PluginOriginalMarkdownMermaidCodeBlock,
+);

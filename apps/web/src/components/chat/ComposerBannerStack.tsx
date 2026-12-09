@@ -6,6 +6,7 @@ import { Button } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { ComposerBanner, type ComposerBannerVariant } from "./ComposerBanner";
 import { observeResize } from "~/lib/observeResize";
+import { definePluginComponent } from "~/plugins/features";
 
 /**
  * Where a notice sits in the stack. The machine comes first, then what needs you; the
@@ -36,7 +37,7 @@ const FADE_IN =
  * edge to edge, and the last joins the composer or the drawer below it. Detached cards stand
  * apart instead, for layouts where the composer must not move when a notice appears.
  */
-export function ComposerBannerStack({
+function PluginOriginalComposerBannerStack({
   items,
   detached = false,
 }: {
@@ -59,10 +60,14 @@ export function ComposerBannerStack({
     </ComposerBanner.Attachment>
   ));
 }
+export const ComposerBannerStack = definePluginComponent(
+  "component:components/chat/ComposerBannerStack/ComposerBannerStack",
+  PluginOriginalComposerBannerStack,
+);
 
 const SUBPIXEL_ROUNDING = 0.001;
 
-function NoticeText({
+function PluginOriginalNoticeText({
   children,
   className,
   detailsLabel,
@@ -164,8 +169,12 @@ function NoticeText({
     </span>
   );
 }
+export const NoticeText = definePluginComponent(
+  "component:components/chat/ComposerBannerStack/NoticeText",
+  PluginOriginalNoticeText,
+);
 
-function NoticeCard({
+function PluginOriginalNoticeCard({
   item,
   detached = false,
 }: {
@@ -225,3 +234,7 @@ function NoticeCard({
     </ComposerBanner.Root>
   );
 }
+const NoticeCard = definePluginComponent(
+  "component:components/chat/ComposerBannerStack/NoticeCard",
+  PluginOriginalNoticeCard,
+);

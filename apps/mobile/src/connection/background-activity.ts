@@ -1,3 +1,5 @@
+import { builtinContextLayer, builtinLifecycleLayer } from "@t3tools/shared/pluginKernel";
+import * as Layer from "effect/Layer";
 import { BackgroundActivity } from "@t3tools/client-runtime/rpc";
 import * as Effect from "effect/Effect";
 import { AppState } from "react-native";
@@ -20,5 +22,12 @@ const activity = BackgroundActivity.makeBackgroundActivity({
   },
 });
 
-export const layerObserver = activity.layerObserver;
-export const layerReporter = activity.layerReporter;
+export const layerObserver = builtinContextLayer(
+  "t3.mobile.background-activity",
+  Layer.build(activity.layerObserver),
+);
+export const layerReporter = builtinLifecycleLayer(
+  "t3.mobile.background-activity",
+  "native.lifecycle.background-activity",
+  Layer.build(activity.layerReporter),
+);

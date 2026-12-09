@@ -25,15 +25,17 @@ import {
   splitPullRequestBody,
   type PullRequestBodySegment,
 } from "./pullRequestMarkdown.logic";
+import { createPluginContext } from "~/plugins/features";
+import { definePluginComponent } from "~/plugins/features";
 
-export const PullRequestMarkdownContext = createContext<{
+export const PullRequestMarkdownContext = createPluginContext<{
   /** Stable per repository, so comments share one renderer and its parse cache. */
   extensions: MarkdownExtensions;
   lineBreaks: boolean;
   threadRef: ScopedThreadRef | null;
   /** The change request's `owner/name`, which can differ from the checkout the body renders in. */
   repository: string | null;
-} | null>(null);
+} | null>("components/pullRequest/PullRequestMarkdown/PullRequestMarkdownContext", null);
 
 /** The list page panel that links in thread-less markdown open in; the Issues page provides its own. */
 export const PullRequestMarkdownPanelContext =
@@ -261,7 +263,7 @@ function PullRequestAttachmentLink({
   );
 }
 
-export function PullRequestMarkdown({
+function PluginOriginalPullRequestMarkdown({
   text,
   cwd,
   environmentId,
@@ -304,3 +306,7 @@ export function PullRequestMarkdown({
     </div>
   );
 }
+export const PullRequestMarkdown = definePluginComponent(
+  "component:components/pullRequest/PullRequestMarkdown/PullRequestMarkdown",
+  PluginOriginalPullRequestMarkdown,
+);

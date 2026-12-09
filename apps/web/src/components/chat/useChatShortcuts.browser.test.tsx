@@ -57,6 +57,7 @@ function Launcher(props: { keys: string; received: string[] }) {
 // later registers after it. Tests mount the chat first and add the launcher by rerendering.
 function Chat(props: {
   composerKeys: string[];
+  ownsChatInteraction?: () => boolean;
   launcher?: { keys: string; received: string[] };
   finds?: string[];
   toggles?: string[];
@@ -68,6 +69,7 @@ function Chat(props: {
 }) {
   useChatShortcuts({
     enabled: true,
+    ownsChatInteraction: props.ownsChatInteraction,
     keybindings: [
       ctrl("f", "chat.find"),
       ctrl("m", "modelPicker.toggle", true),

@@ -11,8 +11,9 @@ import { cn } from "~/lib/utils";
 import { modelPickerModelKey } from "./modelPickerKeys";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { definePluginComponent } from "~/plugins/features";
 
-export const ModelListRow = memo(function ModelListRow(props: {
+const PluginOriginalModelListRow = memo(function ModelListRow(props: {
   index: number;
   slug: string;
   name: string;
@@ -144,3 +145,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
     <SharedTooltipTrigger render={row} label={props.disabledReason} side="left" align="center" />
   );
 });
+export const ModelListRow = definePluginComponent(
+  "component:components/chat/ModelListRow/ModelListRow",
+  PluginOriginalModelListRow,
+);

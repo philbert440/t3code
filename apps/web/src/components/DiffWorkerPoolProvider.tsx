@@ -8,6 +8,7 @@ import { getRenderedAppearance, subscribeRenderedAppearance } from "../hooks/use
 import { resolveDiffThemeName } from "../lib/diffRendering";
 import { PREFERRED_HIGHLIGHTER } from "../lib/syntaxHighlighting";
 import { subscribeToThemeSyntax } from "../themePalette";
+import { definePluginComponent } from "~/plugins/features";
 
 export class DiffWorkerError extends Schema.TaggedError<DiffWorkerError>()("DiffWorkerError", {
   operation: Schema.Literals(["create-worker", "get-render-options", "set-render-options"]),
@@ -94,7 +95,7 @@ function acquireDiffWorkerPool(poolSize: number) {
 }
 
 // Plain-text views do not queue a highlight task that could retry a blank first render.
-function DiffWorkerReady({ children }: { children?: ReactNode }) {
+function PluginOriginalDiffWorkerReady({ children }: { children?: ReactNode }) {
   const ready = useDiffWorkerPoolReady(useWorkerPool());
   return ready ? (
     children
@@ -107,6 +108,10 @@ function DiffWorkerReady({ children }: { children?: ReactNode }) {
     </div>
   );
 }
+const DiffWorkerReady = definePluginComponent(
+  "component:components/DiffWorkerPoolProvider/DiffWorkerReady",
+  PluginOriginalDiffWorkerReady,
+);
 
 export function useDiffWorkerPoolReady(workerPool: WorkerPoolManager | undefined) {
   const [readyPool, setReadyPool] = useState<WorkerPoolManager>();
@@ -157,7 +162,7 @@ export function useDiffWorkerPool() {
   );
 }
 
-export function DiffWorkerPoolProvider({ children }: { children?: ReactNode }) {
+function PluginOriginalDiffWorkerPoolProvider({ children }: { children?: ReactNode }) {
   const workerPool = useDiffWorkerPool();
 
   return (
@@ -166,3 +171,7 @@ export function DiffWorkerPoolProvider({ children }: { children?: ReactNode }) {
     </WorkerPoolContext>
   );
 }
+export const DiffWorkerPoolProvider = definePluginComponent(
+  "component:components/DiffWorkerPoolProvider/DiffWorkerPoolProvider",
+  PluginOriginalDiffWorkerPoolProvider,
+);

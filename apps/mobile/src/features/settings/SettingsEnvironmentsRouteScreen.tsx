@@ -26,10 +26,11 @@ import {
   SHOWCASE_AVAILABLE_CLOUD_ENVIRONMENTS,
   SHOWCASE_CONNECTED_CLOUD_ENVIRONMENTS,
 } from "../showcase/showcaseEnvironmentRows";
+import { defineNativePluginFeature } from "../../plugins/features";
 
 const SHOWCASE_ENABLED = process.env.EXPO_PUBLIC_SHOWCASE === "1";
 
-export function SettingsEnvironmentsRouteScreen() {
+function BuiltinSettingsEnvironmentsRouteScreen() {
   const gt = useGT();
   const {
     connectedEnvironments,
@@ -209,3 +210,7 @@ export function SettingsEnvironmentsRouteScreen() {
     </SettingsScreen>
   );
 }
+export const SettingsEnvironmentsRouteScreen = defineNativePluginFeature(
+  "settings.environments",
+  BuiltinSettingsEnvironmentsRouteScreen,
+);

@@ -23,8 +23,9 @@ import { AppText as Text } from "./ui/AppText";
 import { FilePreviewModal } from "./ui/FilePreviewModal";
 import { PresentationSource } from "./ui/NativePresentation";
 import { SheetOpenContext } from "./ui/SheetOpenContext";
+import { defineNativePluginFeature } from "../plugins/features";
 
-export function ComposerContextAttachment(props: {
+function BuiltinComposerContextAttachment(props: {
   record: Extract<ComposerContextRecord, { attachmentId: string }>;
   environmentId?: EnvironmentId;
   attachment?: DraftComposerAttachment;
@@ -151,3 +152,7 @@ export function ComposerContextAttachment(props: {
     </View>
   );
 }
+export const ComposerContextAttachment = defineNativePluginFeature(
+  "native.components.composer-context-attachment",
+  BuiltinComposerContextAttachment,
+);

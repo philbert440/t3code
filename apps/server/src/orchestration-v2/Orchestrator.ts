@@ -8,6 +8,7 @@ import type {
   ServerSettings as ServerSettingsValue,
   ThreadGroup,
 } from "@t3tools/contracts";
+import { builtinService, builtinServiceLayer } from "../plugins/PluginKernel.ts";
 import {
   latestExecutedRun,
   latestRootProviderFailure,
@@ -1639,13 +1640,15 @@ function conversationProviderThread(
       )
       .map((run) => scheduledRunTaskId(run, projection.turnItems)),
   );
-  // A fresh-session schedule that launched the thread sent its first run without freshContext.
+  // A fresh-session schedule that launched the thread sent its first run without freshContext;
+  // once another run continued that session, it is the thread's conversation.
   const startedByScheduledFreshRun = (providerThread: OrchestrationV2ProviderThread) =>
     projection.runs.some(
       (run) =>
         run.ordinal === providerThread.firstRunOrdinal &&
         (isScheduledFreshRun(run, projection.turnItems) ||
           (run.ordinal === 1 &&
+            providerThread.lastRunOrdinal === run.ordinal &&
             freshScheduleIds.has(scheduledRunTaskId(run, projection.turnItems)))),
     );
   const active = projection.providerThreads.find(
@@ -1809,6 +1812,11 @@ const hasRunningDelegatedTasks = (subagents: ReadonlyArray<OrchestrationV2Subage
   );
 
 const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(function* () {
+  const projectionReducer = yield* builtinService(
+    "t3.thread",
+    "t3/orchestration-v2/ProjectionReducerV2",
+    Effect.succeed({ applyToProjection }),
+  );
   const checkpointService = yield* CheckpointServiceV2;
   const commandPolicy = yield* CommandPolicyV2;
   const contextHandoffService = yield* ContextHandoffServiceV2;
@@ -2186,7 +2194,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           projection = { ...projection, thread: event.payload, updatedAt: event.occurredAt };
           continue;
         }
-        projection = applyToProjection(projection, event);
+        projection = projectionReducer.applyToProjection(projection, event);
       }
       return projection;
     });
@@ -19213,7 +19221,7 @@ export const layer: Layer.Layer<
   | ServerSettings.ServerSettingsService
   | TaskFolderStore.TaskFolderStore
   | ThreadForkServiceV2
-> = Layer.effect(OrchestratorV2, makeOrchestrator()).pipe(
+> = builtinServiceLayer("t3.thread")(OrchestratorV2, makeOrchestrator()).pipe(
   // Layers memoize by reference, so this is the tracker ThreadLaunchService holds workspaces in.
   Layer.provide(Layer.merge(ThreadCommandExecutor.layer, WorktreeSetupTracker.layer)),
 );

@@ -82,6 +82,7 @@ import { LegendList, type LegendListRef } from "@legendapp/list/react";
 
 import { changeRequestTermKind, type ChangeRequestTermKind } from "./changeRequestTerm";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { definePluginComponent } from "~/plugins/features";
 
 interface ReactionSurface {
   revealAnchor?: string | null;
@@ -95,7 +96,7 @@ interface ReactionSurface {
   readonly onRefresh: () => void;
 }
 
-function TimelineBody({
+function PluginOriginalTimelineBody({
   body,
   markdown,
   cwd,
@@ -123,12 +124,20 @@ function TimelineBody({
     </div>
   );
 }
+const TimelineBody = definePluginComponent(
+  "component:components/pullRequest/PullRequestTimelineTab/TimelineBody",
+  PluginOriginalTimelineBody,
+);
 
-function ActorName({ actor }: { actor: PullRequestActor | null }) {
+function PluginOriginalActorName({ actor }: { actor: PullRequestActor | null }) {
   return <span className="font-semibold text-foreground">{actor?.login ?? "ghost"}</span>;
 }
+const ActorName = definePluginComponent(
+  "component:components/pullRequest/PullRequestTimelineTab/ActorName",
+  PluginOriginalActorName,
+);
 
-function TimelineMarker({
+function PluginOriginalTimelineMarker({
   children,
   className,
 }: {
@@ -146,8 +155,18 @@ function TimelineMarker({
     </span>
   );
 }
+const TimelineMarker = definePluginComponent(
+  "component:components/pullRequest/PullRequestTimelineTab/TimelineMarker",
+  PluginOriginalTimelineMarker,
+);
 
-function IconMarker({ icon, className }: { icon: ReactNode; className?: string | undefined }) {
+function PluginOriginalIconMarker({
+  icon,
+  className,
+}: {
+  icon: ReactNode;
+  className?: string | undefined;
+}) {
   return (
     <TimelineMarker className={className}>
       <span className="flex size-7 items-center justify-center bg-background text-muted-foreground">
@@ -156,8 +175,12 @@ function IconMarker({ icon, className }: { icon: ReactNode; className?: string |
     </TimelineMarker>
   );
 }
+const IconMarker = definePluginComponent(
+  "component:components/pullRequest/PullRequestTimelineTab/IconMarker",
+  PluginOriginalIconMarker,
+);
 
-function ActorTimelineMarker({
+function PluginOriginalActorTimelineMarker({
   actors,
   className,
   fallback,
@@ -183,17 +206,25 @@ function ActorTimelineMarker({
     </TimelineMarker>
   );
 }
+const ActorTimelineMarker = definePluginComponent(
+  "component:components/pullRequest/PullRequestTimelineTab/ActorTimelineMarker",
+  PluginOriginalActorTimelineMarker,
+);
 
 function friendlyReviewState(value: string): string {
   const words = value.toLowerCase().replaceAll("_", " ").replaceAll("-", " ");
   return words.replace(/^\w/u, (letter) => letter.toUpperCase());
 }
 
-function ReviewStateBadge({ state }: { state: string }) {
+function PluginOriginalReviewStateBadge({ state }: { state: string }) {
   return (
     <span className="text-3xs font-medium text-muted-foreground">{friendlyReviewState(state)}</span>
   );
 }
+const ReviewStateBadge = definePluginComponent(
+  "component:components/pullRequest/PullRequestTimelineTab/ReviewStateBadge",
+  PluginOriginalReviewStateBadge,
+);
 
 function AddToChatButton({
   comment,
@@ -231,7 +262,13 @@ type OpenOnHost = (
   event: { readonly metaKey: boolean; readonly ctrlKey: boolean; readonly button?: number },
 ) => void;
 
-function OpenOnHostButton({ url, onOpen }: { url: string | null; onOpen: OpenOnHost }) {
+function PluginOriginalOpenOnHostButton({
+  url,
+  onOpen,
+}: {
+  url: string | null;
+  onOpen: OpenOnHost;
+}) {
   const gt = useGT();
   return url === null ? null : (
     <Button
@@ -245,8 +282,12 @@ function OpenOnHostButton({ url, onOpen }: { url: string | null; onOpen: OpenOnH
     </Button>
   );
 }
+const OpenOnHostButton = definePluginComponent(
+  "component:components/pullRequest/PullRequestTimelineTab/OpenOnHostButton",
+  PluginOriginalOpenOnHostButton,
+);
 
-function ConversationCard({
+function PluginOriginalConversationCard({
   event,
   editable,
   cwd,
@@ -389,6 +430,10 @@ function ConversationCard({
     </article>
   );
 }
+const ConversationCard = definePluginComponent(
+  "component:components/pullRequest/PullRequestTimelineTab/ConversationCard",
+  PluginOriginalConversationCard,
+);
 
 function uniqueConversationActors(events: ReadonlyArray<PullRequestTimelineEvent>) {
   const actors = new Map<string, PullRequestActor>();
@@ -404,7 +449,7 @@ interface Disclosure {
   readonly onChange: (open: boolean) => void;
 }
 
-function ConversationGroup({
+function PluginOriginalConversationGroup({
   disclosure,
   revealAnchor,
   events,
@@ -503,6 +548,10 @@ function ConversationGroup({
     </div>
   );
 }
+const ConversationGroup = definePluginComponent(
+  "component:components/pullRequest/PullRequestTimelineTab/ConversationGroup",
+  PluginOriginalConversationGroup,
+);
 
 function ReviewThreadEvent({
   disclosure,
@@ -652,7 +701,7 @@ function ReviewThreadEvent({
   );
 }
 
-function CommitEvent({
+function PluginOriginalCommitEvent({
   event,
   onOpen,
 }: {
@@ -694,8 +743,12 @@ function CommitEvent({
     </button>
   );
 }
+const CommitEvent = definePluginComponent(
+  "component:components/pullRequest/PullRequestTimelineTab/CommitEvent",
+  PluginOriginalCommitEvent,
+);
 
-function LifecycleEvent({
+function PluginOriginalLifecycleEvent({
   event,
   term,
 }: {
@@ -755,6 +808,10 @@ function LifecycleEvent({
     </div>
   );
 }
+const LifecycleEvent = definePluginComponent(
+  "component:components/pullRequest/PullRequestTimelineTab/LifecycleEvent",
+  PluginOriginalLifecycleEvent,
+);
 
 function staleReviewOutcomeLabel(
   outcome: PullRequestReviewOutcome,
@@ -770,7 +827,7 @@ function staleReviewOutcomeLabel(
   }
 }
 
-function ReviewVerdictEvent({
+function PluginOriginalReviewVerdictEvent({
   event,
   outcome,
   stale,
@@ -878,13 +935,17 @@ function ReviewVerdictEvent({
     </div>
   );
 }
+const ReviewVerdictEvent = definePluginComponent(
+  "component:components/pullRequest/PullRequestTimelineTab/ReviewVerdictEvent",
+  PluginOriginalReviewVerdictEvent,
+);
 
 // Session-only: switching threads unmounts the panel, and the Timeline comes back where it was left.
 const timelineScrollTopByScopeKey = new Map<string, number>();
 // Opened and closed conversations, by row key: their height decides where a scroll position lands.
 const timelineDisclosureByScopeKey = new Map<string, Map<string, boolean>>();
 
-export function PullRequestTimelineTab({
+function PluginOriginalPullRequestTimelineTab({
   revealUrl,
   onRevealSettled,
   scrollerRef,
@@ -1118,3 +1179,7 @@ export function PullRequestTimelineTab({
     />
   );
 }
+export const PullRequestTimelineTab = definePluginComponent(
+  "component:components/pullRequest/PullRequestTimelineTab/PullRequestTimelineTab",
+  PluginOriginalPullRequestTimelineTab,
+);

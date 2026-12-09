@@ -28,6 +28,12 @@ import { msg, T, useGT, useMessages } from "gt-react";
 import { type ReactNode, useRef, useState } from "react";
 import { observeIntersection } from "~/lib/observeIntersection";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { definePluginComponent } from "~/plugins/features";
+
+export const ArchivedThreadsPanel = definePluginComponent(
+  "component:components/settings/ArchivedThreadsPanel/ArchivedThreadsPanel",
+  PluginOriginalArchivedThreadsPanel,
+);
 
 const ARCHIVE_ACTIONS = [
   {
@@ -84,7 +90,7 @@ function ArchivedThreadChunk(props: {
   );
 }
 
-export function ArchivedThreadsPanel() {
+export function PluginOriginalArchivedThreadsPanel() {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
   const m = useMessages();

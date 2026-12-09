@@ -1,6 +1,7 @@
 import { errorDisplayMessage, type MarkedText } from "@t3tools/client-runtime/errors";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
+
 import * as Dialog from "../../components/ui/Dialog";
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { NavigationRow } from "../../components/ui/NavigationRow";
@@ -119,6 +120,7 @@ import {
   setComposerDraftText,
   waitForComposerDraftsLoaded,
 } from "../../state/use-composer-drafts";
+import { defineNativePluginFeature } from "../../plugins/features";
 
 interface EnvironmentOption {
   readonly environmentId: EnvironmentId;
@@ -182,7 +184,7 @@ function sourceFromParam(value: string | string[] | undefined): AddProjectRemote
   return parseAddProjectRemoteSource(stringParam(value));
 }
 
-function SectionTitle(props: { readonly children: string }) {
+function BuiltinSectionTitle(props: { readonly children: string }) {
   return (
     <Text
       className={
@@ -195,8 +197,12 @@ function SectionTitle(props: { readonly children: string }) {
     </Text>
   );
 }
+const SectionTitle = defineNativePluginFeature(
+  "native.features.projects.add-project-screen.section-title",
+  BuiltinSectionTitle,
+);
 
-function AddProjectShell(props: { readonly children: ReactNode; readonly title: string }) {
+function BuiltinAddProjectShell(props: { readonly children: ReactNode; readonly title: string }) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -217,8 +223,12 @@ function AddProjectShell(props: { readonly children: ReactNode; readonly title: 
     </SettingsScreen>
   );
 }
+const AddProjectShell = defineNativePluginFeature(
+  "native.features.projects.add-project-screen.add-project-shell",
+  BuiltinAddProjectShell,
+);
 
-function ListSection(props: { readonly children: ReactNode }) {
+function BuiltinListSection(props: { readonly children: ReactNode }) {
   return (
     <View
       className={
@@ -231,6 +241,10 @@ function ListSection(props: { readonly children: ReactNode }) {
     </View>
   );
 }
+const ListSection = defineNativePluginFeature(
+  "native.features.projects.add-project-screen.list-section",
+  BuiltinListSection,
+);
 
 function EnvironmentOptionRow(
   props: Omit<Parameters<typeof ListRow>[0], "subtitle"> & {
@@ -261,7 +275,7 @@ function EnvironmentOptionRow(
   );
 }
 
-function ListRow(props: {
+function BuiltinListRow(props: {
   readonly title: string;
   readonly subtitle?: string | null;
   readonly icon: ReactNode;
@@ -328,8 +342,12 @@ function ListRow(props: {
     </Pressable>
   );
 }
+const ListRow = defineNativePluginFeature(
+  "native.features.projects.add-project-screen.list-row",
+  BuiltinListRow,
+);
 
-function PrimaryActionButton(props: {
+function BuiltinPrimaryActionButton(props: {
   readonly label: string;
   readonly disabled?: boolean;
   readonly loading?: boolean;
@@ -337,8 +355,12 @@ function PrimaryActionButton(props: {
 }) {
   return <Button {...props} tone="primary" fullWidth />;
 }
+const PrimaryActionButton = defineNativePluginFeature(
+  "native.features.projects.add-project-screen.primary-action-button",
+  BuiltinPrimaryActionButton,
+);
 
-function ProjectPathInput(props: {
+function BuiltinProjectPathInput(props: {
   readonly value: string;
   readonly onChangeText: (value: string) => void;
   readonly onSubmit: () => void;
@@ -358,6 +380,10 @@ function ProjectPathInput(props: {
     />
   );
 }
+const ProjectPathInput = defineNativePluginFeature(
+  "native.features.projects.add-project-screen.project-path-input",
+  BuiltinProjectPathInput,
+);
 
 function useBrowsePathInput(
   environment: EnvironmentOption | null,
@@ -544,7 +570,7 @@ function useSelectedEnvironment(requestedEnvironmentId: EnvironmentId | null): {
   };
 }
 
-function EmptyEnvironmentState() {
+function BuiltinEmptyEnvironmentState() {
   const navigation = useNavigation();
   const gt = useGT();
 
@@ -564,8 +590,12 @@ function EmptyEnvironmentState() {
     </View>
   );
 }
+const EmptyEnvironmentState = defineNativePluginFeature(
+  "native.features.projects.add-project-screen.empty-environment-state",
+  BuiltinEmptyEnvironmentState,
+);
 
-function SourceControlRow(props: {
+function BuiltinSourceControlRow(props: {
   readonly source: AddProjectRemoteSource;
   readonly selectedEnvironmentId: EnvironmentId;
   readonly ready: boolean;
@@ -622,8 +652,12 @@ function SourceControlRow(props: {
     />
   );
 }
+const SourceControlRow = defineNativePluginFeature(
+  "native.features.projects.add-project-screen.source-control-row",
+  BuiltinSourceControlRow,
+);
 
-export function AddProjectSourceScreen(props: { readonly environmentId?: string | string[] }) {
+function BuiltinAddProjectSourceScreen(props: { readonly environmentId?: string | string[] }) {
   const navigation = useNavigation();
   const { environmentOptions, selectedEnvironment, setSelectedEnvironmentId } =
     useSelectedEnvironment(stringParam(props.environmentId) as EnvironmentId | null);
@@ -773,6 +807,10 @@ export function AddProjectSourceScreen(props: { readonly environmentId?: string 
     </AddProjectShell>
   );
 }
+export const AddProjectSourceScreen = defineNativePluginFeature(
+  "native.features.projects.add-project-screen.add-project-source-screen",
+  BuiltinAddProjectSourceScreen,
+);
 
 function getActiveRoute(navigation: {
   getState: () => NavigationState<ParamListBase> | undefined;
@@ -981,7 +1019,7 @@ function useEnvironmentFromParam(
   return resolveAddProjectEnvironment(environmentOptions, environmentId);
 }
 
-export function AddProjectRepositoryScreen(props: {
+function BuiltinAddProjectRepositoryScreen(props: {
   readonly environmentId?: string | string[];
   readonly source?: string | string[];
 }) {
@@ -1106,8 +1144,12 @@ export function AddProjectRepositoryScreen(props: {
     </AddProjectShell>
   );
 }
+export const AddProjectRepositoryScreen = defineNativePluginFeature(
+  "native.features.projects.add-project-screen.add-project-repository-screen",
+  BuiltinAddProjectRepositoryScreen,
+);
 
-function FolderBrowser(props: {
+function BuiltinFolderBrowser(props: {
   readonly environment: EnvironmentOption;
   readonly pathInput: string;
   readonly setPathInput: (path: string) => void;
@@ -1227,8 +1269,12 @@ function FolderBrowser(props: {
     </>
   );
 }
+const FolderBrowser = defineNativePluginFeature(
+  "native.features.projects.add-project-screen.folder-browser",
+  BuiltinFolderBrowser,
+);
 
-export function AddProjectNewScreen(props: { readonly environmentId?: string | string[] }) {
+function BuiltinAddProjectNewScreen(props: { readonly environmentId?: string | string[] }) {
   const openNewTaskDraft = useOpenNewTaskDraft();
   const navigation = useNavigation();
   const environmentOptions = useEnvironmentOptions().filter(
@@ -1504,12 +1550,16 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
     </AddProjectShell>
   );
 }
+export const AddProjectNewScreen = defineNativePluginFeature(
+  "native.features.projects.add-project-screen.add-project-new-screen",
+  BuiltinAddProjectNewScreen,
+);
 
 export type WorkspaceFolderTarget = ScopedThreadRef & {
   readonly mode: "directory" | "project-directory";
 };
 
-export function AddProjectLocalFolderScreen(props: {
+function BuiltinAddProjectLocalFolderScreen(props: {
   readonly environmentId?: string | string[];
   readonly workspace?: WorkspaceFolderTarget;
 }) {
@@ -1626,8 +1676,12 @@ export function AddProjectLocalFolderScreen(props: {
     </AddProjectShell>
   );
 }
+export const AddProjectLocalFolderScreen = defineNativePluginFeature(
+  "native.features.projects.add-project-screen.add-project-local-folder-screen",
+  BuiltinAddProjectLocalFolderScreen,
+);
 
-export function AddProjectDestinationScreen(props: {
+function BuiltinAddProjectDestinationScreen(props: {
   readonly environmentId?: string | string[];
   readonly remoteUrl?: string | string[];
   readonly repositoryTitle?: string | string[];
@@ -1846,3 +1900,7 @@ export function AddProjectDestinationScreen(props: {
     </AddProjectShell>
   );
 }
+export const AddProjectDestinationScreen = defineNativePluginFeature(
+  "native.features.projects.add-project-screen.add-project-destination-screen",
+  BuiltinAddProjectDestinationScreen,
+);

@@ -50,6 +50,7 @@ import { setListScrolling } from "../../lib/list-scroll-activity";
 import { useScaledTextRole } from "../settings/appearance/useScaledTextRole";
 import { SwipeRowActivationContext, type SwipeRowActivation } from "./swipe-row-activation";
 import { registerThreadDismissal } from "./thread-dismissal";
+import { defineNativePluginFeature } from "../../plugins/features";
 
 const ACTION_ITEM_WIDTH = 58;
 const ACTION_CIRCLE_SIZE = 36;
@@ -145,7 +146,7 @@ const SwipeableScrollGateContext = createContext(true);
 // that feed it stay stable across row re-renders such as selection.
 const FAIL_OFFSET_Y: [number, number] = [-10, 10];
 
-export function SwipeableScrollGateProvider(props: {
+function BuiltinSwipeableScrollGateProvider(props: {
   readonly enabled: boolean;
   readonly activation?: SwipeRowActivation;
   readonly children: ReactNode;
@@ -158,6 +159,10 @@ export function SwipeableScrollGateProvider(props: {
     </SwipeableScrollGateContext.Provider>
   );
 }
+export const SwipeableScrollGateProvider = defineNativePluginFeature(
+  "native.features.home.thread-swipe-actions.swipeable-scroll-gate-provider",
+  BuiltinSwipeableScrollGateProvider,
+);
 
 /** Trackpads can start pans mid-momentum, bypassing failOffsetY; disable swipes during vertical scrolls. */
 export function useSwipeableScrollGate(options?: {
@@ -288,7 +293,7 @@ interface ThreadSwipeableProps {
 
 const COLLAPSED_ROW_STYLE = { height: 0, overflow: "hidden" } as const;
 
-export function ThreadSwipeable(props: ThreadSwipeableProps) {
+function BuiltinThreadSwipeable(props: ThreadSwipeableProps) {
   const m = useMessages();
   const swipeableRef = useRef<SwipeableMethods | null>(null);
   const hasSecondaryAction = props.secondaryAction !== null;
@@ -605,6 +610,10 @@ export function ThreadSwipeable(props: ThreadSwipeableProps) {
     </View>
   );
 }
+export const ThreadSwipeable = defineNativePluginFeature(
+  "native.features.home.thread-swipe-actions.thread-swipeable",
+  BuiltinThreadSwipeable,
+);
 
 function SwipeActionSlot({
   actionOpacity,
@@ -632,7 +641,7 @@ function SwipeActionSlot({
   );
 }
 
-function SwipeActionButton(props: {
+function BuiltinSwipeActionButton(props: {
   readonly accessibilityLabel: string;
   readonly actionsWidth: number;
   readonly tone: "primary" | "secondary" | "danger";
@@ -860,8 +869,12 @@ function SwipeActionButton(props: {
     </Animated.View>
   );
 }
+const SwipeActionButton = defineNativePluginFeature(
+  "native.features.home.thread-swipe-actions.swipe-action-button",
+  BuiltinSwipeActionButton,
+);
 
-function ThreadSwipeActions(props: {
+function BuiltinThreadSwipeActions(props: {
   readonly backgroundColor: ColorValue;
   readonly compact: boolean;
   readonly fullSwipeAction?: "delete" | "primary";
@@ -934,3 +947,7 @@ function ThreadSwipeActions(props: {
     </View>
   );
 }
+export const ThreadSwipeActions = defineNativePluginFeature(
+  "native.features.home.thread-swipe-actions",
+  BuiltinThreadSwipeActions,
+);

@@ -1,3 +1,5 @@
+import { PluginEnvironmentContext } from "~/plugins/features";
+import { useRegisteredPaletteItems } from "~/plugins/contributions";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { m, type MessageResolver } from "../i18n/messages";
@@ -93,6 +95,7 @@ import { preloadThreadPullRequestsPanel } from "./chat/rightPanelSurfacePreload"
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { previewBridge } from "./preview/previewBridge";
 import {
+  useContext,
   useDeferredValue,
   useEffect,
   useId,
@@ -305,6 +308,7 @@ import { IssueGlyph } from "~/components/issue/issuePresentation";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
 import { threadRecentUse } from "@t3tools/shared/paletteSearch";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
+import { definePluginComponent, definePluginFeature } from "~/plugins/features";
 
 const EMPTY_BROWSE_ENTRIES: FilesystemBrowseResult["entries"] = [];
 const ADD_PROJECT_ENTRY_GROUP = "add-project";
@@ -341,7 +345,7 @@ function openIntentView(
 
 const NEW_THREAD_NO_PROJECT_VALUE = "new-thread-in:no-project";
 
-export function CommandPalette({ children }: { children: ReactNode }) {
+export function BuiltinCommandPalette({ children }: { children: ReactNode }) {
   useCommandPaletteMount();
   const state = useCommandPaletteStore();
   const setOpen = (open: boolean) => dispatchCommandPalette({ _tag: "SetOpen", open });
@@ -383,13 +387,14 @@ export function CommandPalette({ children }: { children: ReactNode }) {
     </ComposerHandleContext>
   );
 }
+export const CommandPalette = definePluginFeature("command-palette", BuiltinCommandPalette);
 
 function CommandPalettePopupMountMarker() {
   useCommandPalettePopupMount();
   return null;
 }
 
-function CommandPaletteDialog(props: {
+function PluginOriginalCommandPaletteDialog(props: {
   readonly mode: SearchOverlayMode;
   readonly session: number;
   readonly openIntent: CommandPaletteOpenIntent | null;
@@ -447,8 +452,12 @@ function CommandPaletteDialog(props: {
     </CommandDialogPopup>
   );
 }
+const CommandPaletteDialog = definePluginComponent(
+  "component:components/CommandPalette/CommandPaletteDialog",
+  PluginOriginalCommandPaletteDialog,
+);
 
-function OpenCommandPaletteDialog(props: {
+function PluginOriginalOpenCommandPaletteDialog(props: {
   readonly openIntent: CommandPaletteOpenIntent | null;
   readonly setOpen: (open: boolean) => void;
   readonly openChildSearch: (
@@ -463,6 +472,7 @@ function OpenCommandPaletteDialog(props: {
   const navigate = useNavigate();
   const pathname = useLocation({ select: (location) => location.pathname });
   const { openChildSearch, setOpen } = props;
+  const pluginEnvironmentId = useContext(PluginEnvironmentContext);
   const { environments } = useEnvironments();
   const setEnvironmentPinned = useSetEnvironmentPinned();
   const [workspaceFolder] = useState(() =>
@@ -678,7 +688,11 @@ function OpenCommandPaletteDialog(props: {
     if (!projectOpen.isCurrent()) return;
     if (project !== null && (await moveDraftToAddedProject(project, projectOpen.pathname))) return;
     if (router.latestLocation.pathname === projectOpen.pathname) {
-      await handleNewThread(projectRef);
+      const group =
+        addProjectDraftId === null
+          ? undefined
+          : useComposerDraftStore.getState().getDraftSession(addProjectDraftId)?.group;
+      await (group ? handleNewThread(projectRef, { group }) : handleNewThread(projectRef));
     }
   };
   const openAddedProject = async (
@@ -2030,7 +2044,47 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
-  const rootGroups = buildRootGroups({ actionItems, recentThreadItems }, messages);
+  const paletteEnvironmentId =
+    pluginEnvironmentId ??
+    activeThread?.environmentId ??
+    activeDraftThread?.environmentId ??
+    primaryEnvironmentId;
+  const registeredActions = useRegisteredPaletteItems(
+    actionItems,
+    paletteEnvironmentId,
+    executeItem,
+  );
+  const externalActions: CommandPaletteActionItem[] = registeredActions.external
+    .filter(
+      (action) =>
+        !action.requiresThread ||
+        (referenceThreadRef !== null &&
+          referenceThreadRef !== undefined &&
+          referenceThreadRef.environmentId === paletteEnvironmentId),
+    )
+    .map((action) => ({
+      kind: "action",
+      value: `plugin-action:${action.id}`,
+      title: action.title,
+      ...(action.description === undefined ? {} : { description: action.description }),
+      searchTerms: [action.title, action.description ?? "", action.id],
+      icon: <SettingsIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        if (paletteEnvironmentId)
+          await action.run({
+            environmentId: paletteEnvironmentId,
+            threadRef: referenceThreadRef,
+            navigate: (path) => navigate({ href: path }),
+          });
+      },
+    }));
+  const rootGroups = buildRootGroups(
+    {
+      actionItems: [...registeredActions.builtin, ...externalActions],
+      recentThreadItems,
+    },
+    messages,
+  );
   const sourceSelectionViewValue =
     addProjectEnvironmentId === null ? null : `sources:${addProjectEnvironmentId}`;
   const activeGroups =
@@ -3579,3 +3633,7 @@ function OpenCommandPaletteDialog(props: {
     </CommandPaletteContent>
   );
 }
+const OpenCommandPaletteDialog = definePluginComponent(
+  "component:components/CommandPalette/OpenCommandPaletteDialog",
+  PluginOriginalOpenCommandPaletteDialog,
+);

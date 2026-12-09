@@ -62,6 +62,16 @@ import {
 } from "./SnapShotAttachmentDetails";
 import { prepareVideoFirstFrame } from "../../lib/videoFirstFrame";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { definePluginComponent } from "~/plugins/features";
+
+const ComposerVideoThumbnail = definePluginComponent(
+  "component:components/chat/ComposerAttachmentStrip/ComposerVideoThumbnail",
+  PluginOriginalComposerVideoThumbnail,
+);
+const SnapShotAttachmentFrame = definePluginComponent(
+  "component:components/chat/ComposerAttachmentStrip/SnapShotAttachmentFrame",
+  PluginOriginalSnapShotAttachmentFrame,
+);
 
 function ComposerAttachmentUploadProgress({
   id,
@@ -88,7 +98,7 @@ function ComposerImageFallback() {
   );
 }
 
-function ComposerVideoThumbnail({ file }: { file: File }) {
+function PluginOriginalComposerVideoThumbnail({ file }: { file: File }) {
   const setVideo = (video: HTMLVideoElement | null) => {
     if (!video) return;
     return attachVideoThumbnail(video, file);
@@ -107,7 +117,7 @@ function ComposerVideoThumbnail({ file }: { file: File }) {
   );
 }
 
-function SnapShotAttachmentFrame({
+function PluginOriginalSnapShotAttachmentFrame({
   animationId,
   animationSource,
   arrival,

@@ -1,3 +1,9 @@
+import {
+  definePluginComponent,
+  definePluginFeature,
+  createPluginContext,
+} from "~/plugins/features";
+import { dispatchPluginLinkInterceptors } from "~/plugins/links";
 import { m } from "../i18n/messages";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages } from "gt-react";
@@ -8,7 +14,6 @@ import {
   isMarkdownFileLinkLabel,
   isWindowsDrivePathHref,
   shouldRenderMarkdownImageAsFileLink,
-  normalizeMarkdownLinkDestination,
   extractInlineCodeSpans,
   encodeMarkdownLinkBoundaryWhitespace,
   extractMarkdownLinkHrefs,
@@ -138,6 +143,7 @@ import { useClientSettings } from "../hooks/useSettings";
 import { chatMarkdownClipboardPayload } from "../markdown-clipboard";
 import {
   isLocalEditorFileHref,
+  normalizeMarkdownLinkHrefKey,
   resolveInlineCodeFileLinkMeta,
   resolveMarkdownFileLinkMeta,
   rewriteMarkdownFileUriHref,
@@ -314,7 +320,7 @@ const ARTIFACT_TEMPLATE_ICON_BY_KIND = {
   slack: MessageSquareIcon,
 } satisfies Record<CodexArtifactTemplateKind, LucideIcon>;
 
-function CodexArtifactTemplateCard(props: {
+function PluginOriginalCodexArtifactTemplateCard(props: {
   readonly template: CodexArtifactTemplate;
   readonly onUse?: ((template: CodexArtifactTemplate) => void) | undefined;
 }) {
@@ -363,8 +369,6 @@ function CodexArtifactTemplateCard(props: {
     </div>
   );
 }
-
-const WINDOWS_DRIVE_PATH_REGEX = /^[A-Za-z]:[\\/]/;
 
 function orderedListGutterStyle(
   itemValues: ReadonlyArray<unknown>,
@@ -424,14 +428,6 @@ const GITHUB_ALERT_PRESENTATIONS: Record<
     titleClassName: "text-red-600 dark:text-red-400",
   },
 };
-
-function normalizeMarkdownLinkHrefKey(href: string): string {
-  const normalizedHref = normalizeMarkdownLinkDestination(href);
-  const rewrittenHref = rewriteMarkdownFileUriHref(normalizedHref) ?? normalizedHref;
-  return WINDOWS_DRIVE_PATH_REGEX.test(rewrittenHref)
-    ? rewrittenHref.replaceAll("\\", "/")
-    : rewrittenHref;
-}
 
 /** A component per element, with the hast node it renders, as react-markdown typed them. */
 type MarkdownComponents = {
@@ -1194,9 +1190,9 @@ function useChatMarkdownState(
   };
 }
 
-const ChatMarkdownRendererContext = React.createContext<
+const ChatMarkdownRendererContext = createPluginContext<
   ReturnType<typeof useChatMarkdownState>["componentState"]
->(null!);
+>("components/ChatMarkdown/ChatMarkdownRendererContext", null!);
 
 // Isolate streamed source text from the renderer context; only offset-based renderers need it.
 const ChatMarkdownTextContext = React.createContext("");
@@ -1538,6 +1534,25 @@ const CHAT_MARKDOWN_COMPONENTS = {
             }
             if (
               href &&
+              environmentId !== null &&
+              !event.defaultPrevented &&
+              !event.metaKey &&
+              !event.ctrlKey &&
+              !event.shiftKey &&
+              !event.altKey &&
+              dispatchPluginLinkInterceptors({
+                href,
+                source: "chat-markdown",
+                environmentId,
+                threadRef: threadRef ?? null,
+              })
+            ) {
+              event.preventDefault();
+              event.stopPropagation();
+              return;
+            }
+            if (
+              href &&
               faviconHost !== null &&
               mediaKindFromPath(href) !== null &&
               mediaKindFromPath(href) !== "audio" &&
@@ -1689,6 +1704,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
             link={link}
             originalUrl={href}
             target={pullRequestPreviewTarget}
+            threadRef={threadRef}
             confirmBeforeOpen={confirmBeforeOpen}
             startOpen={startDeferredLinkOpen}
             onOpenPullRequest={(targetUrl) =>
@@ -2046,6 +2062,13 @@ const CHAT_MARKDOWN_COMPONENTS = {
   },
 } satisfies MarkdownComponents;
 
+const PLUGIN_CHAT_MARKDOWN_COMPONENTS = Object.fromEntries(
+  Object.entries(CHAT_MARKDOWN_COMPONENTS).map(([name, renderer]) => [
+    name,
+    definePluginComponent(`markdown.element.${name}`, renderer),
+  ]),
+) as typeof CHAT_MARKDOWN_COMPONENTS;
+
 function PreviewableMarkdownFence({
   code,
   language,
@@ -2137,7 +2160,7 @@ function markdownRenderer(markdown: WordsHastOptions) {
   if (!renderer) {
     renderer = createMarkdownRenderer({
       markdown,
-      components: CHAT_MARKDOWN_COMPONENTS,
+      components: PLUGIN_CHAT_MARKDOWN_COMPONENTS,
       urlTransform: markdownUrlTransform,
     });
     markdownRenderers.set(markdown, renderer);
@@ -2186,7 +2209,7 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
     skills,
   } = state;
   const options: MarkdownIslandOptions = {
-    components: CHAT_MARKDOWN_COMPONENTS,
+    components: PLUGIN_CHAT_MARKDOWN_COMPONENTS,
     variant: String(headingLevelOffset),
     isIsland: (node) => {
       switch (node.tagName) {
@@ -2351,4 +2374,11 @@ function ChatMarkdown({
   );
 }
 
-export default memo(ChatMarkdown);
+export const BuiltinChatMarkdown = memo(ChatMarkdown);
+
+export default definePluginFeature("markdown", BuiltinChatMarkdown);
+
+const CodexArtifactTemplateCard = definePluginComponent(
+  "component:components/ChatMarkdown/CodexArtifactTemplateCard",
+  PluginOriginalCodexArtifactTemplateCard,
+);

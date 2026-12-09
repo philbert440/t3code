@@ -5,12 +5,12 @@ import type {
   EnvironmentId,
   ExecutionEnvironmentDescriptor,
 } from "@t3tools/contracts";
+import { builtinServiceLayer } from "@t3tools/shared/pluginKernel";
 import { resolveRemotePairingTarget } from "@t3tools/shared/remote";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as SubscriptionRef from "effect/SubscriptionRef";
@@ -596,4 +596,4 @@ export const make = Effect.gen(function* () {
   });
 });
 
-export const layer = Layer.effect(ConnectionOnboarding, make);
+export const layer = builtinServiceLayer("t3.client")(ConnectionOnboarding, make);

@@ -2,6 +2,7 @@ import { safeDecodeURIComponent } from "@t3tools/shared/markdownLinks";
 import { routineSpan } from "@t3tools/shared/observability";
 import { characterEntities } from "character-entities";
 import { characterEntitiesLegacy } from "character-entities-legacy";
+import { builtinServiceLayer } from "../plugins/PluginKernel.ts";
 import * as Cache from "effect/Cache";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
@@ -10,7 +11,6 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
@@ -502,4 +502,4 @@ const make = Effect.gen(function* () {
   return ProjectFaviconResolver.of({ resolvePath, invalidate });
 });
 
-export const layer = Layer.effect(ProjectFaviconResolver, make);
+export const layer = builtinServiceLayer("t3.projects")(ProjectFaviconResolver, make);

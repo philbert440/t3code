@@ -27,6 +27,24 @@ import {
 } from "./MarkdownCodeBlock.logic";
 import { reportMarkdownActionFailure } from "./markdownActionFailure";
 import { PierreEntryIcon } from "./PierreEntryIcon";
+import { definePluginComponent } from "~/plugins/features";
+
+const MarkdownCodeBlockTitleContent = definePluginComponent(
+  "component:components/chat/MarkdownCodeBlock/MarkdownCodeBlockTitleContent",
+  PluginOriginalMarkdownCodeBlockTitleContent,
+);
+export const MarkdownCodeBlock = definePluginComponent(
+  "component:components/chat/MarkdownCodeBlock/MarkdownCodeBlock",
+  PluginOriginalMarkdownCodeBlock,
+);
+export const SuspenseShikiCodeBlock = definePluginComponent(
+  "component:components/chat/MarkdownCodeBlock/SuspenseShikiCodeBlock",
+  PluginOriginalSuspenseShikiCodeBlock,
+);
+const UncachedShikiCodeBlock = definePluginComponent(
+  "component:components/chat/MarkdownCodeBlock/UncachedShikiCodeBlock",
+  PluginOriginalUncachedShikiCodeBlock,
+);
 
 const MAX_HIGHLIGHT_CACHE_ENTRIES = 500;
 const MAX_HIGHLIGHT_CACHE_MEMORY_BYTES = 50 * 1024 * 1024;
@@ -91,7 +109,7 @@ export function MarkdownCodeBlockFrame({
   );
 }
 
-function MarkdownCodeBlockTitleContent({
+function PluginOriginalMarkdownCodeBlockTitleContent({
   fenceTitle,
   language,
   theme,
@@ -129,7 +147,7 @@ function MarkdownCodeBlockTitleContent({
   );
 }
 
-export function MarkdownCodeBlock({
+function PluginOriginalMarkdownCodeBlock({
   code,
   language,
   fenceTitle,
@@ -276,7 +294,7 @@ interface SuspenseShikiCodeBlockProps {
   isStreaming: boolean;
 }
 
-export function SuspenseShikiCodeBlock({
+function PluginOriginalSuspenseShikiCodeBlock({
   className,
   code,
   themeName,
@@ -321,7 +339,7 @@ interface UncachedShikiCodeBlockProps {
   preserveLines: boolean;
 }
 
-function UncachedShikiCodeBlock({
+function PluginOriginalUncachedShikiCodeBlock({
   code,
   language,
   themeName,

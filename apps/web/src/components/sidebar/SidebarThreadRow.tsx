@@ -163,6 +163,7 @@ import { useThreadHasUnsentDraft } from "../../composerDraftStore";
 import { ThreadDetailsIssueRows } from "../chat/ThreadDetailsIssueRows";
 import { IssueGlyph, issueStatePresentation } from "../issue/issuePresentation";
 import { useThreadIntentPrefetch } from "./useThreadIntentPrefetch";
+import { definePluginComponent } from "~/plugins/features";
 
 // The fields thread rows show. Provider status pushes refresh `checkedAt`,
 // status and auth on every provider; leaving those out keeps each
@@ -209,24 +210,35 @@ function RelativeTimeLabel(props: { timestamp: string | null }) {
     : compactSidebarTimeLabel(props.timestamp, Date.parse(`${nowMinute}:00.000Z`), m);
 }
 
-export function JumpHintBadge(props: { label: string }) {
+function PluginOriginalJumpHintBadge(props: { label: string }) {
   return (
     <Kbd aria-hidden data-jump-hint>
       {props.label}
     </Kbd>
   );
 }
+export const JumpHintBadge = definePluginComponent(
+  "component:components/sidebar/SidebarThreadRow/JumpHintBadge",
+  PluginOriginalJumpHintBadge,
+);
 
 // The hint stacks over the slot's hidden contents, so the slot keeps their width and the row
 // does not shift under the pointer when the hint is narrower (⌘N on macOS).
 export const JUMP_HINT_SLOT_CLASS_NAME =
   "grid justify-items-end [&>*]:col-start-1 [&>*]:row-start-1 [&>:not([data-jump-hint])]:invisible";
 
-function WorkingDuration(props: { environmentId: EnvironmentId; startedAt: string | null }) {
+function PluginOriginalWorkingDuration(props: {
+  environmentId: EnvironmentId;
+  startedAt: string | null;
+}) {
   const startedMs = props.startedAt !== null ? Date.parse(props.startedAt) : Number.NaN;
   if (Number.isNaN(startedMs)) return null;
   return <WorkingDurationLabel environmentId={props.environmentId} startedMs={startedMs} />;
 }
+const WorkingDuration = definePluginComponent(
+  "component:components/sidebar/SidebarThreadRow/WorkingDuration",
+  PluginOriginalWorkingDuration,
+);
 
 // Self-ticking on the shared clock, keeping the snapshot stable until the displayed duration changes.
 function WorkingDurationLabel(props: { environmentId: EnvironmentId; startedMs: number }) {
@@ -306,7 +318,7 @@ function SidebarProviderStack(props: {
   );
 }
 
-function SidebarThreadTooltip({
+function PluginOriginalSidebarThreadTooltip({
   thread,
   project,
   projectIconFallbacks,
@@ -468,8 +480,12 @@ function SidebarThreadTooltip({
     </>
   );
 }
+const SidebarThreadTooltip = definePluginComponent(
+  "component:components/sidebar/SidebarThreadRow/SidebarThreadTooltip",
+  PluginOriginalSidebarThreadTooltip,
+);
 
-function SnoozeMenuButton(props: {
+function PluginOriginalSnoozeMenuButton(props: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSnooze: (preset: Pick<SnoozePreset, "snoozedUntil">) => void;
@@ -535,6 +551,10 @@ function SnoozeMenuButton(props: {
     </Menu>
   );
 }
+const SnoozeMenuButton = definePluginComponent(
+  "component:components/sidebar/SidebarThreadRow/SnoozeMenuButton",
+  PluginOriginalSnoozeMenuButton,
+);
 
 type SortableThreadRowBag = Pick<
   ReturnType<typeof useSortable>,
@@ -575,7 +595,7 @@ export const SIDEBAR_SORTABLE_DRAG_ENABLED = { draggable: false } as const;
 // Takes the row's props rather than a render function: a closure from the
 // sidebar body is new on every sidebar render, which rebuilt the bag and
 // re-rendered every memoized row with it.
-export function SortableThreadRow(
+function PluginOriginalSortableThreadRow(
   props: Omit<SidebarThreadRowProps, "sortable"> & {
     sortableId: string;
     sortableDisabled: boolean;
@@ -621,6 +641,11 @@ export function SortableThreadRow(
   // Keyed by variant so a card/slim switch remounts the row.
   return <SidebarThreadRow key={rowProps.variant} {...rowProps} thread={thread} sortable={bag} />;
 }
+export const SortableThreadRow = definePluginComponent(
+  "component:components/sidebar/SidebarThreadRow/SortableThreadRow",
+  PluginOriginalSortableThreadRow,
+);
+
 export type SidebarSweepAction = "settle" | "unsettle" | "unsnooze";
 const dropVerbBadge: Record<SidebarDropVerb, ReactNode> = {
   pin: (
@@ -812,7 +837,9 @@ const NO_INTENT_PREFETCH = {
   onPointerDown: undefined,
 } as const;
 
-export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowProps) {
+const PluginOriginalSidebarThreadRow = memo(function SidebarThreadRow(
+  props: SidebarThreadRowProps,
+) {
   const gt = useGT();
   const messages = useMessages();
   const {
@@ -2269,12 +2296,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     </li>
   );
 });
+export const SidebarThreadRow = definePluginComponent(
+  "component:components/sidebar/SidebarThreadRow/SidebarThreadRow",
+  PluginOriginalSidebarThreadRow,
+);
 
 const scrollHighlightedResultIntoView = (node: HTMLLIElement | null) => {
   node?.scrollIntoView({ block: "nearest" });
 };
 
-export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props: {
+const PluginOriginalSidebarSearchResultRow = memo(function SidebarSearchResultRow(props: {
   isSettled: boolean;
   thread: SidebarThreadSummary;
   project: EnvironmentProject | null;
@@ -2497,3 +2528,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
     </li>
   );
 });
+export const SidebarSearchResultRow = definePluginComponent(
+  "component:components/sidebar/SidebarThreadRow/SidebarSearchResultRow",
+  PluginOriginalSidebarSearchResultRow,
+);

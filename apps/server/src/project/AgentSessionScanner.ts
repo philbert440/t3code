@@ -1,3 +1,4 @@
+import { builtinServiceLayer } from "../plugins/PluginKernel.ts";
 import * as NodeOS from "node:os";
 import * as NodeSqlite from "node:sqlite";
 import * as NodeZlib from "node:zlib";
@@ -11,6 +12,7 @@ import {
   ProviderInstanceId,
   resolveProviderInstanceEnabled,
   trimAsciiWhitespace,
+  type AgentSessionImportTarget,
   type AgentSessionProjectCandidate,
   type AgentSessionProjectGit,
   type AgentSessionScanResult,
@@ -250,6 +252,7 @@ export class AgentSessionScanner extends Context.Service<
     readonly recentThreads: (
       workspaceRoot: string,
       completedSources?: ReadonlyArray<AgentSessionImportSource>,
+      target?: AgentSessionImportTarget,
     ) => Stream.Stream<AgentSessionRecentThread, AgentSessionScanError>;
   }
 >()("t3/project/AgentSessionScanner") {}
@@ -2203,6 +2206,7 @@ export const make = Effect.gen(function* () {
   const prepareRecentThreads = Effect.fn("AgentSessionScanner.prepareRecentThreads")(function* (
     workspaceRoot: string,
     completedSources: ReadonlyArray<AgentSessionImportSource>,
+    target?: AgentSessionImportTarget,
   ) {
     const root = path.resolve(expandHomePath(workspaceRoot, homeDir));
     const realRoot = yield* fileSystem.realPath(root).pipe(Effect.orElseSucceed(() => root));
@@ -2278,6 +2282,7 @@ export const make = Effect.gen(function* () {
       readonly transcript: RawCandidate["transcripts"][number] & { readonly mtimeMs: number };
     }> = [];
     for (const candidate of candidates) {
+      if (target !== undefined && candidate.source !== target.source) continue;
       const expanded = expandHomePath(candidate.cwd.trim(), homeDir);
       if (!path.isAbsolute(expanded)) continue;
       const resolved = path.resolve(expanded);
@@ -2286,7 +2291,8 @@ export const make = Effect.gen(function* () {
       for (const transcript of candidate.transcripts) {
         if (
           transcript.mtimeMs === null ||
-          transcript.mtimeMs < cutoffMs ||
+          // The requested session may be older than the recent-import window.
+          (target === undefined && transcript.mtimeMs < cutoffMs) ||
           transcript.mtimeMs > nowMs
         ) {
           continue;
@@ -2395,18 +2401,29 @@ export const make = Effect.gen(function* () {
       }
       return prefixes.flat();
     });
-    return Stream.fromIteratorSucceed(eligibleTranscripts.values(), 1).pipe(
+    // Set once the requested session is emitted, so later transcripts are not read.
+    let targetMatched = false;
+    const stream = Stream.fromIteratorSucceed(eligibleTranscripts.values(), 1).pipe(
       Stream.mapEffect(({ candidate, transcript }) =>
         Effect.gen(function* () {
+          if (target !== undefined && targetMatched) {
+            return Option.none<AgentSessionRecentThread>();
+          }
           const completed = completedByFile.get(
             `${candidate.providerInstanceId}\0${transcript.filePath}`,
           );
-          if (completed === undefined && (transcriptsRemaining === 0 || bytesRemaining === 0)) {
+          if (
+            target === undefined &&
+            completed === undefined &&
+            (transcriptsRemaining === 0 || bytesRemaining === 0)
+          ) {
             return Option.some<AgentSessionRecentThread>({ _tag: "Skipped" });
           }
           const stats = yield* statOption(transcript.filePath);
           if (Option.isNone(stats) || stats.value.type !== "File") {
-            return Option.some<AgentSessionRecentThread>({ _tag: "Skipped" });
+            return target === undefined
+              ? Option.some<AgentSessionRecentThread>({ _tag: "Skipped" })
+              : Option.none<AgentSessionRecentThread>();
           }
           const identity = transcriptIdentity(transcript.filePath, stats.value);
           const completedSource = completed?.find(
@@ -2414,24 +2431,50 @@ export const make = Effect.gen(function* () {
               source.provider === candidate.source && sameTranscriptIdentity(source, identity),
           );
           if (completedSource !== undefined) {
+            if (
+              target !== undefined &&
+              completedSource.providerSessionId !== target.providerSessionId
+            ) {
+              return Option.none<AgentSessionRecentThread>();
+            }
             const sessionKey = `${completedSource.providerInstanceId}\0${completedSource.providerSessionId}`;
             if (importedSessions.has(sessionKey)) return Option.none<AgentSessionRecentThread>();
             importedSessions.add(sessionKey);
+            if (target !== undefined) targetMatched = true;
             return Option.some<AgentSessionRecentThread>({
               _tag: "AlreadyImported",
               source: completedSource,
             });
           }
           if (
-            transcriptsRemaining === 0 ||
-            identity.size > MAX_IMPORTED_TRANSCRIPT_BYTES ||
-            identity.size > bytesRemaining ||
-            (isCompressedTranscript(transcript.filePath) &&
-              decompressionBudget.bytesRemaining === 0)
+            target === undefined &&
+            (transcriptsRemaining === 0 ||
+              identity.size > MAX_IMPORTED_TRANSCRIPT_BYTES ||
+              identity.size > bytesRemaining ||
+              (isCompressedTranscript(transcript.filePath) &&
+                decompressionBudget.bytesRemaining === 0))
           ) {
             return Option.some<AgentSessionRecentThread>({ _tag: "Skipped" });
           }
+          if (
+            target !== undefined &&
+            (identity.size > MAX_IMPORTED_TRANSCRIPT_BYTES ||
+              identity.size > bytesRemaining ||
+              (isCompressedTranscript(transcript.filePath) &&
+                decompressionBudget.bytesRemaining === 0))
+          ) {
+            return Option.none<AgentSessionRecentThread>();
+          }
+          // Other sessions must not keep the 100-transcript / 4 GiB budget, or a
+          // newer backlog hides the requested one and shows up as skipped.
+          const savedTranscriptsRemaining = transcriptsRemaining;
+          const savedBytesRemaining = bytesRemaining;
           bytesRemaining -= identity.size;
+          const releaseUnmatched = () => {
+            transcriptsRemaining = savedTranscriptsRemaining;
+            bytesRemaining = savedBytesRemaining;
+            return Option.none<AgentSessionRecentThread>();
+          };
           const snapshot = yield* readTranscript(
             transcript.filePath,
             identity,
@@ -2439,18 +2482,24 @@ export const make = Effect.gen(function* () {
             decompressionBudget,
           );
           if (snapshot === null) {
-            return Option.some<AgentSessionRecentThread>({ _tag: "Skipped" });
+            return target === undefined
+              ? Option.some<AgentSessionRecentThread>({ _tag: "Skipped" })
+              : releaseUnmatched();
           }
 
           if (Option.isNone(snapshot.cwd)) {
-            return Option.some<AgentSessionRecentThread>({ _tag: "Skipped" });
+            return target === undefined
+              ? Option.some<AgentSessionRecentThread>({ _tag: "Skipped" })
+              : releaseUnmatched();
           }
           const expandedCwd = expandHomePath(
             (yield* projectCwd(snapshot.cwd.value, transcript.projectRoots)).trim(),
             homeDir,
           );
           if (!path.isAbsolute(expandedCwd) || !(yield* belongsToRoot(path.resolve(expandedCwd)))) {
-            return Option.some<AgentSessionRecentThread>({ _tag: "Skipped" });
+            return target === undefined
+              ? Option.some<AgentSessionRecentThread>({ _tag: "Skipped" })
+              : releaseUnmatched();
           }
           const worktree = yield* rootWorktree(path.resolve(expandedCwd));
 
@@ -2482,6 +2531,7 @@ export const make = Effect.gen(function* () {
             snapshot.droppedMessageCount,
           );
           if (parsedThread === "empty") {
+            if (target !== undefined) return releaseUnmatched();
             // null means an unreadable history base, which may hold the conversation.
             if (candidate.source === "codex" && inheritedRecords === null) {
               return Option.some<AgentSessionRecentThread>({ _tag: "Skipped" });
@@ -2489,11 +2539,17 @@ export const make = Effect.gen(function* () {
             return Option.none<AgentSessionRecentThread>();
           }
           if (parsedThread === null) {
-            return Option.some<AgentSessionRecentThread>({ _tag: "Skipped" });
+            return target === undefined
+              ? Option.some<AgentSessionRecentThread>({ _tag: "Skipped" })
+              : releaseUnmatched();
+          }
+          if (target !== undefined && parsedThread.providerSessionId !== target.providerSessionId) {
+            return releaseUnmatched();
           }
           // Unusable transcripts still cost bytes, but charging a slot would block older
           // sessions on every retry because those files are never recorded as imported.
           transcriptsRemaining -= 1;
+          if (target !== undefined) targetMatched = true;
           let savedTitle: string | undefined;
           if (candidate.source === "codex") {
             const names =
@@ -2526,16 +2582,27 @@ export const make = Effect.gen(function* () {
       Stream.map(Option.toArray),
       Stream.flattenIterable,
     );
+    return target === undefined
+      ? stream
+      : stream.pipe(
+          Stream.takeUntil(
+            (outcome) =>
+              outcome._tag !== "Skipped" &&
+              outcome.source.provider === target.source &&
+              outcome.source.providerSessionId === target.providerSessionId,
+          ),
+        );
   });
 
   const recentThreads: AgentSessionScanner["Service"]["recentThreads"] = (
     workspaceRoot,
     completedSources = [],
-  ) => Stream.unwrap(prepareRecentThreads(workspaceRoot, completedSources));
+    target,
+  ) => Stream.unwrap(prepareRecentThreads(workspaceRoot, completedSources, target));
 
   return AgentSessionScanner.of({ scan, recentThreads });
 });
 
-export const layer = Layer.effect(AgentSessionScanner, make).pipe(
+export const layer = builtinServiceLayer("t3.projects")(AgentSessionScanner, make).pipe(
   Layer.provide(ProcessRunner.layer),
 );

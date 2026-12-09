@@ -23,6 +23,12 @@ import {
 import { vcsEnvironment } from "../../../state/vcs";
 import { useReturnToThread } from "../thread-inspector-navigation";
 import { SheetActionButton } from "./gitSheetComponents";
+import { defineNativePluginFeature } from "../../../plugins/features";
+
+export const GitConfirmSheet = defineNativePluginFeature(
+  "native.features.threads.git.git-confirm-sheet",
+  BuiltinGitConfirmSheet,
+);
 
 type GitConfirmSheetProps = StaticScreenProps<
   {
@@ -39,7 +45,7 @@ const CONFIRMABLE_ACTIONS: ReadonlyArray<DefaultBranchConfirmableAction> = [
   "commit_push_pr",
 ];
 
-export function GitConfirmSheet(props: GitConfirmSheetProps) {
+function BuiltinGitConfirmSheet(props: GitConfirmSheetProps) {
   const gt = useGT();
   const messages = useMessages();
   const navigation = useNavigation();

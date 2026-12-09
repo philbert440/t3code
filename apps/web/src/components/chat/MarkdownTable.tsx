@@ -14,6 +14,12 @@ import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { ScrollArea } from "../ui/scroll-area";
 import { reportMarkdownActionFailure, type TableCopyFormat } from "./markdownActionFailure";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { definePluginComponent } from "~/plugins/features";
+
+export const MarkdownTable = definePluginComponent(
+  "component:components/chat/MarkdownTable/MarkdownTable",
+  PluginOriginalMarkdownTable,
+);
 
 type TableTextFormat = Exclude<TableCopyFormat, "png" | "chat">;
 
@@ -27,7 +33,7 @@ const TABLE_COPY_SERIALIZERS: Record<TableTextFormat, (table: Element) => string
 const renderTablePng = (table: HTMLTableElement) =>
   import("./tablePng").then((module) => module.renderTablePng(table));
 
-export function MarkdownTable({ children, ...props }: ComponentProps<"table">) {
+function PluginOriginalMarkdownTable({ children, ...props }: ComponentProps<"table">) {
   const gt = useGT();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const {

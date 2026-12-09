@@ -22,6 +22,7 @@ import { useEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { RefreshIcon } from "../ui/refresh-icon";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { definePluginComponent } from "~/plugins/features";
 
 function getIncompatibleVersion(status: ServerProvider) {
   const compatibility = status.compatibilityAdvisory;
@@ -152,7 +153,7 @@ export function getProviderStatusMessage(
       : resolve(msg`${{ provider: providerName }} provider has limited availability.`);
 }
 
-export const ProviderStatusBanner = memo(function ProviderStatusBanner({
+const PluginOriginalProviderStatusBanner = memo(function ProviderStatusBanner({
   environmentId,
   onDismiss,
   onOpenProviderSetup,
@@ -325,3 +326,7 @@ export const ProviderStatusBanner = memo(function ProviderStatusBanner({
     </div>
   );
 });
+export const ProviderStatusBanner = definePluginComponent(
+  "component:components/chat/ProviderStatusBanner/ProviderStatusBanner",
+  PluginOriginalProviderStatusBanner,
+);

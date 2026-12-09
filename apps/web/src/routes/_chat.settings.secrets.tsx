@@ -1,12 +1,20 @@
+import { registerBuiltinRoute, definePluginRouteRenderer } from "~/plugins/routing";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { definePluginFeature } from "~/plugins/features";
 
 import { SecretsSettingsPanel } from "../components/settings/SecretsSettings";
 import { useHasSecretProvidersEnvironment } from "../components/settings/useAvailableSettingsSearchItems";
 import { useEnvironments } from "../state/environments";
 
 export const Route = createFileRoute("/_chat/settings/secrets")({
-  component: SecretsSettingsRoute,
+  component: definePluginRouteRenderer(
+    "/settings/secrets",
+    "component",
+    definePluginFeature("settings.secrets", SecretsSettingsRoute),
+  ),
 });
+
+registerBuiltinRoute("/settings/secrets", Route);
 
 function SecretsSettingsRoute() {
   const enabled = useHasSecretProvidersEnvironment();

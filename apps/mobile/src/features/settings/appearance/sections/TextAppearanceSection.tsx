@@ -17,6 +17,12 @@ import {
 } from "../components/AppearancePreviews";
 import { FontSizeSliderRow } from "../components/FontSizeSliderRow";
 import { SettingsSwitchRow } from "../../components/SettingsSwitchRow";
+import { defineNativePluginFeature } from "../../../../plugins/features";
+
+export const TextAppearanceSection = defineNativePluginFeature(
+  "native.features.settings.appearance.sections.text-appearance-section",
+  BuiltinTextAppearanceSection,
+);
 
 interface FontChoice<Id extends string> {
   readonly id: Id;
@@ -85,7 +91,7 @@ function FontMenuRow<Id extends string>(props: {
   );
 }
 
-export function TextAppearanceSection() {
+function BuiltinTextAppearanceSection() {
   const gt = useGT();
   const {
     isReady,

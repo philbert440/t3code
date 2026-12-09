@@ -52,6 +52,7 @@ import {
 } from "./useScopedSettings";
 import { settingsScopeEnvironmentLabel } from "./settingsScopeAxis";
 import { commitNumberFieldOnEnter } from "./commitNumberFieldOnEnter";
+import { definePluginComponent } from "~/plugins/features";
 
 export function WorktreesDirectoryRow() {
   const setting = useSearchableSetting();
@@ -115,7 +116,7 @@ export function WorktreesDirectoryRow() {
 
 type SaveOptions = Parameters<ReturnType<typeof useUpdateScopedSettings>>[1];
 
-function RetentionControl({
+function PluginOriginalRetentionControl({
   label,
   value,
   onChange,
@@ -297,6 +298,10 @@ function RetentionControl({
     </div>
   );
 }
+const RetentionControl = definePluginComponent(
+  "component:components/settings/StorageSettings/RetentionControl",
+  PluginOriginalRetentionControl,
+);
 
 const KEEP_WHEN_LABELS = {
   "any-local-files": msg("Any local files"),
@@ -624,7 +629,7 @@ function StorageCleanupScopeNotice() {
   );
 }
 
-export function WorktreeCleanupSection() {
+function PluginOriginalWorktreeCleanupSection() {
   const messages = useMessages();
   const setting = useSearchableSetting();
   const gt = useGT();
@@ -889,9 +894,13 @@ export function WorktreeCleanupSection() {
     </SettingsSection>
   );
 }
+export const WorktreeCleanupSection = definePluginComponent(
+  "component:components/settings/StorageSettings/WorktreeCleanupSection",
+  PluginOriginalWorktreeCleanupSection,
+);
 
 /** Retention for logs and captures, and the manual cleanup run, which covers worktrees too. */
-export function StorageCleanupSections() {
+function PluginOriginalStorageCleanupSections() {
   const gt = useGT();
   const { scope, connectedEnvironments, targets } = useSettingsScope();
   const scopedSettings = useScopedSettings();
@@ -986,3 +995,7 @@ export function StorageCleanupSections() {
     </>
   );
 }
+export const StorageCleanupSections = definePluginComponent(
+  "component:components/settings/StorageSettings/StorageCleanupSections",
+  PluginOriginalStorageCleanupSections,
+);

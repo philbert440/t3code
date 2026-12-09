@@ -80,6 +80,12 @@ import { closeOpenPopups } from "./ui/open-popups";
 import { PickerRowContent } from "./ui/picker-row-content";
 import { BranchPicker, BranchPickerRefItem } from "./BranchPicker";
 import { stackedThreadToast, toastManager } from "./ui/toast";
+import { definePluginComponent } from "~/plugins/features";
+
+export const BranchToolbarBranchSelector = definePluginComponent(
+  "component:components/BranchToolbarBranchSelector/BranchToolbarBranchSelector",
+  PluginOriginalBranchToolbarBranchSelector,
+);
 
 export interface BranchToolbarBranchSelectorHandle {
   open: () => void;
@@ -114,7 +120,7 @@ const latestDraftPicks = new Map<DraftId, { token: symbol; stop: () => void }>()
 const pickerCheckouts = new Map<string, string | null>();
 const pickerCheckoutKey = (environmentId: string, cwd: string) => `${environmentId}\u0000${cwd}`;
 
-export function BranchToolbarBranchSelector({
+function PluginOriginalBranchToolbarBranchSelector({
   forceNewWorktree = false,
   ref,
   className,

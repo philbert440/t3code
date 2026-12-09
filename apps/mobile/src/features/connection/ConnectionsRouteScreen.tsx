@@ -14,8 +14,9 @@ import { LocalEnvironmentList } from "./LocalEnvironmentList";
 import { PullRequestRoutingSettings } from "./PullRequestRoutingSettings";
 import { LinkedEnvironmentsSection } from "./LinkedEnvironmentsSection";
 import { LinkSeveralEnvironmentsAction } from "./LinkSeveralEnvironments";
+import { defineNativePluginFeature } from "../../plugins/features";
 
-export function ConnectionsRouteScreen() {
+function BuiltinConnectionsRouteScreen() {
   const gt = useGT();
   const {
     connectedEnvironments,
@@ -138,3 +139,7 @@ export function ConnectionsRouteScreen() {
     </View>
   );
 }
+export const ConnectionsRouteScreen = defineNativePluginFeature(
+  "settings.connections",
+  BuiltinConnectionsRouteScreen,
+);

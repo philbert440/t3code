@@ -18,8 +18,13 @@ import {
   refreshArchivedThreadsForEnvironment,
   useArchivedThreadSnapshots,
 } from "./useArchivedThreadSnapshots";
+import { defineNativePluginFeature } from "../../plugins/features";
+export const ArchivedThreadsRouteScreen = defineNativePluginFeature(
+  "native.features.archive.archived-threads-route-screen",
+  BuiltinArchivedThreadsRouteScreen,
+);
 
-export function ArchivedThreadsRouteScreen() {
+function BuiltinArchivedThreadsRouteScreen() {
   const { savedConnectionsById } = useSavedRemoteConnections();
   const catalogEntries = useAtomValue(environmentCatalog.catalogValueAtom).entries;
   const [searchQuery, setSearchQuery] = useState("");

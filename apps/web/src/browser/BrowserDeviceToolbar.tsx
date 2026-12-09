@@ -26,6 +26,12 @@ import { BROWSER_DEVICE_TOOLBAR_HEIGHT, resizeFreeformViewport } from "./browser
 import { commitViewportAndAspectRatio } from "./browserDeviceToolbarState";
 import { ScreenRotationIcon } from "./ScreenRotationIcon";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
+import { definePluginComponent } from "~/plugins/features";
+
+export const BrowserDeviceToolbar = definePluginComponent(
+  "component:browser/BrowserDeviceToolbar/BrowserDeviceToolbar",
+  PluginOriginalBrowserDeviceToolbar,
+);
 
 const RESPONSIVE_VALUE = "responsive";
 const SELECT_ITEMS = [
@@ -44,7 +50,7 @@ interface Props {
   readonly onChange: (setting: PreviewViewportSetting) => Promise<void>;
 }
 
-export function BrowserDeviceToolbar({
+function PluginOriginalBrowserDeviceToolbar({
   setting,
   width,
   aspectRatio,
@@ -252,15 +258,6 @@ export function BrowserDeviceToolbar({
           max={PREVIEW_VIEWPORT_MAX_DIMENSION}
           value={presentedSize.width}
           disabled={pending}
-          onFocus={() =>
-            setCustomSize(
-              (current) =>
-                current ?? {
-                  width: String(setting.width),
-                  height: String(setting.height),
-                },
-            )
-          }
           onChange={(event) => updateCustomDimension("width", event.target.value)}
           aria-label={gt`Viewport width`}
           aria-invalid={!customValid}
@@ -277,15 +274,6 @@ export function BrowserDeviceToolbar({
           max={PREVIEW_VIEWPORT_MAX_DIMENSION}
           value={presentedSize.height}
           disabled={pending}
-          onFocus={() =>
-            setCustomSize(
-              (current) =>
-                current ?? {
-                  width: String(setting.width),
-                  height: String(setting.height),
-                },
-            )
-          }
           onChange={(event) => updateCustomDimension("height", event.target.value)}
           aria-label={gt`Viewport height`}
           aria-invalid={!customValid}

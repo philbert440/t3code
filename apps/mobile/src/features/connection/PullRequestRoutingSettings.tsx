@@ -16,6 +16,7 @@ import { SymbolView } from "../../components/ui/AppSymbol";
 import { environmentCatalog } from "../../connection/catalog";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { SettingsSection } from "../settings/components/SettingsSection";
+import { defineNativePluginFeature } from "../../plugins/features";
 
 const options: ReadonlyArray<{
   value: PullRequestRoutingPermission;
@@ -41,7 +42,7 @@ const options: ReadonlyArray<{
   },
 ];
 
-export function PullRequestRoutingSettings() {
+function BuiltinPullRequestRoutingSettings() {
   const gt = useGT();
   const m = useMessages();
   const catalog = useAtomValue(environmentCatalog.catalogValueAtom);
@@ -117,3 +118,7 @@ export function PullRequestRoutingSettings() {
     </View>
   );
 }
+export const PullRequestRoutingSettings = defineNativePluginFeature(
+  "native.features.connection.pull-request-routing-settings",
+  BuiltinPullRequestRoutingSettings,
+);

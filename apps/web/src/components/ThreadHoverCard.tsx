@@ -2,10 +2,23 @@ import type { ComponentProps, ReactNode } from "react";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 import { TooltipPopup } from "./ui/tooltip";
 import { cn } from "~/lib/utils";
+import { definePluginComponent } from "~/plugins/features";
+
+export const ThreadHoverCardPopup = definePluginComponent(
+  "component:components/ThreadHoverCard/ThreadHoverCardPopup",
+  PluginOriginalThreadHoverCardPopup,
+);
+export const ThreadHoverCard = definePluginComponent(
+  "component:components/ThreadHoverCard/ThreadHoverCard",
+  PluginOriginalThreadHoverCard,
+);
 
 const HOVER_CARD_CLASS_NAME = "max-w-80 text-left whitespace-normal";
 
-export function ThreadHoverCardPopup({ className, ...props }: ComponentProps<typeof TooltipPopup>) {
+function PluginOriginalThreadHoverCardPopup({
+  className,
+  ...props
+}: ComponentProps<typeof TooltipPopup>) {
   return (
     <TooltipPopup {...props} variant="glass" className={cn(HOVER_CARD_CLASS_NAME, className)} />
   );
@@ -34,7 +47,7 @@ export function ThreadHoverCardTrigger({
   );
 }
 
-export function ThreadHoverCard({
+function PluginOriginalThreadHoverCard({
   title,
   children,
   footer,

@@ -165,6 +165,7 @@ import {
 import { changeRequestTermKind } from "./changeRequestTerm";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { TooltipPath } from "../ui/tooltip";
+import { definePluginComponent } from "~/plugins/features";
 
 interface ReviewAnnotationGroup {
   readonly threads: ReadonlyArray<PullRequestReviewThread>;
@@ -453,7 +454,7 @@ function newestCommitsFirst({ commits, provider }: PullRequestDetailView) {
 // Session-only: switching threads unmounts the panel, and the Code tab comes back as it was left.
 const foldsByScopeKey = new Map<string, PullRequestDiffFolds>();
 
-function PullRequestCodeTab({
+function PluginOriginalPullRequestCodeTab({
   scrollerRef,
   environmentId,
   threadRef = null,
@@ -2194,6 +2195,11 @@ function PullRequestCodeTab({
     </div>
   );
 }
+const PullRequestCodeTab = definePluginComponent(
+  "component:components/pullRequest/PullRequestCodeTab/PullRequestCodeTab",
+  PluginOriginalPullRequestCodeTab,
+);
+export default PullRequestCodeTab;
 
 function WithheldFileNotice({
   path,
@@ -2228,5 +2234,3 @@ function WithheldFileNotice({
     </div>
   );
 }
-
-export default PullRequestCodeTab;

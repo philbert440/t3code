@@ -53,6 +53,21 @@ import type { FileTabMode } from "~/rightPanelStore";
 import { isMacPlatform } from "~/lib/utils";
 import { type PreviewAction, subscribePreviewAction } from "../preview/previewActionBus";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
+import { definePluginComponent } from "~/plugins/features";
+
+const RefreshFilesButton = definePluginComponent(
+  "component:components/files/FileBrowserPanel/RefreshFilesButton",
+  PluginOriginalRefreshFilesButton,
+);
+const FileSearchField = definePluginComponent(
+  "component:components/files/FileBrowserPanel/FileSearchField",
+  PluginOriginalFileSearchField,
+);
+const FileBrowserPanel = definePluginComponent(
+  "component:components/files/FileBrowserPanel/FileBrowserPanel",
+  PluginOriginalFileBrowserPanel,
+);
+export default FileBrowserPanel;
 
 interface FileBrowserPanelProps {
   environmentId: EnvironmentId;
@@ -74,7 +89,7 @@ function treePath(entry: ProjectEntry): string {
   return entry.kind === "directory" ? `${entry.path}/` : entry.path;
 }
 
-function RefreshFilesButton(props: { isPending: boolean; onRefresh: () => void }) {
+function PluginOriginalRefreshFilesButton(props: { isPending: boolean; onRefresh: () => void }) {
   const gt = useGT();
   return (
     <SharedTooltipTrigger
@@ -94,7 +109,7 @@ function RefreshFilesButton(props: { isPending: boolean; onRefresh: () => void }
   );
 }
 
-function FileSearchField({
+function PluginOriginalFileSearchField({
   ref,
   ...props
 }: {
@@ -171,7 +186,7 @@ function buildTreeEntries(
 // A symlink to its own parent lists itself as an only child without end.
 const MAX_FOLDERS_OPENED_WITH_PARENT = 16;
 
-export default function FileBrowserPanel({
+function PluginOriginalFileBrowserPanel({
   environmentId,
   cwd,
   projectName,

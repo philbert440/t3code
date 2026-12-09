@@ -140,6 +140,7 @@ import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
 import { ChangeBreakdownGrid } from "./pullRequest/ChangeBreakdownGrid";
 import { useOpenLink } from "~/browser/useOpenLink";
+import { definePluginComponent } from "~/plugins/features";
 
 /** The folder a Git actions control acts on: a thread's own folder or a tracked repository. */
 export interface GitActionsTarget {
@@ -285,7 +286,7 @@ const COMMIT_DIALOG_DESCRIPTION = msg(
   "Review and confirm your commit. Leave the message blank to auto-generate one.",
 );
 
-function GitActionItemIcon({
+function PluginOriginalGitActionItemIcon({
   icon,
   SourceControlIcon,
 }: {
@@ -296,8 +297,12 @@ function GitActionItemIcon({
   if (icon === "push") return <CloudUploadIcon />;
   return <SourceControlIcon />;
 }
+const GitActionItemIcon = definePluginComponent(
+  "component:components/GitActionsControl/GitActionItemIcon",
+  PluginOriginalGitActionItemIcon,
+);
 
-function GitQuickActionIcon({
+function PluginOriginalGitQuickActionIcon({
   quickAction,
   SourceControlIcon,
   className = "size-3.5",
@@ -325,8 +330,12 @@ function GitQuickActionIcon({
   }
   return <InfoIcon className={className} />;
 }
+const GitQuickActionIcon = definePluginComponent(
+  "component:components/GitActionsControl/GitQuickActionIcon",
+  PluginOriginalGitQuickActionIcon,
+);
 
-function GitActionElapsedTime({
+function PluginOriginalGitActionElapsedTime({
   startedAtMs,
   className,
 }: {
@@ -337,6 +346,10 @@ function GitActionElapsedTime({
     <RunningGitActionElapsedTime startedAtMs={startedAtMs} className={className} />
   );
 }
+const GitActionElapsedTime = definePluginComponent(
+  "component:components/GitActionsControl/GitActionElapsedTime",
+  PluginOriginalGitActionElapsedTime,
+);
 
 function RunningGitActionElapsedTime({
   startedAtMs,
@@ -359,7 +372,7 @@ function RunningGitActionElapsedTime({
   );
 }
 
-function GitActionProgressButtonContent({
+function PluginOriginalGitActionProgressButtonContent({
   progress,
   id,
 }: {
@@ -409,8 +422,16 @@ function GitActionProgressButtonContent({
     </div>
   );
 }
+const GitActionProgressButtonContent = definePluginComponent(
+  "component:components/GitActionsControl/GitActionProgressButtonContent",
+  PluginOriginalGitActionProgressButtonContent,
+);
 
-function GitActionSuccessButtonContent({ success }: { success: InlineGitActionSuccess }) {
+function PluginOriginalGitActionSuccessButtonContent({
+  success,
+}: {
+  success: InlineGitActionSuccess;
+}) {
   const hasDescription = success.description !== null;
 
   return (
@@ -445,6 +466,10 @@ function GitActionSuccessButtonContent({ success }: { success: InlineGitActionSu
     </div>
   );
 }
+const GitActionSuccessButtonContent = definePluginComponent(
+  "component:components/GitActionsControl/GitActionSuccessButtonContent",
+  PluginOriginalGitActionSuccessButtonContent,
+);
 
 interface PublishRepositoryDialogProps {
   readonly open: boolean;
@@ -455,7 +480,7 @@ interface PublishRepositoryDialogProps {
   readonly offeredProviders: OfferedSourceControlProviders | undefined;
 }
 
-function PublishRepositoryDialog(props: PublishRepositoryDialogProps) {
+function PluginOriginalPublishRepositoryDialog(props: PublishRepositoryDialogProps) {
   const gt = useGT();
   const messages = useMessages();
   const openLink = useOpenLink(props.threadRef);
@@ -989,9 +1014,15 @@ function PublishRepositoryDialog(props: PublishRepositoryDialogProps) {
     </Dialog>
   );
 }
+export const PublishRepositoryDialog = definePluginComponent(
+  "component:components/GitActionsControl/PublishRepositoryDialog",
+  PluginOriginalPublishRepositoryDialog,
+);
 
 // Local state belongs to one checkout; a new key drops it when the target changes.
-export const GitActionsControl = memo(function GitActionsControl(props: GitActionsControlProps) {
+const PluginOriginalGitActionsControl = memo(function GitActionsControl(
+  props: GitActionsControlProps,
+) {
   const checkoutKey = JSON.stringify([
     props.threadRef?.environmentId ?? null,
     props.target?.key ?? null,
@@ -999,6 +1030,10 @@ export const GitActionsControl = memo(function GitActionsControl(props: GitActio
   ]);
   return <CheckoutGitActionsControl key={checkoutKey} {...props} />;
 });
+export const GitActionsControl = definePluginComponent(
+  "component:components/GitActionsControl/GitActionsControl",
+  PluginOriginalGitActionsControl,
+);
 
 function CheckoutGitActionsControl({
   target,

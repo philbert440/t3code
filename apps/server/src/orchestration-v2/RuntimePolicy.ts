@@ -1,3 +1,4 @@
+import { builtinServiceLayer } from "../plugins/PluginKernel.ts";
 import {
   isRuntimeModeAbove,
   managedRuntimeModeCeilingMessage,
@@ -114,7 +115,7 @@ export const layerEnforcingCeiling: Layer.Layer<
   RuntimePolicyV2,
   never,
   RuntimePolicyV2 | ServerSettings.ServerSettingsService
-> = Layer.effect(
+> = builtinServiceLayer("t3.thread")(
   RuntimePolicyV2,
   Effect.gen(function* () {
     const base = yield* RuntimePolicyV2;
@@ -135,7 +136,7 @@ export const layerFromProjectStore: Layer.Layer<
   | ProviderInstanceRegistry.ProviderInstanceRegistry
   | ServerSettings.ServerSettingsService
   | WorkspaceFolders.WorkspaceFolders
-> = Layer.effect(
+> = builtinServiceLayer("t3.thread")(
   RuntimePolicyV2,
   Effect.gen(function* () {
     const projects = yield* ProjectStore.ProjectStoreV2;
@@ -205,7 +206,7 @@ export const layerFromProjectStore: Layer.Layer<
 export function layerWithOverride(
   override: RuntimePolicyV2Override,
 ): Layer.Layer<RuntimePolicyV2, never, RuntimePolicyV2> {
-  return Layer.effect(
+  return builtinServiceLayer("t3.thread")(
     RuntimePolicyV2,
     Effect.gen(function* () {
       const base = yield* RuntimePolicyV2;

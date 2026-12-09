@@ -29,6 +29,7 @@ import type {
   ProjectId,
   PullRequestState,
   ResolvedKeybindingsConfig,
+  ScopedThreadRef,
   ThreadId,
 } from "@t3tools/contracts";
 import { getTerminalLabel } from "@t3tools/shared/terminalLabelsCopy";
@@ -53,6 +54,7 @@ import {
   Bot,
   CircleDotIcon,
   Smartphone,
+  Blocks,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -60,6 +62,7 @@ import {
   Files,
   Globe2,
   MessagesSquare,
+  PenTool,
   Plus,
   TerminalSquare,
   Volume2Icon,
@@ -71,6 +74,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type ReactElement,
   type ReactNode,
+  type ComponentType,
   type Ref,
   type RefObject,
   useEffect,
@@ -131,12 +135,15 @@ import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { observeResize } from "~/lib/observeResize";
 import { surfaceShortcutKey } from "~/lib/surfaceShortcutKey";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
+import { openPluginPanel, usePluginPanels } from "~/plugins/panels";
+import { definePluginComponent } from "~/plugins/features";
 
 export interface RightPanelTabsHandle {
   closeSelectedTabs: () => boolean;
 }
 
 export interface RightPanelTabsProps {
+  threadRef?: ScopedThreadRef;
   ref?: Ref<RightPanelTabsHandle>;
   mode: PreviewPanelMode;
   maximized?: boolean;
@@ -184,6 +191,7 @@ export interface RightPanelTabsProps {
   onAddDevice: () => void;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
+  projectId?: ProjectId | null;
   browserAvailable: boolean;
   terminalAvailable: boolean;
   diffAvailable: boolean;
@@ -213,14 +221,14 @@ function shouldOpenDefaultBrowserProfileFromMenuClick(pointerType: string | unde
 }
 
 const SURFACE_DISABLED_REASONS = {
-  browser: msg("Browser previews are only available in the T3 Code desktop app."),
-  terminal: msg("Terminal surfaces are only available from a project thread."),
-  files: msg("Files are only available when a project is open."),
-  diff: msg("Diff is only available for server threads in Git repositories."),
-  pullRequest: msg("This thread's branch has no pull request yet."),
-  pullRequests: msg("This thread has no linked items."),
-  device: msg("Devices are only available from a thread."),
-  sideChat: msg("Side chats start after the first message."),
+  browser: msg`Browser previews are only available in the T3 Code desktop app.`,
+  terminal: msg`Terminal surfaces are only available from a project thread.`,
+  files: msg`Files are only available when a project is open.`,
+  diff: msg`Diff is only available for server threads in Git repositories.`,
+  pullRequest: msg`This thread's branch has no pull request yet.`,
+  pullRequests: msg`This thread has no linked items.`,
+  device: msg`Devices are only available from a thread.`,
+  sideChat: msg`Side chats start after the first message.`,
 } as const;
 
 // Closed keepMounted popups must stop blocking shortcuts once their exit transition ends.
@@ -239,14 +247,14 @@ const LAUNCHER_SHORTCUT_BLOCKING_LAYERS = [
   .join(",");
 
 const SURFACE_UNAVAILABLE_HINTS = {
-  browser: msg("Only available in the desktop app."),
-  terminal: msg("Available when a project is open."),
-  files: msg("Available when a project is open."),
-  diff: msg("Available for Git repositories."),
-  pullRequest: msg("No pull request on this branch yet."),
-  pullRequests: msg("No linked items available."),
-  device: msg("Available from a thread."),
-  sideChat: msg("Available after the first message."),
+  browser: msg`Only available in the desktop app.`,
+  terminal: msg`Available when a project is open.`,
+  files: msg`Available when a project is open.`,
+  diff: msg`Available for Git repositories.`,
+  pullRequest: msg`No pull request on this branch yet.`,
+  pullRequests: msg`No linked items available.`,
+  device: msg`Available from a thread.`,
+  sideChat: msg`Available after the first message.`,
 } as const;
 
 type TabContextMenuAction =
@@ -291,7 +299,7 @@ function tabMuteMenuItem(
 ): { label: string; disabled: boolean } {
   const muted = input.overlay?.audioMuted ?? false;
   return {
-    label: muted ? resolve(msg("Unmute tab")) : resolve(msg("Mute tab")),
+    label: muted ? resolve(msg`Unmute tab`) : resolve(msg`Mute tab`),
     disabled: input.overlay === null || !input.canResolveRuntimeTabId,
   };
 }
@@ -330,11 +338,15 @@ function surfaceShortcutTargetsTypingContext(
   );
 }
 
-function DisabledReasonTooltip(props: { reason: string; trigger: ReactElement }) {
+function PluginOriginalDisabledReasonTooltip(props: { reason: string; trigger: ReactElement }) {
   return <SharedTooltipTrigger render={props.trigger} label={props.reason} />;
 }
+const DisabledReasonTooltip = definePluginComponent(
+  "component:components/RightPanelTabs/DisabledReasonTooltip",
+  PluginOriginalDisabledReasonTooltip,
+);
 
-function SurfaceMenuItem(props: {
+function PluginOriginalSurfaceMenuItem(props: {
   available: boolean;
   disabledReason?: string;
   shortcut: string;
@@ -352,14 +364,28 @@ function SurfaceMenuItem(props: {
       aria-keyshortcuts={props.shortcut}
     >
       {props.children}
-      <MenuShortcut>{props.shortcut}</MenuShortcut>
+      {props.shortcut ? <MenuShortcut>{props.shortcut}</MenuShortcut> : null}
     </MenuItem>
   );
   if (props.available || !props.disabledReason) return item;
   return <DisabledReasonTooltip reason={props.disabledReason} trigger={item} />;
 }
+const SurfaceMenuItem = definePluginComponent(
+  "component:components/RightPanelTabs/SurfaceMenuItem",
+  PluginOriginalSurfaceMenuItem,
+);
 
-function RightPanelEmptyState(props: {
+function PluginOriginalRightPanelEmptyState(props: {
+  pluginActions: readonly {
+    id: string;
+    label: string;
+    icon: ComponentType<{ readonly className?: string }>;
+    description?: string;
+    shortcut: string;
+    available: boolean;
+    disabledReason: string;
+    onClick: () => void;
+  }[];
   open: boolean;
   onAddBrowser: () => void;
   onAddBrowserInProfile: (profileId: string) => void;
@@ -388,7 +414,8 @@ function RightPanelEmptyState(props: {
 
   const actions = [
     {
-      label: msg("Browser"),
+      id: "surface:browser",
+      label: msg`Browser`,
       icon: Globe2,
       shortcut: "B",
       available: props.browserAvailable,
@@ -396,7 +423,8 @@ function RightPanelEmptyState(props: {
       onClick: props.onAddBrowser,
     },
     {
-      label: msg("Terminal"),
+      id: "surface:terminal",
+      label: msg`Terminal`,
       icon: TerminalSquare,
       shortcut: "T",
       available: props.terminalAvailable,
@@ -404,7 +432,8 @@ function RightPanelEmptyState(props: {
       onClick: props.onAddTerminal,
     },
     {
-      label: msg("Files"),
+      id: "surface:files",
+      label: msg`Files`,
       icon: Files,
       shortcut: "F",
       available: props.filesAvailable,
@@ -412,7 +441,8 @@ function RightPanelEmptyState(props: {
       onClick: props.onAddFiles,
     },
     {
-      label: msg("Diff"),
+      id: "surface:diff",
+      label: msg`Diff`,
       icon: FileDiff,
       shortcut: "D",
       available: props.diffAvailable,
@@ -420,7 +450,8 @@ function RightPanelEmptyState(props: {
       onClick: props.onAddDiff,
     },
     {
-      label: msg("Pull request"),
+      id: "surface:pull-request",
+      label: msg`Pull request`,
       icon: PullRequestGlyph.pullRequest,
       shortcut: "P",
       available: props.pullRequestAvailable,
@@ -429,7 +460,8 @@ function RightPanelEmptyState(props: {
       onClick: props.onAddPullRequest,
     },
     {
-      label: msg("Linked items"),
+      id: "surface:pull-requests",
+      label: msg`Linked items`,
       icon: PullRequestGlyph.link,
       shortcut: "L",
       available: props.pullRequestsAvailable,
@@ -438,8 +470,9 @@ function RightPanelEmptyState(props: {
       onClick: props.onAddPullRequests,
     },
     {
-      label: msg("Device"),
-      description: msg("Watch an iOS Simulator or Android Emulator."),
+      id: "surface:device",
+      label: msg`Device`,
+      description: msg`Watch an iOS Simulator or Android Emulator.`,
       icon: Smartphone,
       shortcut: "M",
       available: props.deviceAvailable,
@@ -449,8 +482,9 @@ function RightPanelEmptyState(props: {
     ...(props.onAddSideChat
       ? [
           {
-            label: msg("Side chat"),
-            description: msg("Ask a side question while this thread keeps working."),
+            id: "surface:side-chat",
+            label: msg`Side chat`,
+            description: msg`Ask a side question while this thread keeps working.`,
             icon: MessagesSquare,
             shortcut: "S",
             available: props.sideChatAvailable && !props.sideChatDisabledReason,
@@ -460,6 +494,7 @@ function RightPanelEmptyState(props: {
           },
         ]
       : []),
+    ...props.pluginActions,
   ] as const;
 
   type SurfaceAction = (typeof actions)[number];
@@ -546,7 +581,7 @@ function RightPanelEmptyState(props: {
           {actions.map((action) =>
             action.available ? (
               <div
-                key={action.label}
+                key={action.id}
                 className="group relative"
                 onMouseEnter={() => setHighlight(availableActions.indexOf(action))}
                 onMouseLeave={() =>
@@ -569,14 +604,14 @@ function RightPanelEmptyState(props: {
                   <span
                     className={cn(
                       "min-w-0 flex-1 truncate",
-                      action.label === "Browser" && props.browserProfiles.length > 1 && "pr-7",
+                      action.id === "surface:browser" && props.browserProfiles.length > 1 && "pr-7",
                     )}
                   >
                     {messages(action.label)}
                   </span>
                   <Kbd>{action.shortcut}</Kbd>
                 </button>
-                {action.label === "Browser" && props.browserProfiles.length > 1 ? (
+                {action.id === "surface:browser" && props.browserProfiles.length > 1 ? (
                   <Menu>
                     <MenuTrigger
                       render={
@@ -605,7 +640,7 @@ function RightPanelEmptyState(props: {
               </div>
             ) : (
               <DisabledReasonTooltip
-                key={action.label}
+                key={action.id}
                 reason={action.disabledReason}
                 trigger={
                   <div
@@ -626,6 +661,10 @@ function RightPanelEmptyState(props: {
     </div>
   );
 }
+const RightPanelEmptyState = definePluginComponent(
+  "component:components/RightPanelTabs/RightPanelEmptyState",
+  PluginOriginalRightPanelEmptyState,
+);
 
 function surfaceTitle(
   surface: RightPanelSurface,
@@ -635,9 +674,11 @@ function surfaceTitle(
 ): string {
   switch (surface.kind) {
     case "diff":
-      return resolve(msg("Diff"));
+      return resolve(msg`Diff`);
+    case "plugin":
+      return surface.title;
     case "files":
-      return resolve(msg("Files"));
+      return resolve(msg`Files`);
     case "file":
       return surface.relativePath.slice(
         Math.max(surface.relativePath.lastIndexOf("/"), surface.relativePath.lastIndexOf("\\")) + 1,
@@ -650,33 +691,41 @@ function surfaceTitle(
     case "pull-request":
       return `#${surface.number}`;
     case "pull-requests":
-      return resolve(msg("Linked items"));
+      return resolve(msg`Linked items`);
     case "issue":
       // A git host numbers its issues; a tracker with keys of its own, such as Linear, names them.
       return /^\d+$/.test(surface.key) ? `#${surface.key}` : surface.key;
     case "device":
-      return surface.title ?? surface.target?.name ?? resolve(msg("Device"));
+      return surface.title ?? surface.target?.name ?? resolve(msg`Device`);
     case "thread":
       // Until the thread's own title loads.
-      return resolve(msg("Thread"));
+      return resolve(msg`Thread`);
     case "workflow-run":
       return surface.title;
     case "linked-thread":
       return linkedThreadTitle(surface, resolve(msg`Thread on ${{ label: surface.label }}`));
+    case "canvas":
+      return surface.title ?? resolve(msg`Canvas`);
     case "preview": {
       const snapshot = surface.resourceId ? sessions[surface.resourceId] : null;
-      if (!snapshot || snapshot.navStatus._tag === "Idle") return resolve(msg("Browser"));
+      if (!snapshot || snapshot.navStatus._tag === "Idle") return resolve(msg`Browser`);
       if (snapshot.navStatus.title.trim().length > 0) return snapshot.navStatus.title;
       try {
-        return new URL(snapshot.navStatus.url).host || resolve(msg("Browser"));
+        return new URL(snapshot.navStatus.url).host || resolve(msg`Browser`);
       } catch {
-        return resolve(msg("Browser"));
+        return resolve(msg`Browser`);
       }
     }
   }
 }
 
-function PreviewFavicon({ capturedUrl, url }: { capturedUrl: string | null; url: string | null }) {
+function PluginOriginalPreviewFavicon({
+  capturedUrl,
+  url,
+}: {
+  capturedUrl: string | null;
+  url: string | null;
+}) {
   const publicProviderUrl = faviconUrlForOrigin(url, 32);
   return (
     <FaviconImage
@@ -686,6 +735,10 @@ function PreviewFavicon({ capturedUrl, url }: { capturedUrl: string | null; url:
     />
   );
 }
+const PreviewFavicon = definePluginComponent(
+  "component:components/RightPanelTabs/PreviewFavicon",
+  PluginOriginalPreviewFavicon,
+);
 
 function sameOrigin(left: string, right: string): boolean {
   try {
@@ -708,7 +761,7 @@ function previewFaviconOf(
   return { url, capturedUrl };
 }
 
-function SurfaceIcon({
+function PluginOriginalSurfaceIcon({
   surface,
   previewUrl,
   previewCapturedUrl,
@@ -728,6 +781,8 @@ function SurfaceIcon({
       return <PreviewFavicon capturedUrl={previewCapturedUrl} url={previewUrl} />;
     case "diff":
       return <FileDiff className="size-3 shrink-0" />;
+    case "plugin":
+      return <Blocks className="size-3 shrink-0" />;
     case "files":
       return <Files className="size-3 shrink-0" />;
     case "file":
@@ -757,6 +812,8 @@ function SurfaceIcon({
       return <SideChatTabIcon environmentId={environmentId} threadId={surface.threadId} />;
     case "linked-thread":
       return <MessagesSquare className="size-3 shrink-0" />;
+    case "canvas":
+      return <PenTool className="size-3 shrink-0" />;
     case "workflow-run":
       return <WorkflowIcon className="size-3 shrink-0" />;
     case "device":
@@ -769,10 +826,14 @@ function SurfaceIcon({
       );
   }
 }
+const SurfaceIcon = definePluginComponent(
+  "component:components/RightPanelTabs/SurfaceIcon",
+  PluginOriginalSurfaceIcon,
+);
 
 const SIDE_CHAT_STATE_LABELS = {
-  "needs approval": msg("needs approval"),
-  "needs input": msg("needs input"),
+  "needs approval": msg`needs approval`,
+  "needs input": msg`needs input`,
   running: msg({ context: "side chat status" })`running`,
 } as const;
 
@@ -870,7 +931,7 @@ function IssueSurfaceIcon({
   );
 }
 
-function PullRequestSurfaceIcon({
+function PluginOriginalPullRequestSurfaceIcon({
   surface,
   environmentId,
   seed,
@@ -933,6 +994,10 @@ function PullRequestSurfaceIcon({
   });
   return <presentation.Icon className={cn("size-3 shrink-0", presentation.toneClassName)} />;
 }
+const PullRequestSurfaceIcon = definePluginComponent(
+  "component:components/RightPanelTabs/PullRequestSurfaceIcon",
+  PluginOriginalPullRequestSurfaceIcon,
+);
 
 function tabSortingStrategy(selectionStart: number, selectionLength: number): SortingStrategy {
   if (selectionLength < 2) return horizontalListSortingStrategy;
@@ -1227,7 +1292,8 @@ function RightPanelTab(
   );
 }
 
-export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
+function PluginOriginalRightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
+  const panels = usePluginPanels(props.environmentId);
   const gt = useGT();
   const messages = useMessages();
   const focusedSurface = props.surfaces.find((surface) => surface.id === props.activeSurfaceId);
@@ -1304,9 +1370,28 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     });
   };
 
+  const pluginSurfaceActions = panels
+    .filter((panel) => panel.surfaceKind !== "canvas" || props.projectId !== undefined)
+    .map((panel) => ({
+      id: panel.slot,
+      label: panel.title,
+      ...(panel.description === undefined ? {} : { description: panel.description }),
+      icon: panel.icon ?? Blocks,
+      shortcut: panel.shortcut ?? "",
+      available:
+        props.threadRef !== undefined &&
+        (panel.available?.({ threadRef: props.threadRef, projectId: props.projectId ?? null }) ??
+          true),
+      disabledReason: panel.unavailableReason ?? gt`Plugin panels are available from a thread.`,
+      onClick: () => {
+        if (props.threadRef) openPluginPanel(props.threadRef, panel);
+      },
+    }));
+
   const addSurfaceActions = [
     {
-      label: msg("Browser"),
+      id: "surface:browser",
+      label: msg`Browser`,
       icon: Globe2,
       shortcut: "B",
       available: props.browserAvailable,
@@ -1314,7 +1399,8 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       onClick: props.onAddBrowser,
     },
     {
-      label: msg("Terminal"),
+      id: "surface:terminal",
+      label: msg`Terminal`,
       icon: TerminalSquare,
       shortcut: "T",
       available: props.terminalAvailable,
@@ -1322,7 +1408,8 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       onClick: props.onAddTerminal,
     },
     {
-      label: msg("Files"),
+      id: "surface:files",
+      label: msg`Files`,
       icon: Files,
       shortcut: "F",
       available: props.filesAvailable,
@@ -1330,7 +1417,8 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       onClick: props.onAddFiles,
     },
     {
-      label: msg("Diff"),
+      id: "surface:diff",
+      label: msg`Diff`,
       icon: FileDiff,
       shortcut: "D",
       available: props.diffAvailable,
@@ -1338,7 +1426,8 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       onClick: props.onAddDiff,
     },
     {
-      label: msg("Pull request"),
+      id: "surface:pull-request",
+      label: msg`Pull request`,
       icon: PullRequestGlyph.pullRequest,
       shortcut: "P",
       available: props.pullRequestAvailable,
@@ -1347,7 +1436,8 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       onClick: props.onAddPullRequest,
     },
     {
-      label: msg("Linked items"),
+      id: "surface:pull-requests",
+      label: msg`Linked items`,
       icon: PullRequestGlyph.link,
       shortcut: "L",
       available: props.pullRequestsAvailable,
@@ -1356,7 +1446,8 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       onClick: props.onAddPullRequests,
     },
     {
-      label: msg("Device"),
+      id: "surface:device",
+      label: msg`Device`,
       icon: Smartphone,
       shortcut: "M",
       available: props.deviceAvailable,
@@ -1366,7 +1457,8 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     ...(props.onAddSideChat
       ? [
           {
-            label: msg("Side chat"),
+            id: "surface:side-chat",
+            label: msg`Side chat`,
             icon: MessagesSquare,
             shortcut: "S",
             available: props.sideChatAvailable === true && !props.sideChatDisabledReason,
@@ -1376,6 +1468,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
           },
         ]
       : []),
+    ...pluginSurfaceActions,
   ] as const;
   const canAddSurface = addSurfaceActions.some((action) => action.available);
 
@@ -1767,7 +1860,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
                       const Icon = action.icon;
                       if (action.label === "Browser" && action.available) {
                         return (
-                          <MenuSub key={action.label}>
+                          <MenuSub key={messages(action.label)}>
                             <MenuSubTrigger
                               className="[&>svg:last-child]:ms-0"
                               aria-keyshortcuts={action.shortcut}
@@ -1802,7 +1895,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
                       }
                       return (
                         <SurfaceMenuItem
-                          key={action.label}
+                          key={messages(action.label)}
                           available={action.available}
                           disabledReason={action.disabledReason}
                           shortcut={action.shortcut}
@@ -1882,6 +1975,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       <div className="flex min-h-0 flex-1 flex-col" data-right-panel-surface-content>
         {props.activeSurfaceId === null ? (
           <RightPanelEmptyState
+            pluginActions={pluginSurfaceActions}
             open={props.open ?? true}
             onAddBrowser={props.onAddBrowser}
             onAddBrowserInProfile={props.onAddBrowserInProfile}
@@ -1910,8 +2004,12 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     </PreviewPanelShell>
   );
 }
+export const RightPanelTabs = definePluginComponent(
+  "component:components/RightPanelTabs/RightPanelTabs",
+  PluginOriginalRightPanelTabs,
+);
 
-function DeviceTabTooltip(props: {
+function PluginOriginalDeviceTabTooltip(props: {
   surface: Extract<RightPanelSurface, { kind: "device" }>;
   environmentId: EnvironmentId | null;
   title: string;
@@ -1935,3 +2033,7 @@ function DeviceTabTooltip(props: {
     </div>
   );
 }
+const DeviceTabTooltip = definePluginComponent(
+  "component:components/RightPanelTabs/DeviceTabTooltip",
+  PluginOriginalDeviceTabTooltip,
+);

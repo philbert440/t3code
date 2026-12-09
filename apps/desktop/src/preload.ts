@@ -109,6 +109,12 @@ function unwrapEnsureSshEnvironmentResult(result: unknown) {
 let cachedLocalEnvironmentEnabled: boolean | undefined;
 
 contextBridge.exposeInMainWorld("desktopBridge", {
+  plugins: {
+    list: () => ipcRenderer.invoke("desktop:plugins:list"),
+    setEnabled: (input) => ipcRenderer.invoke("desktop:plugins:set-enabled", input),
+    reload: (input) => ipcRenderer.invoke("desktop:plugins:reload", input),
+    invoke: (input) => ipcRenderer.invoke("desktop:plugins:invoke", input),
+  },
   connectConfig: __T3CODE_BUILD_CONNECT_CONFIG__,
   isCustomFrontend: () => ipcRenderer.sendSync(IpcChannels.IS_CUSTOM_FRONTEND_CHANNEL) === true,
   restoreBundledFrontend: () => ipcRenderer.invoke(IpcChannels.RESTORE_BUNDLED_FRONTEND_CHANNEL),

@@ -23,6 +23,7 @@ import { isEditableFocused } from "~/lib/editableFocus";
 import { isInSideChatPane } from "~/lib/sideChatPane";
 import { ComposerBanner } from "./ComposerBanner";
 import ChatMarkdown from "../ChatMarkdown";
+import { definePluginComponent } from "~/plugins/features";
 
 interface PendingUserInputPanelProps {
   pendingUserInputs: PendingUserInput[];
@@ -38,7 +39,7 @@ interface PendingUserInputPanelProps {
   onDismiss: (requestId: RuntimeRequestId) => void;
 }
 
-export const ComposerPendingUserInputPanel = memo(function ComposerPendingUserInputPanel({
+const PluginOriginalComposerPendingUserInputPanel = memo(function ComposerPendingUserInputPanel({
   pendingUserInputs,
   cwd,
   threadRef,
@@ -70,8 +71,12 @@ export const ComposerPendingUserInputPanel = memo(function ComposerPendingUserIn
     />
   );
 });
+export const ComposerPendingUserInputPanel = definePluginComponent(
+  "component:components/chat/ComposerPendingUserInputPanel/ComposerPendingUserInputPanel",
+  PluginOriginalComposerPendingUserInputPanel,
+);
 
-const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard({
+const PluginOriginalComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard({
   prompt,
   cwd,
   threadRef,
@@ -381,6 +386,10 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
     </Collapsible>
   );
 });
+const ComposerPendingUserInputCard = definePluginComponent(
+  "component:components/chat/ComposerPendingUserInputPanel/ComposerPendingUserInputCard",
+  PluginOriginalComposerPendingUserInputCard,
+);
 
 // Drawn with ui/radio-group's look instead of using its Radio: Radio only checks inside a
 // RadioGroup, whose arrow keys select options and would trip the single-select auto-advance.

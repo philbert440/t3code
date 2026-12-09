@@ -6,6 +6,8 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as Deferred from "effect/Deferred";
 import * as Fiber from "effect/Fiber";
+import * as Layer from "effect/Layer";
+import { PluginKernel, layerWithEnabled } from "@t3tools/shared/pluginKernel";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import {
@@ -56,10 +58,34 @@ const makeClient = (host: FakeLauncherProcess, currentVersion: string) =>
     Effect.provide(NodeServices.layer),
   );
 
+it.effect("keeps launcher startup bookkeeping available with connections disabled", () =>
+  Effect.gen(function* () {
+    const kernel = yield* PluginKernel;
+    const client = yield* ServiceLauncherClient.ServiceLauncherClient;
+    expect(client.managed).toBe(false);
+    expect(yield* client.prepareTrial({ baseDir: "/unused" })).toBeUndefined();
+    yield* kernel.setEnabled("t3.connections", true);
+    yield* kernel.setEnabled("t3.connections", false);
+    expect(client.managed).toBe(false);
+    expect(yield* client.prepareTrial({ baseDir: "/unused" })).toBeUndefined();
+  }).pipe(
+    Effect.provide(
+      ServiceLauncherClient.layer.pipe(
+        Layer.provideMerge(layerWithEnabled({ "t3.connections": false })),
+      ),
+    ),
+    Effect.provideService(HostProcess.Environment, {}),
+    Effect.provide(NodeServices.layer),
+  ),
+);
+
 // regression: #34502 a remote update never replaces the launcher, so an installed one stays protocol 3
-it.effect.each([3])(
-  "waits for a protocol-%i launcher to durably commit the trial update ID, then moves owned launchers",
-  (protocol) =>
+it.effect.each([
+  { protocol: 3, launcherHome: "service spelling" },
+  { protocol: 3, launcherHome: "symlink to the service home" },
+])(
+  "waits for a protocol-$protocol launcher to commit, then moves owned launchers using a $launcherHome",
+  ({ protocol, launcherHome }) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -76,7 +102,13 @@ it.effect.each([3])(
       yield* fs.makeDirectory(path.dirname(installed), { recursive: true });
       yield* fs.symlink(exe("1.0.0"), installed);
       yield* fs.makeDirectory(path.dirname(recordedLauncher), { recursive: true });
-      yield* fs.writeFileString(recordedLauncher, posixLauncherScript(exe("1.0.0")), {
+      const alias = path.join(root, "t3-home");
+      yield* fs.symlink(baseDir, alias);
+      const launcherTarget =
+        launcherHome === "service spelling"
+          ? exe("1.0.0")
+          : path.join(alias, "runtime/versions/1.0.0/t3");
+      yield* fs.writeFileString(recordedLauncher, posixLauncherScript(launcherTarget), {
         mode: 0o755,
       });
       yield* fs.writeFileString(path.join(baseDir, "runtime/launchers"), `${recordedLauncher}\n`);

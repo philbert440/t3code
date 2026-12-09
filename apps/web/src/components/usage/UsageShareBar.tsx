@@ -2,6 +2,12 @@ import { formatPercent } from "@t3tools/shared/usageFormat";
 import { useLocale, useMessages, type Msg } from "gt-react";
 import type { ReactNode } from "react";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { definePluginComponent } from "~/plugins/features";
+
+export const UsageShareBar = definePluginComponent(
+  "component:components/usage/UsageShareBar/UsageShareBar",
+  PluginOriginalUsageShareBar,
+);
 
 export interface ShareSegment {
   readonly label: string | Msg;
@@ -9,7 +15,7 @@ export interface ShareSegment {
   readonly color: string;
 }
 
-export function UsageShareBar({
+function PluginOriginalUsageShareBar({
   label,
   segments,
   format,

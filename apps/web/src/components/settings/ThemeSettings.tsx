@@ -54,6 +54,7 @@ import {
 } from "./ThemePreviewCircles";
 import { ThemeWireframe } from "./ThemeWireframe";
 import { T, useGT, plural, part } from "gt-react";
+import { definePluginComponent } from "~/plugins/features";
 
 const MAINTAINER_THEMES: ReadonlyArray<ThemeDefinition> = [
   T3_CHAT_THEME,
@@ -88,7 +89,7 @@ function downloadThemeFile(filename: string, contents: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-function ThemeVariantTooltip({
+function PluginOriginalThemeVariantTooltip({
   label,
   children,
   holdPositionOnExit = false,
@@ -101,8 +102,12 @@ function ThemeVariantTooltip({
     <SharedTooltipTrigger render={children} label={label} holdPositionOnExit={holdPositionOnExit} />
   );
 }
+const ThemeVariantTooltip = definePluginComponent(
+  "component:components/settings/ThemeSettings/ThemeVariantTooltip",
+  PluginOriginalThemeVariantTooltip,
+);
 
-function ThemeLibraryCard({
+function PluginOriginalThemeLibraryCard({
   theme,
   isActive,
   onUse,
@@ -457,8 +462,12 @@ function ThemeLibraryCard({
     />
   );
 }
+const ThemeLibraryCard = definePluginComponent(
+  "component:components/settings/ThemeSettings/ThemeLibraryCard",
+  PluginOriginalThemeLibraryCard,
+);
 
-function CustomThemeCollectionCard({
+function PluginOriginalCustomThemeCollectionCard({
   themes,
   activeModesFor,
   onUse,
@@ -536,8 +545,12 @@ function CustomThemeCollectionCard({
     />
   );
 }
+const CustomThemeCollectionCard = definePluginComponent(
+  "component:components/settings/ThemeSettings/CustomThemeCollectionCard",
+  PluginOriginalCustomThemeCollectionCard,
+);
 
-export function ThemeLibrary({
+function PluginOriginalThemeLibrary({
   theme,
   setTheme,
   appearanceMode,
@@ -1045,3 +1058,7 @@ export function ThemeLibrary({
     </div>
   );
 }
+export const ThemeLibrary = definePluginComponent(
+  "component:components/settings/ThemeSettings/ThemeLibrary",
+  PluginOriginalThemeLibrary,
+);

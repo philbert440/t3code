@@ -28,6 +28,24 @@ export type {
 import { PdfPreview } from "../PdfPreview";
 import { SheetHeader } from "./SheetHeader";
 import { AppText as Text } from "./AppText";
+import { defineNativePluginFeature } from "../../plugins/features";
+
+const DocumentPreview = defineNativePluginFeature(
+  "native.components.ui.file-preview-modal.document-preview",
+  BuiltinDocumentPreview,
+);
+const ImagePreviewHeader = defineNativePluginFeature(
+  "native.components.ui.file-preview-modal.image-preview-header",
+  BuiltinImagePreviewHeader,
+);
+const ImagePreview = defineNativePluginFeature(
+  "native.components.ui.file-preview-modal.image-preview",
+  BuiltinImagePreview,
+);
+export const FilePreviewModal = defineNativePluginFeature(
+  "native.components.ui.file-preview-modal",
+  BuiltinFilePreviewModal,
+);
 
 function PdfDocumentPreview(props: {
   readonly source: ResolvedFilePreviewDocument;
@@ -104,7 +122,7 @@ function PdfDocumentPreview(props: {
   );
 }
 
-function DocumentPreview(props: {
+function BuiltinDocumentPreview(props: {
   readonly source: ResolvedFilePreviewDocument;
   readonly onRequestClose: () => void;
   readonly onOpenError?: (error: unknown) => void;
@@ -172,7 +190,7 @@ const ImagePreviewContext = createContext<
 >(null);
 
 // Keyed by page so swiping away clears the busy state and aborts pending share preparation.
-function ImagePreviewHeader(header: { readonly imageIndex: number }) {
+function BuiltinImagePreviewHeader(header: { readonly imageIndex: number }) {
   return <ImagePreviewPageHeader key={header.imageIndex} imageIndex={header.imageIndex} />;
 }
 
@@ -207,7 +225,7 @@ function imageViewingProps(source: FilePreviewImages) {
   };
 }
 
-function ImagePreview(props: ImagePreviewProps) {
+function BuiltinImagePreview(props: ImagePreviewProps) {
   const saveController = useRef<AbortController | null>(null);
   const getSaveImageSignal = () => {
     if (saveController.current === null) {
@@ -265,6 +283,6 @@ function AndroidFilePreview(props: FilePreviewViewerProps) {
 }
 
 /** Shows images, PDFs and documents full screen. */
-export function FilePreviewModal(props: FilePreviewModalProps) {
+function BuiltinFilePreviewModal(props: FilePreviewModalProps) {
   return <FilePreviewSession {...props} progressiveGallery={false} Viewer={AndroidFilePreview} />;
 }

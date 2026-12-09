@@ -16,8 +16,9 @@ import { type MediaActionsSource } from "../lib/mediaActionsSource";
 import { useMediaVideoPlayback } from "../lib/useMediaVideoPlayback";
 import { MediaActionsMenu } from "./MediaActionsMenu";
 import { createAudioPlaybackSession } from "../lib/audioSession";
+import { defineNativePluginFeature } from "../plugins/features";
 
-function LoadedMediaVideo(props: {
+function BuiltinLoadedMediaVideo(props: {
   readonly uri: string;
   readonly resolvePlaybackUri?: () => Promise<string | null>;
   readonly playRequested: boolean;
@@ -135,6 +136,10 @@ function LoadedMediaVideo(props: {
     </View>
   );
 }
+const LoadedMediaVideo = defineNativePluginFeature(
+  "native.components.media-video-player.loaded-media-video",
+  BuiltinLoadedMediaVideo,
+);
 
 interface MediaVideoPlayerProps {
   readonly uri: string | null;
@@ -303,7 +308,7 @@ function VideoActionBar(props: {
   );
 }
 
-function MediaVideoPlayerContent(props: MediaVideoPlayerProps) {
+function BuiltinMediaVideoPlayerContent(props: MediaVideoPlayerProps) {
   const gt = useGT();
   const mediaActions = useMediaActions(props.actionsSource);
   const isFocused = useIsFocused();
@@ -440,7 +445,15 @@ function MediaVideoPlayerContent(props: MediaVideoPlayerProps) {
     </View>
   );
 }
+const MediaVideoPlayerContent = defineNativePluginFeature(
+  "native.components.media-video-player.media-video-player-content",
+  BuiltinMediaVideoPlayerContent,
+);
 
-export function MediaVideoPlayer(props: MediaVideoPlayerProps) {
+function BuiltinMediaVideoPlayer(props: MediaVideoPlayerProps) {
   return <MediaVideoPlayerContent key={props.thumbnailKey} {...props} />;
 }
+export const MediaVideoPlayer = defineNativePluginFeature(
+  "native.components.media-video-player",
+  BuiltinMediaVideoPlayer,
+);

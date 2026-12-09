@@ -3,6 +3,7 @@ import { type CSSProperties, memo } from "react";
 import {
   normalizeProviderAccentColor,
   providerAccentForegroundColor,
+  providerInstanceGlyphs,
   providerInstanceInitials,
 } from "@t3tools/client-runtime/state/provider-instance-display";
 
@@ -25,6 +26,7 @@ import {
   officialAcpRegistryIconUrlForAgentId,
   resolveOfficialAcpRegistryIconUrl,
 } from "../settings/AcpRegistryIcon";
+import { definePluginComponent } from "~/plugins/features";
 
 const PROVIDER_ICON_BY_PROVIDER: Partial<Record<ProviderDriverKind, Icon>> = {
   [ProviderDriverKind.make("codex")]: OpenAI,
@@ -86,7 +88,7 @@ function resolveProviderInstanceAcpRegistryIconUrl(input: {
   );
 }
 
-export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
+const PluginOriginalProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
   driverKind: ProviderDriverKind;
   displayName: string;
   accentColor?: string | undefined;
@@ -115,6 +117,9 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
   const isAcpRegistry = props.driverKind === "acpRegistry";
   // A custom OpenAI-compatible endpoint has no brand: show its name, marked with the protocol.
   const isCustomEndpoint = props.driverKind === "openaiCompatible";
+  const [firstGlyph, ...restGlyphs] = isCustomEndpoint
+    ? providerInstanceGlyphs(providerInstanceInitials(props.displayName))
+    : [];
   const acpRegistryIconUrl = resolveProviderInstanceAcpRegistryIconUrl({
     driverKind: props.driverKind,
     agentId: props.acpRegistryAgentId,
@@ -145,10 +150,8 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
           )}
           aria-hidden
         >
-          {Array.from(providerInstanceInitials(props.displayName))[0]}
-          <span className="@max-[1.1rem]:hidden">
-            {Array.from(providerInstanceInitials(props.displayName)).slice(1).join("")}
-          </span>
+          {firstGlyph}
+          <span className="@max-[1.1rem]:hidden">{restGlyphs.join("")}</span>
           <span
             className={cn(
               "pointer-events-none absolute right-[-0.3125rem] bottom-[-0.3125rem] z-10 flex size-3 items-center justify-center rounded-full border bg-card text-foreground shadow-sm @max-[1.1rem]:hidden",
@@ -197,3 +200,7 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
     </span>
   );
 });
+export const ProviderInstanceIcon = definePluginComponent(
+  "component:components/chat/ProviderInstanceIcon/ProviderInstanceIcon",
+  PluginOriginalProviderInstanceIcon,
+);

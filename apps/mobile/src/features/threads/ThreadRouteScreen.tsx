@@ -156,6 +156,7 @@ import {
   forgetWorkspaceThread,
   workspaceThreadReopening,
 } from "../layout/workspace/workspace-selection-store";
+import { defineNativePluginFeature } from "../../plugins/features";
 
 function firstRouteParam(value: string | string[] | undefined): string | null {
   const first = Array.isArray(value) ? value[0] : value;
@@ -194,7 +195,7 @@ function ThreadRouteFallbackLayout(props: {
   );
 }
 
-function OpeningThreadLoadingScreen() {
+function BuiltinOpeningThreadLoadingScreen() {
   const gt = useGT();
   return (
     <ThreadRouteFallbackLayout>
@@ -202,6 +203,10 @@ function OpeningThreadLoadingScreen() {
     </ThreadRouteFallbackLayout>
   );
 }
+const OpeningThreadLoadingScreen = defineNativePluginFeature(
+  "native.features.threads.thread-route-screen.opening-thread-loading-screen",
+  BuiltinOpeningThreadLoadingScreen,
+);
 
 type ThreadRouteScreenRouteProps = StaticScreenProps<{
   readonly environmentId?: string;
@@ -295,7 +300,7 @@ function ThreadRouteButton(props: {
   );
 }
 
-function ThreadUnavailableScreen(props: {
+function BuiltinThreadUnavailableScreen(props: {
   readonly reason: ThreadUnavailableReason;
   readonly environment: string;
   readonly onReconnect: () => void;
@@ -358,6 +363,10 @@ function ThreadUnavailableScreen(props: {
     </ThreadRouteMessage>
   );
 }
+const ThreadUnavailableScreen = defineNativePluginFeature(
+  "native.features.threads.thread-route-screen.thread-unavailable-screen",
+  BuiltinThreadUnavailableScreen,
+);
 
 function ThreadConnectionWaitScreen(props: {
   readonly environment: string;
@@ -440,7 +449,7 @@ function ReopenedThreadClose(props: {
   return <OpeningThreadLoadingScreen />;
 }
 
-export function ThreadRouteScreen(props: ThreadRouteScreenProps) {
+function BuiltinThreadRouteScreen(props: ThreadRouteScreenProps) {
   return (
     <ThreadScreenHost>
       {props.route.params?.draft ? (
@@ -454,6 +463,7 @@ export function ThreadRouteScreen(props: ThreadRouteScreenProps) {
     </ThreadScreenHost>
   );
 }
+export const ThreadRouteScreen = defineNativePluginFeature("chat", BuiltinThreadRouteScreen);
 
 function LiveThreadRouteController(props: ThreadRouteScreenProps) {
   const gt = useGT();
@@ -687,7 +697,7 @@ function ThreadRouteHeader(
   );
 }
 
-function ThreadRouteContent(
+function BuiltinThreadRouteContent(
   props: ThreadRouteScreenProps & {
     readonly selectedThreadDetailState: ReturnType<typeof useSelectedThreadDetailState>;
   },
@@ -1575,6 +1585,10 @@ function ThreadRouteContent(
     </>
   );
 }
+const ThreadRouteContent = defineNativePluginFeature(
+  "native.features.threads.thread-route-screen.thread-route-content",
+  BuiltinThreadRouteContent,
+);
 
 export function FullscreenThreadRouteScreen(
   props: StaticScreenProps<{

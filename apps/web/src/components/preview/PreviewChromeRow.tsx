@@ -22,6 +22,7 @@ import { Tooltip, TooltipTrigger } from "~/components/ui/tooltip";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { cn } from "~/lib/utils";
 import { preloadThreadPreviewMiniPlayer } from "./ThreadPreviewMiniPlayerHost";
+import { definePluginComponent } from "~/plugins/features";
 
 interface Props {
   url: string;
@@ -54,7 +55,7 @@ interface Props {
 
 const NOOP = () => {};
 
-export function PreviewChromeRow({
+function PluginOriginalPreviewChromeRow({
   url,
   loading,
   canGoBack,
@@ -305,3 +306,7 @@ export function PreviewChromeRow({
     </div>
   );
 }
+export const PreviewChromeRow = definePluginComponent(
+  "component:components/preview/PreviewChromeRow/PreviewChromeRow",
+  PluginOriginalPreviewChromeRow,
+);

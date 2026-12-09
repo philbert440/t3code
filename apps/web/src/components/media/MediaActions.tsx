@@ -35,6 +35,7 @@ import { useAtomQueryRunner } from "../../state/use-atom-query-runner";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { downloadMedia, readMediaBlob, readMediaPng } from "./mediaContent";
+import { definePluginComponent } from "~/plugins/features";
 
 export interface MediaActionSource {
   readonly kind: "image" | "video";
@@ -135,7 +136,7 @@ export function useMediaActions(source: MediaActionSource) {
   return { save, copyImage, readAttachmentFile, canReadMedia, assertCanReadMedia };
 }
 
-export function MediaActions({
+function PluginOriginalMediaActions({
   source,
   children,
   showTooltip = true,
@@ -297,3 +298,7 @@ export function MediaActions({
     </Tooltip>
   );
 }
+export const MediaActions = definePluginComponent(
+  "component:components/media/MediaActions/MediaActions",
+  PluginOriginalMediaActions,
+);

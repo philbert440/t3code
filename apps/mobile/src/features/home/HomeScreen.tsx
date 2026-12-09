@@ -131,6 +131,7 @@ import {
   useThreadListSelection,
   type BulkThreadListHandlers,
 } from "../threads/ThreadListSelectionBar";
+import { defineNativePluginFeature } from "../../plugins/features";
 
 interface HomeScreenProps {
   /** Whether this list is the one on screen; see `useHomeRouteVisible`. */
@@ -223,9 +224,13 @@ function createListScrollAnchor() {
   };
 }
 
-function HomeTopContentSpacer() {
+function BuiltinHomeTopContentSpacer() {
   return <View style={{ height: ANDROID_LIST_TOP_SPACER_HEIGHT }} />;
 }
+const HomeTopContentSpacer = defineNativePluginFeature(
+  "native.features.home.home-screen.home-top-content-spacer",
+  BuiltinHomeTopContentSpacer,
+);
 
 function HomeScrollView(props: ComponentProps<typeof ScrollView>) {
   const primaryColumn = use(NativePrimaryColumnContext);
@@ -255,7 +260,7 @@ function renderHomeScrollView(props: ScrollViewProps) {
   return <HomeScrollView {...props} />;
 }
 
-export function HomeScreen(props: HomeScreenProps) {
+function BuiltinHomeScreen(props: HomeScreenProps) {
   const gt = useGT();
   const rowLayout = useThreadRowLayout();
   const m = useMessages();
@@ -1108,3 +1113,7 @@ export function HomeScreen(props: HomeScreenProps) {
     </View>
   );
 }
+export const HomeScreen = defineNativePluginFeature(
+  "native.features.home.home-screen",
+  BuiltinHomeScreen,
+);

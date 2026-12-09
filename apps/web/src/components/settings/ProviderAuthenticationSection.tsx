@@ -30,10 +30,15 @@ import { SettingsRow } from "./settingsLayout";
 import { RedactedSensitiveText } from "./RedactedSensitiveText";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { readProviderAuthCallbackMode } from "./providerSignInRouting";
+import { definePluginComponent } from "~/plugins/features";
 
-const ProviderAuthTerminal = lazy(() => import("./ProviderAuthTerminal"));
+const PluginOriginalProviderAuthTerminal = lazy(() => import("./ProviderAuthTerminal"));
+const ProviderAuthTerminal = definePluginComponent(
+  "component:components/settings/ProviderAuthenticationSection/ProviderAuthTerminal",
+  PluginOriginalProviderAuthTerminal,
+);
 
-export function ProviderAuthenticationSection({
+function PluginOriginalProviderAuthenticationSection({
   environmentId,
   environmentLabel,
   instanceId,
@@ -493,6 +498,10 @@ export function ProviderAuthenticationSection({
     </SettingsRow>
   );
 }
+export const ProviderAuthenticationSection = definePluginComponent(
+  "component:components/settings/ProviderAuthenticationSection/ProviderAuthenticationSection",
+  PluginOriginalProviderAuthenticationSection,
+);
 
 type CredentialsInteraction = Extract<ProviderAuthInteraction, { type: "credentials" }>;
 

@@ -10,10 +10,16 @@ import { AndroidFoldError, setAndroidFold, type AndroidFoldPosture } from "./dev
 import { androidFoldReadAtom, androidFoldViewAtom, foldAngle, NOOP_ATOM } from "./deviceHubAtoms";
 import { DeviceDuoGlyph } from "./DeviceDuoGlyph";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
+import { definePluginComponent } from "~/plugins/features";
+
+export const DeviceAndroidFoldControls = definePluginComponent(
+  "component:components/device/DeviceAndroidFoldControls/DeviceAndroidFoldControls",
+  PluginOriginalDeviceAndroidFoldControls,
+);
 
 const isAndroidFoldError = Schema.is(AndroidFoldError);
 
-export function DeviceAndroidFoldControls(props: {
+function PluginOriginalDeviceAndroidFoldControls(props: {
   readonly access: DeviceHubAccess;
   readonly deviceKey: string;
   readonly deviceId: string;

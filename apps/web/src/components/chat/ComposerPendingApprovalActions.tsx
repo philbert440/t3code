@@ -11,6 +11,7 @@ import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { composerFloatingLayerProps } from "./composerEventScope";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import type { Unresolved } from "~/i18n/messages";
+import { definePluginComponent } from "~/plugins/features";
 
 interface ComposerPendingApprovalActionsProps {
   requestId: RuntimeRequestId;
@@ -40,7 +41,7 @@ const DEFAULT_APPROVAL_OPTIONS = [
   },
 ] satisfies ReadonlyArray<Unresolved<ProviderApprovalOption>>;
 
-export const ComposerPendingApprovalActions = memo(function ComposerPendingApprovalActions({
+const PluginOriginalComposerPendingApprovalActions = memo(function ComposerPendingApprovalActions({
   requestId,
   isResponding,
   canRespond,
@@ -133,3 +134,7 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
     </>
   );
 });
+export const ComposerPendingApprovalActions = definePluginComponent(
+  "component:components/chat/ComposerPendingApprovalActions/ComposerPendingApprovalActions",
+  PluginOriginalComposerPendingApprovalActions,
+);

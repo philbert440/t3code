@@ -2,7 +2,7 @@ import type { PreviewCard as PreviewCardPrimitive } from "@base-ui/react/preview
 import { isAtomCommandInterrupted } from "@t3tools/client-runtime/state/runtime";
 import { T, useMessages, Var } from "gt-react";
 import { parsePullRequestAnchor, pullRequestLinkCommit } from "@t3tools/shared/pullRequestAnchor";
-import type { EnvironmentId, PullRequestRef } from "@t3tools/contracts";
+import type { EnvironmentId, PullRequestRef, ScopedThreadRef } from "@t3tools/contracts";
 import {
   cloneElement,
   useRef,
@@ -26,6 +26,13 @@ import {
   PullRequestReviewOutcomeBadge,
   resolvePullRequestState,
 } from "./pullRequestPresentation";
+import { definePluginComponent } from "~/plugins/features";
+import { dispatchPluginLinkInterceptors } from "~/plugins/links";
+
+export const PullRequestLinkPreview = definePluginComponent(
+  "component:components/pullRequest/PullRequestLinkPreview/PullRequestLinkPreview",
+  PluginOriginalPullRequestLinkPreview,
+);
 
 interface PullRequestLinkPreviewTarget {
   readonly environmentId: EnvironmentId;
@@ -36,10 +43,11 @@ type PullRequestLinkElement = ReactElement<
   ComponentPropsWithoutRef<"a"> | ComponentPropsWithoutRef<"button">
 >;
 
-export function PullRequestLinkPreview({
+function PluginOriginalPullRequestLinkPreview({
   link,
   originalUrl,
   target,
+  threadRef,
   confirmBeforeOpen,
   startOpen,
   onOpenPullRequest,
@@ -49,6 +57,7 @@ export function PullRequestLinkPreview({
   link: PullRequestLinkElement;
   originalUrl: string;
   target: PullRequestLinkPreviewTarget;
+  threadRef?: ScopedThreadRef | null | undefined;
   confirmBeforeOpen?: boolean;
   /** Called on click; the check it returns says whether the click may still open its result. */
   startOpen?: () => () => boolean;
@@ -94,7 +103,28 @@ export function PullRequestLinkPreview({
     confirmBeforeOpen === true
       ? cloneElement(link, {
           onClick: (event: MouseEvent<HTMLAnchorElement | HTMLButtonElement>) => {
-            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            if (
+              event.defaultPrevented ||
+              event.metaKey ||
+              event.ctrlKey ||
+              event.shiftKey ||
+              event.altKey
+            ) {
+              return;
+            }
+            if (
+              dispatchPluginLinkInterceptors({
+                href: originalUrl,
+                source: "chat-markdown",
+                environmentId: target.environmentId,
+                threadRef: threadRef ?? null,
+              })
+            ) {
+              event.preventDefault();
+              event.stopPropagation();
+              setOpen(false);
+              return;
+            }
             event.preventDefault();
             event.stopPropagation();
             if (resolvingClick) return;

@@ -5,6 +5,12 @@ import { observeResize } from "~/lib/observeResize";
 import { threadSyncLabel, type ThreadSyncPhase } from "../../threadSync";
 import { cn } from "~/lib/utils";
 import { useMessages } from "gt-react";
+import { definePluginComponent } from "~/plugins/features";
+
+export const ThreadSyncStatus = definePluginComponent(
+  "component:components/chat/ThreadNow/ThreadSyncLine",
+  PluginOriginalThreadSyncLine,
+);
 
 /** A line of thread state for the end of the timeline. */
 export interface ThreadNowItem {
@@ -69,7 +75,7 @@ function ThreadNowLine({
   );
 }
 
-export function ThreadSyncStatus({ phase }: { readonly phase: ThreadSyncPhase }) {
+function PluginOriginalThreadSyncLine({ phase }: { readonly phase: ThreadSyncPhase }) {
   const m = useMessages();
   return (
     <div

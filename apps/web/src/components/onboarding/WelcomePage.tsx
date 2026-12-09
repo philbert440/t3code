@@ -129,6 +129,7 @@ import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { cn } from "../../lib/utils";
 import { formatRelativeTime } from "../../timestampFormat";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { definePluginComponent } from "~/plugins/features";
 
 const AGENT_ONBOARDING_THREAD_ID = ThreadId.make("onboarding-agent-setup");
 const SCAN_LIMIT_MESSAGE = msg(
@@ -139,7 +140,7 @@ const SCAN_LIMIT_MESSAGE = msg(
  * First-run page for one computer: its agents, the projects found in agent history, and the
  * phone app. Every part is optional except one ready agent to start chatting.
  */
-export function WelcomePage({
+function PluginOriginalWelcomePage({
   environmentId,
   onDone,
   reviewProjects = false,
@@ -377,6 +378,10 @@ export function WelcomePage({
     </SidebarInset>
   );
 }
+export const WelcomePage = definePluginComponent(
+  "component:components/onboarding/WelcomePage/WelcomePage",
+  PluginOriginalWelcomePage,
+);
 
 /** A bright first sentence and a muted second one, as on the phone's Welcome. */
 function WelcomeHeadline({
@@ -459,7 +464,7 @@ function TelemetryNotice({ environmentId }: { readonly environmentId: Environmen
 }
 
 // Each part of the page is one band: its label on the left, its rows on the right.
-function WelcomeSection({
+function PluginOriginalWelcomeSection({
   title,
   children,
 }: {
@@ -475,6 +480,10 @@ function WelcomeSection({
     </section>
   );
 }
+const WelcomeSection = definePluginComponent(
+  "component:components/onboarding/WelcomePage/WelcomeSection",
+  PluginOriginalWelcomeSection,
+);
 
 interface AgentTerminalSession {
   readonly environmentId: EnvironmentId;
@@ -519,7 +528,7 @@ const isImportSource = Schema.is(AgentSessionSource);
 const ACP_REGISTRY_DRIVER_KIND = ProviderDriverKind.make("acpRegistry");
 
 /** The headline, with Set up all, and the agents: one first-class agent open at a time. */
-function AgentsSection({
+function PluginOriginalAgentsSection({
   environmentId,
   label,
   isPrimary,
@@ -888,6 +897,10 @@ function AgentsSection({
     </>
   );
 }
+const AgentsSection = definePluginComponent(
+  "component:components/onboarding/WelcomePage/AgentsSection",
+  PluginOriginalAgentsSection,
+);
 
 // A quiet preview of what the fold holds; the names are inside it.
 function AgentLogoStack({
@@ -993,7 +1006,7 @@ function FindProjectsSection({
   );
 }
 
-function ProjectsSection({
+function PluginOriginalProjectsSection({
   environmentId,
   scan,
   projectImport,
@@ -1186,6 +1199,10 @@ function ProjectsSection({
     </WelcomeSection>
   );
 }
+const ProjectsSection = definePluginComponent(
+  "component:components/onboarding/WelcomePage/ProjectsSection",
+  PluginOriginalProjectsSection,
+);
 
 function PhoneSection({ environmentId }: { readonly environmentId: EnvironmentId }) {
   const gt = useGT();
@@ -1361,7 +1378,7 @@ function TerminalAction({
   );
 }
 
-function AgentRow({
+function PluginOriginalAgentRow({
   provider,
   state,
   action,
@@ -1405,8 +1422,12 @@ function AgentRow({
     />
   );
 }
+const AgentRow = definePluginComponent(
+  "component:components/onboarding/WelcomePage/AgentRow",
+  PluginOriginalAgentRow,
+);
 
-function AgentInstallTerminal({
+function PluginOriginalAgentInstallTerminal({
   session,
   onCommandFinished,
   onClose,
@@ -1588,6 +1609,10 @@ function AgentInstallTerminal({
     </div>
   );
 }
+const AgentInstallTerminal = definePluginComponent(
+  "component:components/onboarding/WelcomePage/AgentInstallTerminal",
+  PluginOriginalAgentInstallTerminal,
+);
 
 const IMPORT_PERMISSION_MESSAGE = msg("This connection cannot import projects or thread history.");
 
@@ -1883,7 +1908,7 @@ type ImportCandidate = AgentSessionProjectCandidate & {
   readonly key: string;
 };
 
-function ImportCandidateList({
+function PluginOriginalImportCandidateList({
   candidates,
   selectedKeys,
   onSelectionChange,
@@ -1960,8 +1985,12 @@ function ImportCandidateList({
     </>
   );
 }
+const ImportCandidateList = definePluginComponent(
+  "component:components/onboarding/WelcomePage/ImportCandidateList",
+  PluginOriginalImportCandidateList,
+);
 
-function ImportRepositoryGroup({
+function PluginOriginalImportRepositoryGroup({
   group,
   selectedKeys,
   onToggle,
@@ -2018,6 +2047,10 @@ function ImportRepositoryGroup({
     </Collapsible>
   );
 }
+const ImportRepositoryGroup = definePluginComponent(
+  "component:components/onboarding/WelcomePage/ImportRepositoryGroup",
+  PluginOriginalImportRepositoryGroup,
+);
 
 function ProjectPathText({
   path,
@@ -2035,7 +2068,7 @@ function ProjectPathText({
   );
 }
 
-function ImportCandidateRow({
+function PluginOriginalImportCandidateRow({
   candidate,
   label,
   path,
@@ -2079,6 +2112,10 @@ function ImportCandidateRow({
     </label>
   );
 }
+const ImportCandidateRow = definePluginComponent(
+  "component:components/onboarding/WelcomePage/ImportCandidateRow",
+  PluginOriginalImportCandidateRow,
+);
 
 const IMPORT_SOURCE_NAMES: Record<AgentSessionSource, string> = {
   claudeAgent: "Claude Code",
@@ -2099,7 +2136,7 @@ function useImportSourcesLabel(environmentId: EnvironmentId) {
   };
 }
 
-function ImportRowMeta({
+function PluginOriginalImportRowMeta({
   sources,
   threadCount,
   lastActiveAt,
@@ -2138,6 +2175,10 @@ function ImportRowMeta({
     </span>
   );
 }
+const ImportRowMeta = definePluginComponent(
+  "component:components/onboarding/WelcomePage/ImportRowMeta",
+  PluginOriginalImportRowMeta,
+);
 
 /** The desktop app links `t3` on a fresh install; this puts its folder on PATH when it is not. */
 function CliPathSetup() {

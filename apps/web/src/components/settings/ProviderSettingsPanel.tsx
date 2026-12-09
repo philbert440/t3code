@@ -141,6 +141,7 @@ import {
   resolveSelectedProviderEnvironmentId,
 } from "./ProviderSettingsPanel.logic";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { definePluginComponent } from "~/plugins/features";
 
 function providerInstanceName(instance: ProviderInstanceConfig): string {
   return (
@@ -186,7 +187,7 @@ function configuredBinaryPath(config: unknown): string {
 }
 
 // Subscribe only in the label so checkedAt updates and manual refreshes do not rerender the panel.
-function ProviderLastChecked({ environmentId }: { environmentId: EnvironmentId }) {
+function PluginOriginalProviderLastChecked({ environmentId }: { environmentId: EnvironmentId }) {
   const lastCheckedAt = useAtomValue(providerLastCheckedAtAtom(environmentId));
   const lastCheckedRelative = useRelativeTimeState(lastCheckedAt);
   const gt = useGT();
@@ -219,6 +220,10 @@ function ProviderLastChecked({ environmentId }: { environmentId: EnvironmentId }
     </span>
   );
 }
+const ProviderLastChecked = definePluginComponent(
+  "component:components/settings/ProviderSettingsPanel/ProviderLastChecked",
+  PluginOriginalProviderLastChecked,
+);
 
 const T3_CONNECT_NAME = "T3 Connect";
 
@@ -237,7 +242,7 @@ function providerEnvironmentDetail(
 const providerCardHeightClassName =
   "@min-[48rem]/providers:h-[min(44rem,calc(100dvh-11rem))] @min-[48rem]/providers:min-h-[32rem]";
 
-function ProviderSettingsPlaceholder({
+function PluginOriginalProviderSettingsPlaceholder({
   deviceTabs,
   icon,
   title,
@@ -275,8 +280,12 @@ function ProviderSettingsPlaceholder({
     </SettingsSection>
   );
 }
+const ProviderSettingsPlaceholder = definePluginComponent(
+  "component:components/settings/ProviderSettingsPanel/ProviderSettingsPlaceholder",
+  PluginOriginalProviderSettingsPlaceholder,
+);
 
-function EnvironmentUnavailablePlaceholder({
+function PluginOriginalEnvironmentUnavailablePlaceholder({
   environment,
   access,
   deviceTabs,
@@ -319,6 +328,10 @@ function EnvironmentUnavailablePlaceholder({
     </ProviderSettingsPlaceholder>
   );
 }
+const EnvironmentUnavailablePlaceholder = definePluginComponent(
+  "component:components/settings/ProviderSettingsPanel/EnvironmentUnavailablePlaceholder",
+  PluginOriginalEnvironmentUnavailablePlaceholder,
+);
 
 interface ProviderSettingsTarget {
   readonly environmentId?: EnvironmentId;
@@ -328,7 +341,7 @@ interface ProviderSettingsTarget {
   readonly projectIds?: readonly ProjectId[];
 }
 
-export function ProviderSettingsPanel(target: ProviderSettingsTarget) {
+export function PluginOriginalProviderSettingsPanel(target: ProviderSettingsTarget) {
   return (
     <SettingsPageContainer className="@container/providers gap-8">
       <ProviderSettingsPanelContent
@@ -338,8 +351,12 @@ export function ProviderSettingsPanel(target: ProviderSettingsTarget) {
     </SettingsPageContainer>
   );
 }
+export const ProviderSettingsPanel = definePluginComponent(
+  "component:components/settings/ProviderSettingsPanel/ProviderSettingsPanel",
+  PluginOriginalProviderSettingsPanel,
+);
 
-function ProviderSettingsPanelContent(target: ProviderSettingsTarget) {
+function PluginOriginalProviderSettingsPanelContent(target: ProviderSettingsTarget) {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
   const m = useMessages();
@@ -490,8 +507,12 @@ function ProviderSettingsPanelContent(target: ProviderSettingsTarget) {
     </>
   );
 }
+const ProviderSettingsPanelContent = definePluginComponent(
+  "component:components/settings/ProviderSettingsPanel/ProviderSettingsPanelContent",
+  PluginOriginalProviderSettingsPanelContent,
+);
 
-function RemoteSessionGatedProviderSettings({
+function PluginOriginalRemoteSessionGatedProviderSettings({
   environment,
   deviceTabs,
   targetInstanceId,
@@ -518,8 +539,12 @@ function RemoteSessionGatedProviderSettings({
     />
   );
 }
+const RemoteSessionGatedProviderSettings = definePluginComponent(
+  "component:components/settings/ProviderSettingsPanel/RemoteSessionGatedProviderSettings",
+  PluginOriginalRemoteSessionGatedProviderSettings,
+);
 
-function AccessGatedProviderSettings({
+function PluginOriginalAccessGatedProviderSettings({
   environment,
   operateAccess,
   deviceTabs,
@@ -557,11 +582,15 @@ function AccessGatedProviderSettings({
     />
   );
 }
+const AccessGatedProviderSettings = definePluginComponent(
+  "component:components/settings/ProviderSettingsPanel/AccessGatedProviderSettings",
+  PluginOriginalAccessGatedProviderSettings,
+);
 
 const NO_PROJECT_IDS: readonly ProjectId[] = [];
 const NO_FAVORITES: UnifiedSettings["favorites"] = [];
 
-export function EnvironmentProviderSettings({
+export function PluginOriginalEnvironmentProviderSettings({
   environmentId,
   environmentLabel,
   readOnly = false,
@@ -1262,6 +1291,10 @@ export function EnvironmentProviderSettings({
     </>
   );
 }
+export const EnvironmentProviderSettings = definePluginComponent(
+  "component:components/settings/ProviderSettingsPanel/EnvironmentProviderSettings",
+  PluginOriginalEnvironmentProviderSettings,
+);
 
 interface ProviderInstanceRowActions {
   readonly acceptUrlAuthentication: (

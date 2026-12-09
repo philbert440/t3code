@@ -17,6 +17,7 @@ import { canReturnFocusTo, workspaceAreaProps } from "../../lib/workspaceFocus";
 import { cn } from "~/lib/utils";
 
 import { RightPanelResizeHandle } from "./RightPanelResizeHandle";
+import { definePluginComponent } from "~/plugins/features";
 
 export type PreviewPanelMode = "inline" | "sheet" | "sidebar" | "embedded";
 
@@ -38,15 +39,19 @@ interface PreviewPanelShellProps {
   children: ReactNode;
 }
 
-export function PreviewPanelShell(props: PreviewPanelShellProps) {
+function PluginOriginalPreviewPanelShell(props: PreviewPanelShellProps) {
   if (props.inlineSize) {
     return <PreviewPanelShellFrame {...props} inlineSize={props.inlineSize} />;
   }
 
   return <ResizablePreviewPanelShell {...props} />;
 }
+export const PreviewPanelShell = definePluginComponent(
+  "component:components/preview/PreviewPanelShell/PreviewPanelShell",
+  PluginOriginalPreviewPanelShell,
+);
 
-function ResizablePreviewPanelShell(props: PreviewPanelShellProps) {
+function PluginOriginalResizablePreviewPanelShell(props: PreviewPanelShellProps) {
   const inlineSize = usePreviewPanelInlineSize({
     enabled: props.mode === "inline" && !props.maximized,
     widthStorageKey: props.widthStorageKey,
@@ -54,6 +59,10 @@ function ResizablePreviewPanelShell(props: PreviewPanelShellProps) {
   });
   return <PreviewPanelShellFrame {...props} inlineSize={inlineSize} />;
 }
+const ResizablePreviewPanelShell = definePluginComponent(
+  "component:components/preview/PreviewPanelShell/ResizablePreviewPanelShell",
+  PluginOriginalResizablePreviewPanelShell,
+);
 
 // Prefers the element focus entered the panel from, falling back to the panel toggle.
 function returnFocus(host: HTMLElement, origin: HTMLElement | null) {
@@ -78,7 +87,7 @@ function holdsPanelFocus(host: HTMLElement, pressedToggle: HTMLElement | null) {
   );
 }
 
-function PreviewPanelShellFrame(
+function PluginOriginalPreviewPanelShellFrame(
   props: PreviewPanelShellProps & { inlineSize: PreviewPanelInlineSize },
 ) {
   const gt = useGT();
@@ -244,3 +253,7 @@ function PreviewPanelShellFrame(
     </div>
   );
 }
+const PreviewPanelShellFrame = definePluginComponent(
+  "component:components/preview/PreviewPanelShell/PreviewPanelShellFrame",
+  PluginOriginalPreviewPanelShellFrame,
+);

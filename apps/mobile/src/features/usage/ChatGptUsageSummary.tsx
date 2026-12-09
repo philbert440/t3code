@@ -10,8 +10,9 @@ import { ProviderIcon } from "../../components/ProviderIcon";
 import { environmentPresentations } from "../../state/presentation";
 import { NativeWorkspaceTabActivityContext } from "../../native/v5-workspace-context";
 import { useAtomValueWhileVisible } from "../home/home-route-visibility";
+import { defineNativePluginFeature } from "../../plugins/features";
 
-export function ChatGptUsageSummary({
+function BuiltinChatGptUsageSummary({
   selectedEnvironmentIds,
 }: {
   selectedEnvironmentIds: ReadonlySet<EnvironmentId> | null;
@@ -56,3 +57,7 @@ export function ChatGptUsageSummary({
     </View>
   );
 }
+export const ChatGptUsageSummary = defineNativePluginFeature(
+  "native.features.usage.chat-gpt-usage-summary",
+  BuiltinChatGptUsageSummary,
+);

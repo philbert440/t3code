@@ -16,6 +16,12 @@ import { textDirection } from "~/textDirection";
 
 import { ComposerContextActionsContext } from "../composerContextActions";
 import { Button } from "../ui/button";
+import { definePluginComponent } from "~/plugins/features";
+
+export const AssistantCitationCommentEditor = definePluginComponent(
+  "component:components/chat/AssistantCitationCommentEditor/AssistantCitationCommentEditor",
+  PluginOriginalAssistantCitationCommentEditor,
+);
 
 /** Lets the popover finish a running dictation, instead of discarding it, when it is dismissed. */
 export type AssistantCitationCommentDictation = {
@@ -23,7 +29,7 @@ export type AssistantCitationCommentDictation = {
   finish: (settle: (comment: string) => void) => boolean;
 };
 
-export function AssistantCitationCommentEditor({
+function PluginOriginalAssistantCitationCommentEditor({
   citation,
   inputRef,
   onSubmit,

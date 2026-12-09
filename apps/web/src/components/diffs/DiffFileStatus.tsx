@@ -2,8 +2,9 @@ import { useGT } from "gt-react";
 import { InfoIcon, RotateCwIcon } from "lucide-react";
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { definePluginComponent } from "~/plugins/features";
 
-export function DiffFileStatus({ error, retry }: { error: boolean; retry: () => void }) {
+function PluginOriginalDiffFileStatus({ error, retry }: { error: boolean; retry: () => void }) {
   const gt = useGT();
   return (
     <SharedTooltipTrigger
@@ -28,3 +29,7 @@ export function DiffFileStatus({ error, retry }: { error: boolean; retry: () => 
     </SharedTooltipTrigger>
   );
 }
+export const DiffFileStatus = definePluginComponent(
+  "component:components/diffs/DiffFileStatus/DiffFileStatus",
+  PluginOriginalDiffFileStatus,
+);

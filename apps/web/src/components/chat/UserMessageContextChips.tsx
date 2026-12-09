@@ -1,3 +1,4 @@
+import { definePluginComponent } from "~/plugins/features";
 import { msg, T, useGT, useMessages } from "gt-react";
 import type { MessageResolver } from "~/i18n/messages";
 import { useNativeFileDrag } from "../../useNativeFileDrag";
@@ -64,7 +65,7 @@ function preloadUserMessageReviewCommentCard(): void {
   preloadChunk(loadUserMessageReviewCommentCard);
 }
 
-function UserMessageMentionChip(props: {
+function PluginOriginalUserMessageMentionChip(props: {
   record: Extract<KnownComposerContextRecord, { kind: "mention" }>;
   copyMarkdown: string;
 }) {
@@ -109,8 +110,12 @@ function UserMessageMentionChip(props: {
     />
   );
 }
+const UserMessageMentionChip = definePluginComponent(
+  "component:components/chat/UserMessageContextChips/UserMessageMentionChip",
+  PluginOriginalUserMessageMentionChip,
+);
 
-function UserMessageSkillChip(props: {
+function PluginOriginalUserMessageSkillChip(props: {
   record: Extract<KnownComposerContextRecord, { kind: "skill" }>;
   copyMarkdown: string;
 }) {
@@ -125,8 +130,12 @@ function UserMessageSkillChip(props: {
     />
   );
 }
+const UserMessageSkillChip = definePluginComponent(
+  "component:components/chat/UserMessageContextChips/UserMessageSkillChip",
+  PluginOriginalUserMessageSkillChip,
+);
 
-function UserMessagePullRequestContextChip(props: {
+function PluginOriginalUserMessagePullRequestContextChip(props: {
   record: Extract<KnownComposerContextRecord, { kind: "review-comment" }>;
   copyMarkdown: string;
   kind: ContextChipKind;
@@ -147,8 +156,12 @@ function UserMessagePullRequestContextChip(props: {
     />
   );
 }
+const UserMessagePullRequestContextChip = definePluginComponent(
+  "component:components/chat/UserMessageContextChips/UserMessagePullRequestContextChip",
+  PluginOriginalUserMessagePullRequestContextChip,
+);
 
-function UserMessagePreviewAnnotationDetails(props: {
+function PluginOriginalUserMessagePreviewAnnotationDetails(props: {
   record: Extract<KnownComposerContextRecord, { kind: "preview-annotation" }>;
   image: ChatImageAttachment | null;
 }) {
@@ -233,8 +246,12 @@ function UserMessagePreviewAnnotationDetails(props: {
     </div>
   );
 }
+const UserMessagePreviewAnnotationDetails = definePluginComponent(
+  "component:components/chat/UserMessageContextChips/UserMessagePreviewAnnotationDetails",
+  PluginOriginalUserMessagePreviewAnnotationDetails,
+);
 
-function UserMessageElementDetails({
+function PluginOriginalUserMessageElementDetails({
   record,
 }: {
   record: Extract<KnownComposerContextRecord, { kind: "element" }>;
@@ -273,6 +290,10 @@ function UserMessageElementDetails({
     </div>
   );
 }
+const UserMessageElementDetails = definePluginComponent(
+  "component:components/chat/UserMessageContextChips/UserMessageElementDetails",
+  PluginOriginalUserMessageElementDetails,
+);
 
 interface UserMessageContextRenderContext {
   environmentId: import("@t3tools/contracts").EnvironmentId;
@@ -288,7 +309,7 @@ interface UserMessageContextRenderContext {
   locale: string | undefined;
 }
 
-function UnavailableUserMessageContextChip(props: UserMessageContextRenderContext) {
+function PluginOriginalUnavailableUserMessageContextChip(props: UserMessageContextRenderContext) {
   return (
     <UnresolvedChip
       label={props.reference.label}
@@ -297,6 +318,10 @@ function UnavailableUserMessageContextChip(props: UserMessageContextRenderContex
     />
   );
 }
+const UnavailableUserMessageContextChip = definePluginComponent(
+  "component:components/chat/UserMessageContextChips/UnavailableUserMessageContextChip",
+  PluginOriginalUnavailableUserMessageContextChip,
+);
 
 const userMessageContextPresentationRegistry = createContextPresentationRegistry<
   KnownComposerContextRecord,
@@ -551,7 +576,7 @@ const userMessageContextPresentationRegistry = createContextPresentationRegistry
   fallback: (_kind, _record, context) => <UnavailableUserMessageContextChip {...context} />,
 });
 
-export function UserMessageContextReferenceChip(props: {
+function PluginOriginalUserMessageContextReferenceChip(props: {
   reference: ChatMarkdownContextReference;
   record: KnownComposerContextRecord | undefined;
   annotationImage: ChatImageAttachment | null;
@@ -582,3 +607,7 @@ export function UserMessageContextReferenceChip(props: {
     locale,
   });
 }
+export const UserMessageContextReferenceChip = definePluginComponent(
+  "component:components/chat/UserMessageContextChips/UserMessageContextReferenceChip",
+  PluginOriginalUserMessageContextReferenceChip,
+);

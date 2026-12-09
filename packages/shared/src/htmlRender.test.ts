@@ -50,6 +50,18 @@ describe("injectHtmlRenderBootstrap", () => {
     expect(injected.match(/name="viewport"/g)).toHaveLength(1);
     expect(injected.endsWith("<p>hi</p>")).toBe(true);
   });
+
+  it.each(["<!-->", "<!--->", "<!-- x --!>"])(
+    "finds the head and viewport after the comment %s",
+    (comment) => {
+      const html = `${comment}<html><head><meta name="viewport" content="width=1"></head><body><!-- --></body></html>`;
+      const injected = injectHtmlRenderBootstrap(html);
+      expect(injected.indexOf('<meta charset="utf-8">')).toBe(
+        html.indexOf("<head>") + "<head>".length,
+      );
+      expect(injected.match(/name="viewport"/g)).toHaveLength(1);
+    },
+  );
 });
 
 describe("readHtmlRenderLinkRequest", () => {
@@ -128,6 +140,10 @@ describe("htmlRenderFromToolItem", () => {
           exit_code: 0,
         },
       ],
+      ["mcp__t3-code__canvas_render", [{ type: "text", text: JSON.stringify(result) }]],
+      ["t3-code.canvas_render", { structuredContent: result, content: [] }],
+      ["t3-code-thread_1_canvas_render", JSON.stringify(result)],
+      ["canvas_render", result],
     ] as const) {
       expect(htmlRenderFromToolItem({ toolName, output })).toEqual(reference);
     }

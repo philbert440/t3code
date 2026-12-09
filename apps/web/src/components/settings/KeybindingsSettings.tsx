@@ -105,8 +105,9 @@ import { keybindingSearchAnchorId, useSearchableSetting } from "./settingsSearch
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { definePluginComponent } from "~/plugins/features";
 
-function KeybindingPill({ shortcut }: { shortcut: KeybindingShortcut }) {
+function PluginOriginalKeybindingPill({ shortcut }: { shortcut: KeybindingShortcut }) {
   const parts = formatShortcutKeyParts(shortcut);
   return (
     <KbdGroup>
@@ -116,8 +117,12 @@ function KeybindingPill({ shortcut }: { shortcut: KeybindingShortcut }) {
     </KbdGroup>
   );
 }
+const KeybindingPill = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/KeybindingPill",
+  PluginOriginalKeybindingPill,
+);
 
-function KeybindingsSearchInput({
+function PluginOriginalKeybindingsSearchInput({
   query,
   onChange,
   inputRef,
@@ -156,6 +161,10 @@ function KeybindingsSearchInput({
     </InputGroup>
   );
 }
+const KeybindingsSearchInput = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/KeybindingsSearchInput",
+  PluginOriginalKeybindingsSearchInput,
+);
 
 type BooleanOperator = "and" | "or";
 
@@ -220,7 +229,7 @@ function defaultWhenGroup(operator: BooleanOperator = "and"): KeybindingWhenNode
   };
 }
 
-function WarningTooltipIcon({
+function PluginOriginalWarningTooltipIcon({
   label,
   focusable = true,
   className,
@@ -249,8 +258,12 @@ function WarningTooltipIcon({
     </SharedTooltipTrigger>
   );
 }
+const WarningTooltipIcon = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/WarningTooltipIcon",
+  PluginOriginalWarningTooltipIcon,
+);
 
-function UnknownWhenVariableWarning({
+function PluginOriginalUnknownWhenVariableWarning({
   identifiers,
   focusable = true,
 }: {
@@ -273,8 +286,12 @@ function UnknownWhenVariableWarning({
     </WarningTooltipIcon>
   );
 }
+const UnknownWhenVariableWarning = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/UnknownWhenVariableWarning",
+  PluginOriginalUnknownWhenVariableWarning,
+);
 
-function KeybindingConflictWarning({ labels }: { labels: ReadonlyArray<string> }) {
+function PluginOriginalKeybindingConflictWarning({ labels }: { labels: ReadonlyArray<string> }) {
   const gt = useGT();
   if (labels.length === 0) return null;
   const description =
@@ -290,8 +307,12 @@ function KeybindingConflictWarning({ labels }: { labels: ReadonlyArray<string> }
     </WarningTooltipIcon>
   );
 }
+const KeybindingConflictWarning = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/KeybindingConflictWarning",
+  PluginOriginalKeybindingConflictWarning,
+);
 
-function WhenVariableSelect({
+function PluginOriginalWhenVariableSelect({
   value,
   variables,
   unknownIdentifiers,
@@ -325,8 +346,12 @@ function WhenVariableSelect({
     </Select>
   );
 }
+const WhenVariableSelect = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/WhenVariableSelect",
+  PluginOriginalWhenVariableSelect,
+);
 
-function WhenExpressionRemoveButton({
+function PluginOriginalWhenExpressionRemoveButton({
   label,
   className,
   onRemove,
@@ -356,8 +381,12 @@ function WhenExpressionRemoveButton({
     </Tooltip>
   );
 }
+const WhenExpressionRemoveButton = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/WhenExpressionRemoveButton",
+  PluginOriginalWhenExpressionRemoveButton,
+);
 
-function WhenExpressionNodeEditor({
+function PluginOriginalWhenExpressionNodeEditor({
   node,
   variables,
   depth = 0,
@@ -577,8 +606,12 @@ function WhenExpressionNodeEditor({
     </div>
   );
 }
+const WhenExpressionNodeEditor = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/WhenExpressionNodeEditor",
+  PluginOriginalWhenExpressionNodeEditor,
+);
 
-function WhenExpressionBuilder({
+function PluginOriginalWhenExpressionBuilder({
   value,
   variables,
   onChange,
@@ -720,6 +753,10 @@ function WhenExpressionBuilder({
     </div>
   );
 }
+const WhenExpressionBuilder = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/WhenExpressionBuilder",
+  PluginOriginalWhenExpressionBuilder,
+);
 
 type KeybindingRowDraftState = {
   keyDraft: string;
@@ -865,7 +902,7 @@ type KeybindingRowProps = KeybindingRowActions & {
   anchorId?: string | undefined;
 };
 
-function KeybindingKeyControl({
+function PluginOriginalKeybindingKeyControl({
   row,
   editor,
   isSaving,
@@ -944,8 +981,12 @@ function KeybindingKeyControl({
     </>
   );
 }
+const KeybindingKeyControl = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/KeybindingKeyControl",
+  PluginOriginalKeybindingKeyControl,
+);
 
-function WhenClauseControl({
+function PluginOriginalWhenClauseControl({
   editLabel,
   expression,
   value,
@@ -994,8 +1035,12 @@ function WhenClauseControl({
     </Popover>
   );
 }
+const WhenClauseControl = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/WhenClauseControl",
+  PluginOriginalWhenClauseControl,
+);
 
-function KeybindingRowMenu({
+function PluginOriginalKeybindingRowMenu({
   row,
   isSaving,
   onReset,
@@ -1050,8 +1095,12 @@ function KeybindingRowMenu({
     </Menu>
   );
 }
+const KeybindingRowMenu = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/KeybindingRowMenu",
+  PluginOriginalKeybindingRowMenu,
+);
 
-function KeybindingSourceBadge({ source }: { source: KeybindingRow["source"] }) {
+function PluginOriginalKeybindingSourceBadge({ source }: { source: KeybindingRow["source"] }) {
   const m = useMessages();
   if (source === "Default") return null;
   return (
@@ -1060,8 +1109,12 @@ function KeybindingSourceBadge({ source }: { source: KeybindingRow["source"] }) 
     </Badge>
   );
 }
+const KeybindingSourceBadge = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/KeybindingSourceBadge",
+  PluginOriginalKeybindingSourceBadge,
+);
 
-function KeybindingRowTitle({ row }: { row: KeybindingRow }) {
+function PluginOriginalKeybindingRowTitle({ row }: { row: KeybindingRow }) {
   const m = useMessages();
   return (
     <SharedTooltipTrigger render={<span className="flex items-center gap-2" />} label={row.command}>
@@ -1070,8 +1123,12 @@ function KeybindingRowTitle({ row }: { row: KeybindingRow }) {
     </SharedTooltipTrigger>
   );
 }
+const KeybindingRowTitle = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/KeybindingRowTitle",
+  PluginOriginalKeybindingRowTitle,
+);
 
-function KeybindingRowWhen({
+function PluginOriginalKeybindingRowWhen({
   row,
   editor,
   variables,
@@ -1098,8 +1155,12 @@ function KeybindingRowWhen({
     </span>
   );
 }
+const KeybindingRowWhen = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/KeybindingRowWhen",
+  PluginOriginalKeybindingRowWhen,
+);
 
-function KeybindingHoverRowMenu(props: {
+function PluginOriginalKeybindingHoverRowMenu(props: {
   row: KeybindingRow;
   isSaving: boolean;
   onReset: (row: KeybindingRow) => void;
@@ -1112,8 +1173,12 @@ function KeybindingHoverRowMenu(props: {
     </span>
   );
 }
+const KeybindingHoverRowMenu = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/KeybindingHoverRowMenu",
+  PluginOriginalKeybindingHoverRowMenu,
+);
 
-function KeybindingSettingsRow(props: KeybindingRowProps) {
+function PluginOriginalKeybindingSettingsRow(props: KeybindingRowProps) {
   const { row, isSaving, anchorId, allRows, variables, onSave, onReset, onUnassign, onRemove } =
     props;
   const editor = useKeybindingRowEditor({ row, allRows, onSave });
@@ -1151,6 +1216,10 @@ function KeybindingSettingsRow(props: KeybindingRowProps) {
     />
   );
 }
+const KeybindingSettingsRow = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/KeybindingSettingsRow",
+  PluginOriginalKeybindingSettingsRow,
+);
 
 function useNewKeybindingDraft({
   allRows,
@@ -1235,7 +1304,7 @@ interface NewKeybindingProps {
   onCancel: () => void;
 }
 
-function NewKeybindingCommandSelect({
+function PluginOriginalNewKeybindingCommandSelect({
   draft,
   commandOptions,
   allRows,
@@ -1308,8 +1377,12 @@ function NewKeybindingCommandSelect({
     </Combobox>
   );
 }
+const NewKeybindingCommandSelect = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/NewKeybindingCommandSelect",
+  PluginOriginalNewKeybindingCommandSelect,
+);
 
-function NewKeybindingKeyInput({
+function PluginOriginalNewKeybindingKeyInput({
   draft,
   autoFocus = false,
   className,
@@ -1340,8 +1413,12 @@ function NewKeybindingKeyInput({
     />
   );
 }
+const NewKeybindingKeyInput = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/NewKeybindingKeyInput",
+  PluginOriginalNewKeybindingKeyInput,
+);
 
-function NewKeybindingWhen({
+function PluginOriginalNewKeybindingWhen({
   draft,
   variables,
 }: {
@@ -1364,8 +1441,12 @@ function NewKeybindingWhen({
     />
   );
 }
+const NewKeybindingWhen = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/NewKeybindingWhen",
+  PluginOriginalNewKeybindingWhen,
+);
 
-function NewKeybindingCancelIcon({
+function PluginOriginalNewKeybindingCancelIcon({
   isSaving,
   onCancel,
 }: {
@@ -1395,8 +1476,12 @@ function NewKeybindingCancelIcon({
     </SharedTooltipTrigger>
   );
 }
+const NewKeybindingCancelIcon = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/NewKeybindingCancelIcon",
+  PluginOriginalNewKeybindingCancelIcon,
+);
 
-function NewKeybindingSettingsRow(props: NewKeybindingProps) {
+function PluginOriginalNewKeybindingSettingsRow(props: NewKeybindingProps) {
   const { commandOptions, allRows, variables, isSaving, onSave, onCancel } = props;
   const draft = useNewKeybindingDraft({ allRows, onSave });
   const gt = useGT();
@@ -1432,6 +1517,10 @@ function NewKeybindingSettingsRow(props: NewKeybindingProps) {
     />
   );
 }
+const NewKeybindingSettingsRow = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/NewKeybindingSettingsRow",
+  PluginOriginalNewKeybindingSettingsRow,
+);
 
 interface KeybindingsGroupsProps extends KeybindingRowActions {
   groups: ReadonlyArray<KeybindingGroup>;
@@ -1439,7 +1528,7 @@ interface KeybindingsGroupsProps extends KeybindingRowActions {
   savingCommand: KeybindingCommand | null;
 }
 
-function KeybindingsGroups(props: KeybindingsGroupsProps) {
+function PluginOriginalKeybindingsGroups(props: KeybindingsGroupsProps) {
   const { groups, anchorIds, savingCommand, ...rowActions } = props;
   const m = useMessages();
   return groups.map((group) => (
@@ -1456,6 +1545,10 @@ function KeybindingsGroups(props: KeybindingsGroupsProps) {
     </SettingsSection>
   ));
 }
+const KeybindingsGroups = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/KeybindingsGroups",
+  PluginOriginalKeybindingsGroups,
+);
 
 function KeybindingsGroupsSkeleton() {
   return (
@@ -1472,7 +1565,7 @@ function KeybindingsGroupsSkeleton() {
   );
 }
 
-function BrowserKeybindingNotice() {
+function PluginOriginalBrowserKeybindingNotice() {
   const gt = useGT();
   const message = gt`The browser may claim some shortcuts first. The desktop app receives them all.`;
   return (
@@ -1491,6 +1584,10 @@ function BrowserKeybindingNotice() {
     </Tooltip>
   );
 }
+const BrowserKeybindingNotice = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/BrowserKeybindingNotice",
+  PluginOriginalBrowserKeybindingNotice,
+);
 
 function keybindingAnchorIds(rows: ReturnType<typeof buildKeybindingRows>) {
   const ids = new Map<string, string>();
@@ -1515,7 +1612,7 @@ function useKeybindingCatalog() {
   };
 }
 
-export function KeybindingsSettingsPanel() {
+export function PluginOriginalKeybindingsSettingsPanel() {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
   const m = useMessages();
@@ -1775,3 +1872,7 @@ export function KeybindingsSettingsPanel() {
     </SettingsPageContainer>
   );
 }
+export const KeybindingsSettingsPanel = definePluginComponent(
+  "component:components/settings/KeybindingsSettings/KeybindingsSettingsPanel",
+  PluginOriginalKeybindingsSettingsPanel,
+);

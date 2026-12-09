@@ -1,8 +1,9 @@
+import { definePluginComponent } from "~/plugins/features";
 import type { ComponentProps } from "react";
 
 import { cn } from "~/lib/utils";
 
-function Shell({
+function PluginOriginalShell({
   contextRow = false,
   className,
   ...props
@@ -29,11 +30,15 @@ function Shell({
     />
   );
 }
+const Shell = definePluginComponent(
+  "component:components/chat/ComposerSurface/Shell",
+  PluginOriginalShell,
+);
 
 const outlineClasses =
   "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-(--chat-composer-contrast-outline) dark:after:inset-shadow-2xs dark:after:inset-shadow-(color:--chat-composer-highlight)";
 
-function Host({ className, ...props }: ComponentProps<"div">) {
+function PluginOriginalHost({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="composer-host"
@@ -48,6 +53,10 @@ function Host({ className, ...props }: ComponentProps<"div">) {
     />
   );
 }
+const Host = definePluginComponent(
+  "component:components/chat/ComposerSurface/Host",
+  PluginOriginalHost,
+);
 
 export function composerMainSurfaceClassName(className?: string) {
   return cn(
@@ -63,7 +72,7 @@ export function composerMainSurfaceClassName(className?: string) {
 }
 
 /** A row under the card (environment, worktree, branch); page-coloured glass hides the timeline scrolling behind it. */
-function ContextStrip({ className, ...props }: ComponentProps<"div">) {
+function PluginOriginalContextStrip({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="composer-context-strip"
@@ -75,5 +84,51 @@ function ContextStrip({ className, ...props }: ComponentProps<"div">) {
     />
   );
 }
+const ContextStrip = definePluginComponent(
+  "component:components/chat/ComposerSurface/ContextStrip",
+  PluginOriginalContextStrip,
+);
 
-export const ComposerSurface = { Shell, Host, ContextStrip };
+const Main = definePluginComponent(
+  "component:components/chat/ComposerSurface/Main",
+  function ComposerMain({ className, ...props }: ComponentProps<"div">) {
+    return (
+      <div
+        data-chat-composer-main-surface="true"
+        className={composerMainSurfaceClassName(className)}
+        {...props}
+      />
+    );
+  },
+);
+
+const Body = definePluginComponent(
+  "component:components/chat/ComposerSurface/Body",
+  function ComposerBody({ className, ...props }: ComponentProps<"div">) {
+    return (
+      <div
+        data-chat-composer-body="true"
+        className={cn("relative px-3 pb-2 pt-3.5 sm:px-4 sm:pt-4", className)}
+        {...props}
+      />
+    );
+  },
+);
+
+const Toolbar = definePluginComponent(
+  "component:components/chat/ComposerSurface/Toolbar",
+  function ComposerToolbar({ className, ...props }: ComponentProps<"div">) {
+    return (
+      <div
+        data-chat-composer-footer="true"
+        className={cn(
+          "flex min-w-0 flex-nowrap items-center justify-between gap-2 overflow-visible px-3 pb-3 sm:px-4 sm:pb-4",
+          className,
+        )}
+        {...props}
+      />
+    );
+  },
+);
+
+export const ComposerSurface = { Shell, Host, Main, ContextStrip, Body, Toolbar };

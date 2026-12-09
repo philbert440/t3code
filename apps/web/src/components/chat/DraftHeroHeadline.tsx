@@ -50,6 +50,12 @@ import { InlineButton } from "../ui/button";
 import { DraftProjectName } from "./DraftProjectName";
 import { DraftHeroProjectHeading } from "./DraftHeroProjectHeading";
 import { TriageDraftHero } from "./TriageDraftHero";
+import { definePluginComponent } from "~/plugins/features";
+
+export const DraftHeroHeadline = definePluginComponent(
+  "component:components/chat/DraftHeroHeadline/DraftHeroHeadline",
+  PluginOriginalDraftHeroHeadline,
+);
 
 const ADD_PROJECT_VALUE = "add-project";
 
@@ -64,7 +70,7 @@ interface DraftHeroHeadlineProps {
   readonly activeProjectTitle: string | null;
 }
 
-export function DraftHeroHeadline({
+function PluginOriginalDraftHeroHeadline({
   draftId,
   activeProjectRef,
   activeProjectTitle,
@@ -186,7 +192,9 @@ export function DraftHeroHeadline({
     }
     pendingScratchRef.current = null;
     if (!moveDraftToProject(draftId, project)) {
-      return openProjectDraft(scopeProjectRef(project.environmentId, project.id));
+      const projectRef = scopeProjectRef(project.environmentId, project.id);
+      const group = useComposerDraftStore.getState().getDraftSession(draftId)?.group;
+      return group ? openProjectDraft(projectRef, { group }) : openProjectDraft(projectRef);
     }
   };
   const startScratch = async (): Promise<boolean> => {

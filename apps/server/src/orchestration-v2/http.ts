@@ -1,3 +1,4 @@
+import { builtinHttpApiGroup } from "../plugins/httpComposition.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import {
   AuthOrchestrationReadScope,
@@ -13,7 +14,6 @@ import * as Result from "effect/Result";
 import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import { HttpApiSchemaError } from "effect/http-api/HttpApiError";
 import * as SqlClient from "effect/sql/SqlClient";
 
@@ -67,7 +67,7 @@ function isThreadNotFound(error: unknown): boolean {
   );
 }
 
-export const layer = HttpApiBuilder.group(
+export const layer = builtinHttpApiGroup("t3.http")(
   EnvironmentHttpApi,
   "orchestration",
   Effect.fnUntraced(function* (handlers) {

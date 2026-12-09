@@ -29,6 +29,7 @@ import { getVirtualizedScrollFadeClassName } from "./ui/scroll-area";
 import { ProjectPinButton } from "./ProjectPinButton";
 import { SearchMatchHintLine, ThreadSearchMatchExcerpt } from "./ThreadSearchMatch";
 import { PickerRowContent } from "./ui/picker-row-content";
+import { definePluginComponent } from "~/plugins/features";
 
 interface CommandPaletteResultsProps {
   emptyStateMessage?: string;
@@ -39,7 +40,10 @@ interface CommandPaletteResultsProps {
   onExecuteItem: (item: CommandPaletteActionItem | CommandPaletteSubmenuItem) => void;
 }
 
-function CommandPaletteEmptyState(props: { emptyStateMessage?: string; isActionsOnly: boolean }) {
+function PluginOriginalCommandPaletteEmptyState(props: {
+  emptyStateMessage?: string;
+  isActionsOnly: boolean;
+}) {
   return (
     <div className="py-10 text-center text-sm text-muted-foreground">
       {props.emptyStateMessage ??
@@ -51,8 +55,12 @@ function CommandPaletteEmptyState(props: { emptyStateMessage?: string; isActions
     </div>
   );
 }
+const CommandPaletteEmptyState = definePluginComponent(
+  "component:components/CommandPaletteResults/CommandPaletteEmptyState",
+  PluginOriginalCommandPaletteEmptyState,
+);
 
-export function CommandPaletteResults(props: CommandPaletteResultsProps) {
+function PluginOriginalCommandPaletteResults(props: CommandPaletteResultsProps) {
   if (props.groups.length === 0) {
     return <CommandPaletteEmptyState {...props} />;
   }
@@ -82,6 +90,10 @@ export function CommandPaletteResults(props: CommandPaletteResultsProps) {
     </CommandList>
   );
 }
+export const CommandPaletteResults = definePluginComponent(
+  "component:components/CommandPaletteResults/CommandPaletteResults",
+  PluginOriginalCommandPaletteResults,
+);
 
 export function scrollCommandPaletteRowIntoView(
   list: LegendListRef | null,
@@ -120,7 +132,9 @@ interface CommandPaletteVirtualizedResultsProps extends Omit<CommandPaletteResul
 
 /** Pass flat items with virtualized to Command, scroll highlights via listRef, and handle Enter for
  * unmounted rows. */
-export function CommandPaletteVirtualizedResults(props: CommandPaletteVirtualizedResultsProps) {
+function PluginOriginalCommandPaletteVirtualizedResults(
+  props: CommandPaletteVirtualizedResultsProps,
+) {
   const { listRef } = props;
   // The palette rebuilds its handler every render; a stable one keeps rows from re-rendering.
   const onExecuteItem = useStableCallback(props.onExecuteItem);
@@ -188,6 +202,10 @@ export function CommandPaletteVirtualizedResults(props: CommandPaletteVirtualize
     </CommandListVirtualized>
   );
 }
+export const CommandPaletteVirtualizedResults = definePluginComponent(
+  "component:components/CommandPaletteResults/CommandPaletteVirtualizedResults",
+  PluginOriginalCommandPaletteVirtualizedResults,
+);
 
 /**
  * Project and environment for a thread row whose second line shows a message
@@ -247,7 +265,7 @@ function CommandPaletteResultContent({
   );
 }
 
-function DisabledCommandPaletteResultRow(props: {
+function PluginOriginalDisabledCommandPaletteResultRow(props: {
   item: CommandPaletteActionItem | CommandPaletteSubmenuItem;
 }) {
   return (
@@ -257,8 +275,12 @@ function DisabledCommandPaletteResultRow(props: {
     </div>
   );
 }
+const DisabledCommandPaletteResultRow = definePluginComponent(
+  "component:components/CommandPaletteResults/DisabledCommandPaletteResultRow",
+  PluginOriginalDisabledCommandPaletteResultRow,
+);
 
-function CommandPaletteResultRow(props: {
+function PluginOriginalCommandPaletteResultRow(props: {
   index?: number;
   item: CommandPaletteActionItem | CommandPaletteSubmenuItem;
   isActive: boolean;
@@ -316,3 +338,7 @@ function CommandPaletteResultRow(props: {
     </CommandItem>
   );
 }
+const CommandPaletteResultRow = definePluginComponent(
+  "component:components/CommandPaletteResults/CommandPaletteResultRow",
+  PluginOriginalCommandPaletteResultRow,
+);

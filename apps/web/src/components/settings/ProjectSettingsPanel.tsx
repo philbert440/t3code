@@ -67,11 +67,16 @@ import { readUnloadedThreadCount } from "../../state/olderSettledShelf";
 import { settingsScopeEnvironmentLabels } from "./settingsScopeAxis";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { TooltipPath } from "../ui/tooltip";
+import { definePluginComponent } from "~/plugins/features";
 
-const ProjectIconPickerDialog = lazy(() =>
+const PluginOriginalProjectIconPickerDialog = lazy(() =>
   import("./ProjectIconPickerDialog").then((module) => ({
     default: module.ProjectIconPickerDialog,
   })),
+);
+const ProjectIconPickerDialog = definePluginComponent(
+  "component:components/settings/ProjectSettingsPanel/ProjectIconPickerDialog",
+  PluginOriginalProjectIconPickerDialog,
 );
 
 function isGroupingSelection(value: unknown): value is SidebarProjectGroupingMode | "inherit" {
@@ -171,7 +176,7 @@ function sameProjectSelection(a: ProjectSelection | null, b: ProjectSelection): 
   );
 }
 
-export function ProjectSettingsPanel({
+function PluginOriginalProjectSettingsPanel({
   projectKey,
   environmentId = null,
   checkoutKey = null,
@@ -259,8 +264,12 @@ export function ProjectSettingsPanel({
     />
   );
 }
+export const ProjectSettingsPanel = definePluginComponent(
+  "component:components/settings/ProjectSettingsPanel/ProjectSettingsPanel",
+  PluginOriginalProjectSettingsPanel,
+);
 
-function ProjectDetail({
+function PluginOriginalProjectDetail({
   group,
   allMembers,
   hasOtherMembers,
@@ -760,3 +769,7 @@ function ProjectDetail({
     </>
   );
 }
+const ProjectDetail = definePluginComponent(
+  "component:components/settings/ProjectSettingsPanel/ProjectDetail",
+  PluginOriginalProjectDetail,
+);

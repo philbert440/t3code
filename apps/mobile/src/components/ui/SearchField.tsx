@@ -3,6 +3,7 @@ import { Pressable, TextInput, type TextInputInstance, View } from "react-native
 
 import { SymbolView } from "./AppSymbol";
 import { useAndroidControlSizing } from "./useAndroidControlSizing";
+import { defineNativePluginFeature } from "../../plugins/features";
 
 export interface SearchFieldProps {
   readonly autoFocus?: boolean;
@@ -16,7 +17,7 @@ export interface SearchFieldProps {
   readonly onClear?: () => void;
 }
 
-export function SearchField({
+function BuiltinSearchField({
   inputRef,
   autoFocus = true,
   accessibilityLabel,
@@ -96,3 +97,7 @@ export function SearchField({
     </View>
   );
 }
+export const SearchField = defineNativePluginFeature(
+  "native.components.ui.search-field",
+  BuiltinSearchField,
+);

@@ -11,6 +11,7 @@ import { cn } from "~/lib/utils";
 import { markdownProseDirection } from "~/textDirection";
 import { type PromptStashEntry } from "../../promptStashStore";
 import { ComposerBanner } from "./ComposerBanner";
+import { definePluginComponent } from "~/plugins/features";
 
 const SNIPPET_MAX_CHARS = 90;
 const COMPOSER_TEXTBOX_SELECTOR = 'textarea, [role="textbox"]';
@@ -94,7 +95,7 @@ function stashEntrySnippet(entry: PromptStashEntry, resolve: MessageResolver = m
 }
 
 /** Window capture gives the open menu priority over composer key handlers. */
-export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
+const PluginOriginalComposerStashMenu = memo(function ComposerStashMenu(props: {
   entries: ReadonlyArray<PromptStashEntry>;
   stashShortcutLabel: string | null;
   composerFormRef: RefObject<HTMLFormElement | null>;
@@ -379,3 +380,7 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
     </ComposerBanner.Root>
   );
 });
+export const ComposerStashMenu = definePluginComponent(
+  "component:components/chat/ComposerStashMenu/ComposerStashMenu",
+  PluginOriginalComposerStashMenu,
+);

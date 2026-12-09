@@ -12,11 +12,12 @@ import { useThreadSearch } from "~/state/queries";
 import { threadLinkCandidates, threadLinkMatcher } from "./ThreadLinkPicker.logic";
 import { Command, CommandInput, CommandItem, CommandList } from "./ui/command";
 import { PickerRowContent } from "./ui/picker-row-content";
+import { definePluginComponent } from "~/plugins/features";
 
 type ThreadShell = ReturnType<typeof useVisibleThreadShells>[number];
 
 /** Search over an environment's unarchived threads, to link one to a pull request or an issue. */
-export function ThreadLinkPicker({
+function PluginOriginalThreadLinkPicker({
   environmentId,
   pending,
   isLinked,
@@ -117,3 +118,7 @@ export function ThreadLinkPicker({
     </Command>
   );
 }
+export const ThreadLinkPicker = definePluginComponent(
+  "component:components/ThreadLinkPicker/ThreadLinkPicker",
+  PluginOriginalThreadLinkPicker,
+);

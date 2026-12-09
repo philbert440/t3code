@@ -1,11 +1,12 @@
 import { View } from "react-native";
 
 import { cn } from "../../lib/cn";
+import { defineNativePluginFeature } from "../../plugins/features";
 
 // Material's radio, drawn with views: a Compose RadioButton needs a Compose host per row, and
 // mounting hundreds of those made long pickers stutter while scrolling.
 /** The enclosing radio row owns selection, touch and accessibility. */
-export function RadioIndicator({ selected }: { readonly selected: boolean }) {
+function BuiltinRadioIndicator({ selected }: { readonly selected: boolean }) {
   return (
     <View
       pointerEvents="none"
@@ -23,3 +24,7 @@ export function RadioIndicator({ selected }: { readonly selected: boolean }) {
     </View>
   );
 }
+export const RadioIndicator = defineNativePluginFeature(
+  "native.components.ui.radio-indicator",
+  BuiltinRadioIndicator,
+);

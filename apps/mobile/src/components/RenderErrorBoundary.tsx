@@ -7,6 +7,12 @@ import { AppText as Text } from "./ui/AppText";
 import { Button } from "./ui/Button";
 import { copyTextWithHaptic } from "../lib/copyTextWithHaptic";
 import { errorDetailsPreview } from "./RenderErrorBoundary.logic";
+import { defineNativePluginFeature } from "../plugins/features";
+
+export const RenderFailureView = defineNativePluginFeature(
+  "native.components.render-error-boundary.render-failure-view",
+  BuiltinRenderFailureView,
+);
 
 interface RenderErrorBoundaryProps {
   readonly children: ReactNode;
@@ -40,7 +46,7 @@ function errorDetails(error: unknown, componentStack?: string): string {
     : description;
 }
 
-export class RenderErrorBoundary extends Component<
+class BuiltinRenderErrorBoundary extends Component<
   RenderErrorBoundaryProps,
   RenderErrorBoundaryState
 > {
@@ -88,8 +94,12 @@ export class RenderErrorBoundary extends Component<
     });
   }
 }
+export const RenderErrorBoundary = defineNativePluginFeature(
+  "native.components.render-error-boundary",
+  BuiltinRenderErrorBoundary,
+);
 
-export function RenderFailureView(
+function BuiltinRenderFailureView(
   props: RenderFailureProps & {
     readonly title?: string;
     readonly bottomInset?: number;

@@ -10,8 +10,14 @@ import { ProviderAuthenticationSection } from "./ProviderAuthenticationSection";
 import { ProviderSetupSection } from "./ProviderSetupSection";
 import { SettingsGroup } from "./SettingsGroup";
 import { SettingsRow } from "./settingsLayout";
+import { definePluginComponent } from "~/plugins/features";
 
-export function ProviderWizardAuthenticationStep({
+export const ProviderWizardAuthenticationStep = definePluginComponent(
+  "component:components/settings/ProviderWizardAuthenticationStep/ProviderWizardAuthenticationStep",
+  PluginOriginalProviderWizardAuthenticationStep,
+);
+
+function PluginOriginalProviderWizardAuthenticationStep({
   environmentId,
   environmentLabel,
   instanceId,

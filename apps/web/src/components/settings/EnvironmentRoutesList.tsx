@@ -49,8 +49,9 @@ import { useAtomCommand } from "~/state/use-atom-command";
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { stackedThreadToast, toastManager } from "../ui/toast";
+import { definePluginComponent } from "~/plugins/features";
 
-export function EnvironmentRoutesList({
+function PluginOriginalEnvironmentRoutesList({
   environment,
   onAddRoute,
 }: {
@@ -173,8 +174,12 @@ ${{ address }}`,
     </div>
   );
 }
+export const EnvironmentRoutesList = definePluginComponent(
+  "component:components/settings/EnvironmentRoutesList/EnvironmentRoutesList",
+  PluginOriginalEnvironmentRoutesList,
+);
 
-function SortableRouteRow({
+function PluginOriginalSortableRouteRow({
   route,
   position,
   inUse,
@@ -309,3 +314,7 @@ function SortableRouteRow({
     </li>
   );
 }
+const SortableRouteRow = definePluginComponent(
+  "component:components/settings/EnvironmentRoutesList/SortableRouteRow",
+  PluginOriginalSortableRouteRow,
+);

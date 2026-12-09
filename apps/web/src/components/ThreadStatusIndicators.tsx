@@ -78,6 +78,7 @@ import {
   type PullRequestGlyphIcon,
 } from "./pullRequest/pullRequestIcons";
 import { resolvePullRequestState } from "./pullRequest/pullRequestPresentation";
+import { definePluginComponent } from "~/plugins/features";
 
 export interface PrStatusIndicator {
   label: string;
@@ -518,7 +519,7 @@ function resolveThreadPullRequestBadgePresentation(
   };
 }
 
-export function ThreadPullRequestBadgeControl({
+function PluginOriginalThreadPullRequestBadgeControl({
   render,
   badge,
   environmentId,
@@ -563,8 +564,12 @@ export function ThreadPullRequestBadgeControl({
     />
   );
 }
+export const ThreadPullRequestBadgeControl = definePluginComponent(
+  "component:components/ThreadStatusIndicators/ThreadPullRequestBadgeControl",
+  PluginOriginalThreadPullRequestBadgeControl,
+);
 
-function PullRequestBadge({
+function PluginOriginalPullRequestBadge({
   render,
   presentation,
   opensList,
@@ -646,6 +651,10 @@ function PullRequestBadge({
     </ThreadLinkBadge>
   );
 }
+const PullRequestBadge = definePluginComponent(
+  "component:components/ThreadStatusIndicators/PullRequestBadge",
+  PluginOriginalPullRequestBadge,
+);
 
 type ThreadLinkBadgeSide = "top" | "right";
 
@@ -732,7 +741,7 @@ export function LinkedItemsOverflow({
   );
 }
 
-export function ThreadPullRequestsMiniList({
+function PluginOriginalThreadPullRequestsMiniList({
   environmentId,
   projectId,
   pullRequests,
@@ -767,6 +776,10 @@ export function ThreadPullRequestsMiniList({
     </>
   );
 }
+export const ThreadPullRequestsMiniList = definePluginComponent(
+  "component:components/ThreadStatusIndicators/ThreadPullRequestsMiniList",
+  PluginOriginalThreadPullRequestsMiniList,
+);
 
 function LinkedPullRequestMiniListItem({
   environmentId,
@@ -807,7 +820,7 @@ function LinkedPullRequestMiniListItem({
   );
 }
 
-function ThreadPullRequestMiniListItem({
+function PluginOriginalThreadPullRequestMiniListItem({
   number,
   url,
   title,
@@ -857,6 +870,10 @@ function ThreadPullRequestMiniListItem({
     </li>
   );
 }
+const ThreadPullRequestMiniListItem = definePluginComponent(
+  "component:components/ThreadStatusIndicators/ThreadPullRequestMiniListItem",
+  PluginOriginalThreadPullRequestMiniListItem,
+);
 
 export function prStatusIndicator(
   pr: ThreadPr,
@@ -883,7 +900,7 @@ export function prStatusIndicator(
   };
 }
 
-export function ChangeRequestStatusIcon({
+function PluginOriginalChangeRequestStatusIcon({
   state,
   isDraft = false,
   className,
@@ -894,8 +911,12 @@ export function ChangeRequestStatusIcon({
   const presentation = resolvePullRequestState({ state, isDraft });
   return <presentation.Icon className={className} />;
 }
+export const ChangeRequestStatusIcon = definePluginComponent(
+  "component:components/ThreadStatusIndicators/ChangeRequestStatusIcon",
+  PluginOriginalChangeRequestStatusIcon,
+);
 
-function PrStatusTooltipContent({ status }: { status: PrStatusIndicator }) {
+function PluginOriginalPrStatusTooltipContent({ status }: { status: PrStatusIndicator }) {
   return (
     <span className="flex max-w-[min(34rem,calc(100vw-2rem))] items-stretch overflow-hidden whitespace-nowrap">
       <span className="shrink-0 pr-2 font-medium">{status.tooltipLead}</span>
@@ -904,6 +925,10 @@ function PrStatusTooltipContent({ status }: { status: PrStatusIndicator }) {
     </span>
   );
 }
+const PrStatusTooltipContent = definePluginComponent(
+  "component:components/ThreadStatusIndicators/PrStatusTooltipContent",
+  PluginOriginalPrStatusTooltipContent,
+);
 
 export function resolveDisplayedThreadPr(input: {
   threadBranch: string | null;
@@ -1058,7 +1083,7 @@ export function ThreadWorktreeIndicator({
   );
 }
 
-function ThreadStatusLabel({
+function PluginOriginalThreadStatusLabel({
   status,
   compact = false,
 }: {
@@ -1108,8 +1133,12 @@ function ThreadStatusLabel({
     </SharedTooltipTrigger>
   );
 }
+const ThreadStatusLabel = definePluginComponent(
+  "component:components/ThreadStatusIndicators/ThreadStatusLabel",
+  PluginOriginalThreadStatusLabel,
+);
 
-export function ThreadRowLeadingStatus({ thread }: { thread: SidebarThreadSummary }) {
+function PluginOriginalThreadRowLeadingStatus({ thread }: { thread: SidebarThreadSummary }) {
   const gt = useGT();
   const m = useMessages();
   const { leaseLiveStatus, rowRef } = useSidebarRowSubscriptionLease(false);
@@ -1215,8 +1244,12 @@ export function ThreadRowLeadingStatus({ thread }: { thread: SidebarThreadSummar
     </span>
   );
 }
+export const ThreadRowLeadingStatus = definePluginComponent(
+  "component:components/ThreadStatusIndicators/ThreadRowLeadingStatus",
+  PluginOriginalThreadRowLeadingStatus,
+);
 
-export function ThreadRowTrailingStatus({ thread }: { thread: SidebarThreadSummary }) {
+function PluginOriginalThreadRowTrailingStatus({ thread }: { thread: SidebarThreadSummary }) {
   const gt = useGT();
   const m = useMessages();
   const runningTerminalIds = useThreadRunningTerminalIds({
@@ -1275,6 +1308,10 @@ export function ThreadRowTrailingStatus({ thread }: { thread: SidebarThreadSumma
     </span>
   );
 }
+export const ThreadRowTrailingStatus = definePluginComponent(
+  "component:components/ThreadStatusIndicators/ThreadRowTrailingStatus",
+  PluginOriginalThreadRowTrailingStatus,
+);
 
 function settledPrHoverColorClass(state: ThreadPullRequestBadge["state"]): string {
   switch (state) {

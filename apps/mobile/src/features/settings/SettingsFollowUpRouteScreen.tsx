@@ -13,6 +13,7 @@ import { ListChoiceRow as SettingsChoiceRow } from "../../components/ui/ListChoi
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
 import { SettingsScreen } from "./components/SettingsScreen";
+import { defineNativePluginFeature } from "../../plugins/features";
 
 const FOLLOW_UP_OPTIONS: ReadonlyArray<{
   readonly behavior: FollowUpBehavior;
@@ -31,7 +32,7 @@ const FOLLOW_UP_OPTIONS: ReadonlyArray<{
   },
 ];
 
-export function SettingsFollowUpRouteScreen() {
+function BuiltinSettingsFollowUpRouteScreen() {
   const gt = useGT();
   const m = useMessages();
   const insets = useSafeAreaInsets();
@@ -93,3 +94,7 @@ export function SettingsFollowUpRouteScreen() {
 
   return <SettingsScreen title={gt`Chat`}>{content}</SettingsScreen>;
 }
+export const SettingsFollowUpRouteScreen = defineNativePluginFeature(
+  "settings.follow-ups",
+  BuiltinSettingsFollowUpRouteScreen,
+);

@@ -1,3 +1,4 @@
+import * as Logger from "effect/Logger";
 import { assert, it } from "@effect/vitest";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -9,6 +10,7 @@ import {
   VcsProcessTimeoutError,
 } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { PluginKernel, layerWithEnabled } from "@t3tools/shared/pluginKernel";
 import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -19,6 +21,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
+import * as Ref from "effect/Ref";
 import * as Scope from "effect/Scope";
 import * as TestClock from "effect/testing/TestClock";
 
@@ -64,6 +67,7 @@ const layerRealGit = GitVcsDriver.layer.pipe(Layer.provide(VcsProcess.layer));
 interface HarnessOptions {
   readonly vcsProcess?: Layer.Layer<VcsProcess.VcsProcess>;
   readonly git?: typeof layerRealGit;
+  readonly gitWorkflow?: Layer.Layer<GitWorkflow.GitWorkflowService>;
   readonly projects?: (
     real: ProjectService.ProjectService["Service"],
   ) => ProjectService.ProjectService["Service"];
@@ -82,7 +86,7 @@ const layer = (baseDir: string, options?: HarnessOptions) =>
     Layer.provideMerge(RuntimeLayer.layerProjectService),
     Layer.provideMerge(layerEnrichment),
     Layer.provideMerge(WorkspacePaths.layer),
-    Layer.provideMerge(layerGitWorkflow(options?.vcsProcess)),
+    Layer.provideMerge(options?.gitWorkflow ?? layerGitWorkflow(options?.vcsProcess)),
     Layer.provideMerge(options?.git ?? layerRealGit),
     Layer.provideMerge(SqlitePersistence.layerMemory),
     Layer.provideMerge(ServerSettings.layerTest()),
@@ -118,6 +122,85 @@ const git = (cwd: string, args: ReadonlyArray<string>) =>
 const requireRoot = Effect.gen(function* () {
   const scratch = yield* ManagedProjectFolders.ManagedProjectFolders;
   return Option.getOrThrow(yield* scratch.scratchRoot);
+});
+
+it.effect("boots without Git and probes Scratch again after Git is enabled", () =>
+  Effect.gen(function* () {
+    const kernel = yield* PluginKernel;
+    const probes = yield* Ref.make(0);
+    const gitWorkflow = Layer.effect(
+      GitWorkflow.GitWorkflowService,
+      Effect.gen(function* () {
+        const workflow = yield* GitWorkflow.GitWorkflowService;
+        return yield* kernel.registerBuiltin(
+          "t3.git",
+          GitWorkflow.GitWorkflowService.key,
+          Effect.succeed(workflow),
+        );
+      }),
+    ).pipe(
+      Layer.provide(
+        Layer.mock(GitWorkflow.GitWorkflowService)({
+          repositoryRoot: () => Ref.update(probes, (value) => value + 1).pipe(Effect.as(null)),
+        }),
+      ),
+    );
+    yield* withScratch(
+      ({ baseDir }) =>
+        Effect.gen(function* () {
+          const folders = yield* ManagedProjectFolders.ManagedProjectFolders;
+          const path = yield* Path.Path;
+          assert.isTrue(Option.isNone(yield* folders.scratchRoot));
+          assert.equal(yield* Ref.get(probes), 0);
+          const unavailable = yield* Effect.flip(folders.ensureScratchProject);
+          assert.equal(unavailable._tag, "ScratchUnavailableError");
+          yield* kernel.setEnabled("t3.git", true);
+          assert.equal(
+            Option.getOrThrow(yield* folders.scratchRoot),
+            path.join(baseDir, "scratch"),
+          );
+          assert.equal(
+            Option.getOrThrow(yield* folders.scratchRoot),
+            path.join(baseDir, "scratch"),
+          );
+          assert.equal(yield* Ref.get(probes), 1);
+        }),
+      { gitWorkflow },
+    );
+  }).pipe(Effect.scoped, Effect.provide(layerWithEnabled({ "t3.git": false }))),
+);
+
+it.effect("offers nothing, and says why once, when the data dir sits inside a Git checkout", () => {
+  const warnings: string[] = [];
+  const logger = Logger.make(({ logLevel, message }) => {
+    if (logLevel === "Warn") warnings.push(String(message));
+  });
+  return Effect.gen(function* () {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const checkout = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-scratch-repo-" });
+    yield* git(checkout, ["init", "--quiet"]);
+    const baseDir = path.join(checkout, ".t3");
+    yield* fileSystem.makeDirectory(baseDir);
+    const repositoryRoot = (yield* git(baseDir, ["rev-parse", "--show-toplevel"])).stdout.trim();
+    yield* Effect.gen(function* () {
+      const scratch = yield* ManagedProjectFolders.ManagedProjectFolders;
+      assert.isTrue(Option.isNone(yield* scratch.scratchRoot));
+      assert.isFalse(yield* scratch.isScratchProject(ProjectId.make("project:any")));
+      const failure = yield* Effect.flip(scratch.ensureScratchProject);
+      assert.equal(failure._tag, "ScratchUnavailableError");
+      assert.include(failure.message, baseDir);
+      // The root prefixes the data dir, so it must appear on its own.
+      assert.include(failure.message.replaceAll(baseDir, ""), repositoryRoot);
+      yield* Effect.flip(scratch.ensureScratchProject);
+    }).pipe(
+      Effect.provide(
+        Layer.mergeAll(layer(baseDir), Logger.layer([logger], { mergeWithExisting: false })),
+      ),
+    );
+    assert.equal(warnings.length, 1);
+    assert.include(warnings[0], baseDir);
+  }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)));
 });
 
 it.effect("offers a Scratch folder when Git is not installed", () =>

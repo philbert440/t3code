@@ -15,7 +15,7 @@ import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments"
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { videoMimeType } from "@t3tools/shared/video";
 import { MessageCircleIcon, MousePointerClickIcon } from "lucide-react";
-import { createContext, type ReactElement, type ReactNode, use } from "react";
+import { type ReactElement, type ReactNode, use } from "react";
 import { msg, T, useGT, useMessages, plural, part } from "gt-react";
 import type { MessageResolver } from "../i18n/messages";
 import { ComposerContextActionsContext } from "./composerContextActions";
@@ -66,6 +66,8 @@ import {
   UnresolvedChip,
 } from "./contextChipParts";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
+import { createPluginContext } from "~/plugins/features";
+import { definePluginComponent } from "~/plugins/features";
 
 export interface ComposerImageContextAttachment extends Omit<ComposerImageAttachment, "file"> {
   readonly file: File | null;
@@ -109,7 +111,8 @@ export function uploadedContextRecordFromDraft(entry: ComposerDraftContextRecord
   return uploadedAttachmentContextRecord(entry.record, entry.upload, entry.contextId);
 }
 
-export const ComposerContextRecordsContext = createContext<ComposerDraftContextRecords>(
+export const ComposerContextRecordsContext = createPluginContext<ComposerDraftContextRecords>(
+  "components/composerContextPresentation/ComposerContextRecordsContext",
   EMPTY_COMPOSER_CONTEXT_RECORDS,
 );
 
@@ -196,7 +199,7 @@ export function composerContextRecordsFromDraft(input: {
   return records;
 }
 
-function ContextChip(props: {
+function PluginOriginalContextChip(props: {
   icon: ReactElement;
   label: string;
   kindLabel: string;
@@ -228,6 +231,10 @@ function ContextChip(props: {
     />
   );
 }
+const ContextChip = definePluginComponent(
+  "component:components/composerContextPresentation/ContextChip",
+  PluginOriginalContextChip,
+);
 
 function useUploadStatusSuffix(
   key: string,
@@ -250,7 +257,7 @@ function attachmentTooltip(
   return lines.join("\n");
 }
 
-function ImageContextChip(props: {
+function PluginOriginalImageContextChip(props: {
   record: ComposerImageContextAttachment;
   upload: AttachmentUploadState | undefined;
 }) {
@@ -274,8 +281,12 @@ function ImageContextChip(props: {
     />
   );
 }
+const ImageContextChip = definePluginComponent(
+  "component:components/composerContextPresentation/ImageContextChip",
+  PluginOriginalImageContextChip,
+);
 
-function FileContextChip(props: {
+function PluginOriginalFileContextChip(props: {
   record: ComposerFileAttachment;
   upload: AttachmentUploadState | undefined;
 }) {
@@ -326,8 +337,15 @@ function FileContextChip(props: {
     />
   );
 }
+const FileContextChip = definePluginComponent(
+  "component:components/composerContextPresentation/FileContextChip",
+  PluginOriginalFileContextChip,
+);
 
-function PullRequestContextChip(props: { record: ReviewCommentContext; kind: ContextChipKind }) {
+function PluginOriginalPullRequestContextChip(props: {
+  record: ReviewCommentContext;
+  kind: ContextChipKind;
+}) {
   const actions = use(ComposerContextActionsContext);
   const messages = useMessages();
   const metadata = props.record.pullRequest;
@@ -343,8 +361,12 @@ function PullRequestContextChip(props: { record: ReviewCommentContext; kind: Con
     />
   );
 }
+const PullRequestContextChip = definePluginComponent(
+  "component:components/composerContextPresentation/PullRequestContextChip",
+  PluginOriginalPullRequestContextChip,
+);
 
-function ReviewCommentContextChip(props: {
+function PluginOriginalReviewCommentContextChip(props: {
   record: ReviewCommentContext;
   isPullRequest: boolean;
   detailsMode: ContextPresentationCapability["details"];
@@ -366,6 +388,10 @@ function ReviewCommentContextChip(props: {
     />
   );
 }
+const ReviewCommentContextChip = definePluginComponent(
+  "component:components/composerContextPresentation/ReviewCommentContextChip",
+  PluginOriginalReviewCommentContextChip,
+);
 
 function previewAnnotationTooltip(
   annotation: PreviewAnnotationPayload,
@@ -433,7 +459,11 @@ function previewAnnotationTooltip(
 
 const USER_MESSAGE_MARKDOWN: MarkdownExtensions = { userMessage: true, leadingWhitespace: true };
 
-function ComposerReviewCommentDetails({ comment }: { comment: ReviewCommentContext }) {
+function PluginOriginalComposerReviewCommentDetails({
+  comment,
+}: {
+  comment: ReviewCommentContext;
+}) {
   const messages = useMessages();
   return (
     <div className="space-y-2 overflow-hidden rounded-lg border border-border/70 bg-background/70 p-3">
@@ -464,8 +494,12 @@ function ComposerReviewCommentDetails({ comment }: { comment: ReviewCommentConte
     </div>
   );
 }
+const ComposerReviewCommentDetails = definePluginComponent(
+  "component:components/composerContextPresentation/ComposerReviewCommentDetails",
+  PluginOriginalComposerReviewCommentDetails,
+);
 
-function PreviewAnnotationContextChip(props: {
+function PluginOriginalPreviewAnnotationContextChip(props: {
   annotation: PreviewAnnotationPayload;
   screenshot: ComposerImageAttachment | undefined;
   detailsMode: ContextPresentationCapability["details"];
@@ -487,8 +521,12 @@ function PreviewAnnotationContextChip(props: {
     />
   );
 }
+const PreviewAnnotationContextChip = definePluginComponent(
+  "component:components/composerContextPresentation/PreviewAnnotationContextChip",
+  PluginOriginalPreviewAnnotationContextChip,
+);
 
-function ComposerPreviewAnnotationDetails({
+function PluginOriginalComposerPreviewAnnotationDetails({
   annotation,
   screenshot,
 }: {
@@ -518,6 +556,10 @@ function ComposerPreviewAnnotationDetails({
     </div>
   );
 }
+const ComposerPreviewAnnotationDetails = definePluginComponent(
+  "component:components/composerContextPresentation/ComposerPreviewAnnotationDetails",
+  PluginOriginalComposerPreviewAnnotationDetails,
+);
 
 function ComposerThreadContextChip(props: { record: ThreadContextRecord }) {
   const { environmentId } = use(ComposerContextActionsContext);
@@ -534,7 +576,7 @@ function ComposerThreadContextChip(props: { record: ThreadContextRecord }) {
   );
 }
 
-function UnresolvedContextChip(props: { label: string }) {
+function PluginOriginalUnresolvedContextChip(props: { label: string }) {
   const gt = useGT();
   return (
     <UnresolvedChip
@@ -543,6 +585,10 @@ function UnresolvedContextChip(props: { label: string }) {
     />
   );
 }
+const UnresolvedContextChip = definePluginComponent(
+  "component:components/composerContextPresentation/UnresolvedContextChip",
+  PluginOriginalUnresolvedContextChip,
+);
 
 interface ComposerContextRenderContext {
   label: string;
@@ -661,7 +707,7 @@ const composerContextPresentationRegistry = createContextPresentationRegistry<
   fallback: (_kind, _entry, context) => <UnresolvedContextChip label={context.label} />,
 });
 
-export function ComposerContextReferenceChip(props: {
+function PluginOriginalComposerContextReferenceChip(props: {
   kind: string;
   contextId: string;
   label: string;
@@ -671,3 +717,7 @@ export function ComposerContextReferenceChip(props: {
     label: props.label,
   });
 }
+export const ComposerContextReferenceChip = definePluginComponent(
+  "component:components/composerContextPresentation/ComposerContextReferenceChip",
+  PluginOriginalComposerContextReferenceChip,
+);

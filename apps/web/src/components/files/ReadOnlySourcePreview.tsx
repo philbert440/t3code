@@ -1,3 +1,4 @@
+import { definePluginComponent } from "~/plugins/features";
 import type { CodeViewItem, File as FileInstance, FileDiff, PostRenderPhase } from "@pierre/diffs";
 import type { FileOptions } from "@pierre/diffs/react";
 import { type ClipboardEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
@@ -38,7 +39,13 @@ const READ_ONLY_SOURCE_UNSAFE_CSS = `${FILE_LINK_REVEAL_UNSAFE_CSS}
 }
 `;
 
-export default function ReadOnlySourcePreview(props: {
+const ReadOnlySourcePreview = definePluginComponent(
+  "component:components/files/ReadOnlySourcePreview/ReadOnlySourcePreview",
+  PluginOriginalReadOnlySourcePreview,
+);
+export default ReadOnlySourcePreview;
+
+function PluginOriginalReadOnlySourcePreview(props: {
   readonly name: string;
   readonly text: string;
   readonly cacheKey?: string;

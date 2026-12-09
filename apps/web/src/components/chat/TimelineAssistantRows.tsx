@@ -31,8 +31,38 @@ import { useV2ItemSupport } from "../../state/v2ItemSupport";
 import { TimelineRowCtx, TimelineRowActivityCtx, type TimelineRow } from "./timelineRowContext";
 import { MESSAGE_HEADING_LEVEL, MessageAuthorHeading } from "./TimelineRowParts";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { definePluginComponent } from "~/plugins/features";
 
-export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {
+export const AssistantTimelineRow = definePluginComponent(
+  "component:components/chat/TimelineAssistantRows/AssistantTimelineRow",
+  PluginOriginalAssistantTimelineRow,
+);
+const AssistantForkButton = definePluginComponent(
+  "component:components/chat/TimelineAssistantRows/AssistantForkButton",
+  PluginOriginalAssistantForkButton,
+);
+export const AssistantMetaTimelineRow = definePluginComponent(
+  "component:components/chat/TimelineAssistantRows/AssistantMetaTimelineRow",
+  PluginOriginalAssistantMetaTimelineRow,
+);
+const AssistantMessageMeta = definePluginComponent(
+  "component:components/chat/TimelineAssistantRows/AssistantMessageMeta",
+  PluginOriginalAssistantMessageMeta,
+);
+const AssistantCopyButton = definePluginComponent(
+  "component:components/chat/TimelineAssistantRows/AssistantCopyButton",
+  PluginOriginalAssistantCopyButton,
+);
+export const ProposedPlanTimelineRow = definePluginComponent(
+  "component:components/chat/TimelineAssistantRows/ProposedPlanTimelineRow",
+  PluginOriginalProposedPlanTimelineRow,
+);
+
+function PluginOriginalAssistantTimelineRow({
+  row,
+}: {
+  row: Extract<TimelineRow, { kind: "message" }>;
+}) {
   const ctx = use(TimelineRowCtx);
   const gt = useGT();
   // The timeline holds a streaming message's row while only its text grows.
@@ -80,6 +110,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
                   : []
               }
               threadRef={ctx.threadRef ?? undefined}
+              environmentId={ctx.activeThreadEnvironmentId}
               isStreaming={Boolean(row.message.streaming)}
               streamingId={row.message.id}
               lineBreaks={shouldPreserveAssistantLineBreaks(messageText)}
@@ -146,7 +177,7 @@ export function SentMessageTimelineRow({
   );
 }
 
-function AssistantForkButton({
+function PluginOriginalAssistantForkButton({
   projectedItem,
 }: {
   readonly projectedItem: NonNullable<Extract<TimelineRow, { kind: "message" }>["projectedItem"]>;
@@ -196,7 +227,7 @@ function AssistantForkButton({
   );
 }
 
-export function AssistantMetaTimelineRow({
+function PluginOriginalAssistantMetaTimelineRow({
   row,
 }: {
   row: Extract<TimelineRow, { kind: "assistant-meta" }>;
@@ -215,7 +246,7 @@ export function AssistantMetaTimelineRow({
   );
 }
 
-function AssistantMessageMeta({
+function PluginOriginalAssistantMessageMeta({
   className,
   projectedItem,
   message,
@@ -329,7 +360,7 @@ function AssistantStatusBadge({ status }: { status: string }) {
   );
 }
 
-function AssistantCopyButton({
+function PluginOriginalAssistantCopyButton({
   message,
   showCopyButton,
   streaming,
@@ -351,7 +382,7 @@ function AssistantCopyButton({
   return <MessageCopyButton text={assistantCopyState.text ?? ""} variant="ghost" />;
 }
 
-export function ProposedPlanTimelineRow({
+function PluginOriginalProposedPlanTimelineRow({
   row,
 }: {
   row: Extract<TimelineRow, { kind: "proposed-plan" }>;
