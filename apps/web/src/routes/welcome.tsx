@@ -11,6 +11,11 @@ import { useNewThreadHandler } from "../hooks/useHandleNewThread";
 import { useEnvironments, usePrimaryEnvironmentId } from "../state/environments";
 import { definePluginComponent } from "~/plugins/features";
 
+const WelcomeRouteView = definePluginComponent(
+  "component:routes/welcome/WelcomeRouteView",
+  PluginOriginalWelcomeRouteView,
+);
+
 const decodeEnvironmentId = Schema.decodeOption(EnvironmentId);
 const decodeProviderInstanceId = Schema.decodeUnknownOption(ProviderInstanceId);
 
@@ -25,7 +30,7 @@ export const Route = createFileRoute("/welcome")({
   validateSearch: (raw: Record<string, unknown>): { setup?: ProviderInstanceId | undefined } => ({
     setup: Option.getOrUndefined(decodeProviderInstanceId(raw.setup)),
   }),
-  component: definePluginRouteRenderer("/welcome", "component", () => <WelcomeRouteView />),
+  component: definePluginRouteRenderer("/welcome", "component", WelcomeRouteView),
 });
 
 function PluginOriginalWelcomeRouteView(): ReactElement | null {
@@ -80,9 +85,4 @@ function PluginOriginalWelcomeRouteView(): ReactElement | null {
     />
   );
 }
-const WelcomeRouteView = definePluginComponent(
-  "component:routes/welcome/WelcomeRouteView",
-  PluginOriginalWelcomeRouteView,
-);
-
 registerBuiltinRoute("/welcome", Route);
